@@ -41,6 +41,12 @@ import {
   extractVietQrOrderCode,
   VIETQR_MB_CONFIG,
 } from '../../shared/vietqrConfig.ts';
+import {
+  getComboTechById,
+  getCustomSkillById,
+  isValidKeyCodeString,
+  type CustomSkillBinding,
+} from '../../shared/customSkillsCatalog.ts';
 import type {
   MatchSettlementPayload,
   OnlineQueueMode,
@@ -132,6 +138,12 @@ function ensureUserRuneState(user: ServerUserAccount): void {
   if (!Array.isArray(user.ownedSkillScrolls)) {
     user.ownedSkillScrolls = [];
   }
+  if (!Array.isArray(user.ownedCustomSkills)) {
+    user.ownedCustomSkills = [];
+  }
+  if (!Array.isArray(user.ownedComboTechs)) {
+    user.ownedComboTechs = [];
+  }
   user.rankedRp = normalizeRankedRp(user.rankedRp);
   if (!user.loadouts) user.loadouts = {};
   for (const fid of ALL_FIGHTER_IDS) {
@@ -151,6 +163,12 @@ function ensureUserRuneState(user: ServerUserAccount): void {
         Array.isArray(user.loadouts[fid].equippedScrollIds)
       ) {
         user.loadouts[fid].equippedScrollIds = {};
+      }
+      if (!Array.isArray(user.loadouts[fid].equippedCustomSkills)) {
+        user.loadouts[fid].equippedCustomSkills = [];
+      }
+      if (!Array.isArray(user.loadouts[fid].equippedComboTechs)) {
+        user.loadouts[fid].equippedComboTechs = [];
       }
     }
   }
@@ -197,6 +215,8 @@ export function serializeClientProfile(user: ServerUserAccount) {
     runeLevels: user.runeLevels,
     unlockedRuneRings: user.unlockedRuneRings,
     ownedSkillScrolls: user.ownedSkillScrolls,
+    ownedCustomSkills: user.ownedCustomSkills,
+    ownedComboTechs: user.ownedComboTechs,
     loadouts: user.loadouts,
     vipActive,
     vipExpiresAtMs: user.vipExpiresAtMs,
@@ -303,7 +323,9 @@ export async function purchaseShopItem(
       | 'AWAKEN_TIER'
       | 'COSMETIC'
       | 'RUNE'
-      | 'SKILL_SCROLL';
+      | 'SKILL_SCROLL'
+      | 'CUSTOM_SKILL'
+      | 'COMBO_TECH';
     itemId: string;
     fighterId?: FighterId;
     currency: 'GOLD' | 'DIAMONDS';
@@ -453,6 +475,34 @@ export async function purchaseShopItem(
         idempotencyKey: params.idempotencyKey,
       });
       user.ownedSkillScrolls.push(scroll.id);
+    } else if (params.itemType === 'CUSTOM_SKILL') {
+      const skill = getCustomSkillById(params.itemId);
+      if (!skill) throw new Error('Tuyệt kỹ mở rộng không tồn tại.');
+      if (user.ownedCustomSkills.includes(skill.id)) {
+        throw new Error('Bạn đã sở hữu tuyệt kỹ này rồi.');
+      }
+      const cost = params.currency === 'GOLD' ? skill.goldPrice : skill.diamondPrice;
+      recordLedgerAndMutate(db, user, {
+        goldDelta: params.currency === 'GOLD' ? -cost : 0,
+        diamondsDelta: params.currency === 'DIAMONDS' ? -cost : 0,
+        reason: `UNLOCK_CUSTOM_SKILL:${skill.id}`,
+        idempotencyKey: params.idempotencyKey,
+      });
+      user.ownedCustomSkills.push(skill.id);
+    } else if (params.itemType === 'COMBO_TECH') {
+      const combo = getComboTechById(params.itemId);
+      if (!combo) throw new Error('Bí kíp chuỗi Combo không tồn tại.');
+      if (user.ownedComboTechs.includes(combo.id)) {
+        throw new Error('Bạn đã sở hữu chuỗi Combo này rồi.');
+      }
+      const cost = params.currency === 'GOLD' ? combo.goldPrice : combo.diamondPrice;
+      recordLedgerAndMutate(db, user, {
+        goldDelta: params.currency === 'GOLD' ? -cost : 0,
+        diamondsDelta: params.currency === 'DIAMONDS' ? -cost : 0,
+        reason: `UNLOCK_COMBO_TECH:${combo.id}`,
+        idempotencyKey: params.idempotencyKey,
+      });
+      user.ownedComboTechs.push(combo.id);
     }
 
     return serializeClientProfile(user);
@@ -552,6 +602,8 @@ export async function updateLoadoutAndShowcase(
       equippedKoEffectId?: string;
       equippedRuneIds?: (string | null)[];
       equippedScrollIds?: Partial<Record<ScrollSlot, string>>;
+      equippedCustomSkills?: CustomSkillBinding[];
+      equippedComboTechs?: string[];
     };
   }
 ) {
@@ -691,6 +743,56 @@ export async function updateLoadoutAndShowcase(
           sanitizedScrolls[slotKey as ScrollSlot] = cleanId;
         }
         ld.equippedScrollIds = sanitizedScrolls;
+      }
+
+      if (Array.isArray(params.fighterLoadout.equippedCustomSkills)) {
+        const sanitizedCustom: CustomSkillBinding[] = [];
+        const seenSkillIds = new Set<string>();
+        const seenKeys = new Set<string>();
+        for (const rawEntry of params.fighterLoadout.equippedCustomSkills) {
+          if (!rawEntry || typeof rawEntry !== 'object') continue;
+          const sid = typeof rawEntry.skillId === 'string' ? rawEntry.skillId.trim() : '';
+          const kcode = typeof rawEntry.keyCode === 'string' ? rawEntry.keyCode.trim() : '';
+          if (!sid || !kcode) continue;
+          if (!isValidKeyCodeString(kcode)) {
+            throw new Error(`Phím "${kcode}" không hợp lệ để gán cho chiêu thức.`);
+          }
+          const skill = getCustomSkillById(sid);
+          if (!skill) {
+            throw new Error('Tuyệt kỹ mở rộng không tồn tại.');
+          }
+          if (!user.ownedCustomSkills.includes(sid)) {
+            throw new Error(`Bạn chưa sở hữu tuyệt kỹ "${skill.name}".`);
+          }
+          if (seenSkillIds.has(sid)) {
+            continue;
+          }
+          if (seenKeys.has(kcode)) {
+            throw new Error(`Phím [${kcode}] đang bị trùng giữa 2 chiêu thức trên cùng nhân vật!`);
+          }
+          seenSkillIds.add(sid);
+          seenKeys.add(kcode);
+          sanitizedCustom.push({ skillId: sid, keyCode: kcode });
+        }
+        ld.equippedCustomSkills = sanitizedCustom;
+      }
+
+      if (Array.isArray(params.fighterLoadout.equippedComboTechs)) {
+        const sanitizedCombos: string[] = [];
+        const seenCombos = new Set<string>();
+        for (const rawCid of params.fighterLoadout.equippedComboTechs) {
+          if (typeof rawCid !== 'string') continue;
+          const cid = rawCid.trim();
+          if (!cid || seenCombos.has(cid)) continue;
+          const combo = getComboTechById(cid);
+          if (!combo) throw new Error('Chuỗi Combo không tồn tại.');
+          if (!user.ownedComboTechs.includes(cid)) {
+            throw new Error(`Bạn chưa sở hữu chuỗi Combo "${combo.name}".`);
+          }
+          seenCombos.add(cid);
+          sanitizedCombos.push(cid);
+        }
+        ld.equippedComboTechs = sanitizedCombos;
       }
     }
 

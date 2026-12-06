@@ -114,9 +114,9 @@ export class CameraRig {
   ): void {
     const s = Math.max(0.85, Math.min(3.3, modelScale));
     const zoomNorm = THREE.MathUtils.clamp((this.inspectionZoom - 0.55) / (2.2 - 0.55), 0, 1);
-    const lookY = targetPos.y + THREE.MathUtils.lerp(0.95 * s, 0.84 * s, zoomNorm);
-    const dist = 7.85 * Math.pow(s, 0.94) * this.inspectionZoom;
-    const camY = targetPos.y + THREE.MathUtils.lerp(1.24 * s, 1.1 * s, zoomNorm);
+    const lookY = targetPos.y + THREE.MathUtils.lerp(1.18 * s, 1.02 * s, zoomNorm);
+    const dist = 8.95 * Math.pow(s, 0.96) * this.inspectionZoom;
+    const camY = targetPos.y + THREE.MathUtils.lerp(1.42 * s, 1.24 * s, zoomNorm);
 
     _desiredLook.set(targetPos.x, lookY, targetPos.z);
     _desiredPos.set(targetPos.x, camY, targetPos.z + dist);

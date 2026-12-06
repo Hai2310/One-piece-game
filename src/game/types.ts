@@ -214,6 +214,17 @@ export interface BenchMemberHudState {
   assistActive: boolean;
 }
 
+export interface CustomSkillHudEntry {
+  skillId: string;
+  keyCode: string;
+  name: string;
+  cooldown: number;
+  maxCooldown: number;
+  rageCost: number;
+  accentHex: string;
+  rarity: 'RARE' | 'EPIC' | 'LEGENDARY' | 'MYTHIC';
+}
+
 export interface FighterHudState {
   slot: 1 | 2;
   characterId: CharacterId;
@@ -267,6 +278,8 @@ export interface FighterHudState {
   critRatePct?: number;
   critPassiveName?: string;
   equippedRuneCount?: number;
+  customSkills?: CustomSkillHudEntry[];
+  equippedComboTechs?: string[];
 }
 
 export interface MatchBanner {

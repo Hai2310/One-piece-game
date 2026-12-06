@@ -18,6 +18,11 @@ import {
   type ScrollSlot,
 } from '../../shared/economyCatalog';
 import {
+  getCustomSkillById,
+  type CustomSkillBinding,
+  type CustomSkillSpec,
+} from '../../shared/customSkillsCatalog';
+import {
   COMBO_FINISHER_MIN_HITS,
   COMBO_MOVES,
   MAX_RAGE,
@@ -338,6 +343,9 @@ export class Fighter {
   private equippedRuneLevels: Record<string, number> = {};
   private unlockedRuneRings = 3;
   private equippedScrollIds: Partial<Record<ScrollSlot, string>> = {};
+  public equippedCustomSkills: CustomSkillBinding[] = [];
+  public customSkillCooldowns: Record<string, number> = {};
+  public equippedComboTechs: string[] = [];
   public equippedRuneIds: (string | null)[] = normalizeRuneSlots([
     'rune_red_starter',
     null,
@@ -652,6 +660,16 @@ export class Fighter {
     this.equippedScrollIds = map ? { ...map } : {};
   }
 
+  public setEquippedCustomSkills(bindings?: readonly CustomSkillBinding[] | null): void {
+    this.equippedCustomSkills = Array.isArray(bindings)
+      ? bindings.map((b) => ({ skillId: b.skillId, keyCode: b.keyCode }))
+      : [];
+  }
+
+  public setEquippedComboTechs(techIds?: readonly string[] | null): void {
+    this.equippedComboTechs = Array.isArray(techIds) ? [...techIds] : [];
+  }
+
   public get effectiveCombatStats() {
     const base = FIGHTER_CATALOG[this.spec.id]?.combatStats ?? FIGHTER_CATALOG.luffy.combatStats;
     const r = this.runeTotals;
@@ -824,6 +842,7 @@ export class Fighter {
     (Object.keys(this.cooldowns) as SkillSlot[]).forEach((k) => {
       this.cooldowns[k] = 0;
     });
+    this.customSkillCooldowns = {};
 
     this.elasticLimbs?.cancelAll();
     this.rig.applyFormVisual(0, this.subMode);
@@ -862,6 +881,7 @@ export class Fighter {
     (Object.keys(this.cooldowns) as SkillSlot[]).forEach((k) => {
       this.cooldowns[k] = 0;
     });
+    this.customSkillCooldowns = {};
     this.cb.onAwakeningChanged?.(this.slot, false);
   }
 
@@ -1214,11 +1234,15 @@ export class Fighter {
     nextBtn: 'J' | 'L' | null,
     opponentPos: THREE.Vector3
   ): boolean {
+    const isComboCancel =
+      moveId === 'combo_jju_burst' ||
+      moveId === 'combo_jjji_storm' ||
+      moveId === 'combo_jlu_meteor';
     const canChain =
       this.state === 'attack' &&
       this.activeAttack &&
       this.activeAttack.elapsed >=
-        this.activeAttack.startupSec + this.activeAttack.activeSec * 0.5;
+        this.activeAttack.startupSec + this.activeAttack.activeSec * (isComboCancel ? 0.25 : 0.5);
 
     if (!this.canAct() && !canChain && this.state !== 'dash') return false;
 
@@ -1226,30 +1250,53 @@ export class Fighter {
     const spec = COMBO_MOVES[moveId];
     const speedBoost = Math.max(0.72, 1 / Math.sqrt(this.currentForm.multipliers.speed));
 
-    if (nextBtn) {
+    const maxChainLen = this.equippedComboTechs.includes('combo_6_hit')
+      ? 6
+      : this.equippedComboTechs.includes('combo_5_hit')
+        ? 5
+        : 4;
+
+    if (isComboCancel) {
+      this.comboChain = [];
+      this.comboResetTimer = 0.65;
+    } else if (nextBtn) {
       this.comboChain.push(nextBtn);
-      if (this.comboChain.length >= 4) {
+      if (this.comboChain.length >= maxChainLen) {
         this.comboChain = [];
       }
-      this.comboResetTimer = 0.78;
+      this.comboResetTimer = 0.88;
     }
 
     this.getForwardVector(_fwd);
     const fwdSpeed =
       moveId === 'soru_dash_strike'
         ? 20
-        : moveId === 'advancing_breaker'
-          ? 16
-          : moveId === 'light_4_finisher'
-            ? 12
+        : moveId === 'advancing_breaker' || moveId === 'combo_jju_burst'
+          ? 17
+          : moveId === 'light_4_finisher' || moveId === 'light_5_flurry' || moveId === 'light_6_apex'
+            ? 13
             : 7.5;
     this.velocity.x = _fwd.x * fwdSpeed;
     this.velocity.z = _fwd.z * fwdSpeed;
+    if (moveId === 'combo_jlu_meteor') {
+      const actR = getActiveArenaRadius() - 1.5;
+      this.position.set(
+        THREE.MathUtils.clamp(opponentPos.x - _fwd.x * 1.4, -actR, actR),
+        Math.max(this.position.y, 4.2),
+        THREE.MathUtils.clamp(opponentPos.z - _fwd.z * 1.4, -actR, actR)
+      );
+      this.velocity.y = -11.5;
+    } else if (moveId === 'combo_jju_burst') {
+      this.velocity.y = 6.2;
+    }
 
     // Alternate Left (-1) <-> Right (+1) on continuous combo strikes, and Twin Arms (0) on finishers!
     this.comboStrikeParity = (this.comboStrikeParity + 1) % 2;
     const isTwinFinisher =
-      moveId === 'light_4_finisher' || moveId === 'heavy_2_smash';
+      moveId === 'light_4_finisher' ||
+      moveId === 'light_6_apex' ||
+      moveId === 'heavy_2_smash' ||
+      isComboCancel;
     const isLegMove =
       moveId === 'sky_launcher' ||
       moveId === 'guard_crusher' ||
@@ -1274,13 +1321,15 @@ export class Fighter {
       moveId === 'heavy_2_smash' ||
       moveId === 'air_meteor_slam' ||
       moveId === 'haki_charged_unblockable' ||
-      moveId === 'advancing_breaker';
+      moveId === 'advancing_breaker' ||
+      moveId === 'light_6_apex' ||
+      moveId === 'combo_jlu_meteor';
 
-    this.state = 'attack';
+    this.state = isComboCancel ? 'skill' : 'attack';
     this.lastMoveLabel = spec.label;
     this.activeAttack = {
       label: spec.label,
-      isSkill: false,
+      isSkill: isComboCancel,
       isUltimate: false,
       comboMoveId: moveId,
       motionStyle: 'standard',
@@ -1296,11 +1345,21 @@ export class Fighter {
       guardBreak:
         moveId === 'guard_crusher' ||
         moveId === 'advancing_breaker' ||
+        moveId === 'combo_jjji_storm' ||
+        moveId === 'light_6_apex' ||
         Boolean(spec.unblockable),
       superArmor:
         Boolean(spec.superArmor) || this.currentForm.multipliers.armor >= 0.35,
-      burn: this.spec.id === 'sanji' && this.formIndex >= 1,
-      hakiLightning: Boolean(spec.unblockable) || this.formIndex >= 2,
+      burn:
+        moveId === 'combo_jju_burst' ||
+        moveId === 'combo_jlu_meteor' ||
+        (this.spec.id === 'sanji' && this.formIndex >= 1),
+      hakiLightning:
+        moveId === 'light_6_apex' ||
+        moveId === 'combo_jju_burst' ||
+        moveId === 'combo_jjji_storm' ||
+        Boolean(spec.unblockable) ||
+        this.formIndex >= 2,
       groundSlam,
       groundSlamTriggered: false,
       hitstopKey: spec.hitstopKey,
@@ -1308,8 +1367,13 @@ export class Fighter {
       activeSec: spec.activeSec,
       recoverySec: spec.recoverySec * speedBoost,
       elapsed: 0,
-      hitsRemaining: 1,
-      hitInterval: 0.1,
+      hitsRemaining:
+        moveId === 'combo_jjji_storm'
+          ? 4
+          : moveId === 'light_5_flurry' || moveId === 'combo_jju_burst'
+            ? 2
+            : 1,
+      hitInterval: 0.065,
       nextHitTime: 0,
       didHitEnemy: false,
       projectileFired: false,
@@ -1374,6 +1438,38 @@ export class Fighter {
       moveId === 'advancing_breaker';
 
     this.vfx.spawnComboPunchArc(strikeOrigin, this.facingYaw, strikeSide, accent, isHeavyCombo);
+
+    // Extended Buyable Combo VFX (J×5, J×6, J+J+U, J+J+J+I, J+L+U)
+    if (moveId === 'light_5_flurry') {
+      this.vfx.spawnDragonSlashVortex(this.position, this.facingYaw, 0x38bdf8, accent);
+      this.cb.onFloatingText(this.position, '5-HIT STORM [J×5]!', '#38bdf8', 1.05);
+      this.cb.onLogInput?.(this.slot, 'J×5', '5-Hit Storm Flurry');
+    } else if (moveId === 'light_6_apex') {
+      this.vfx.spawnGalaxyImpactDome(opponentPos, 0xf59e0b, accent);
+      this.cb.onGroundImpact?.(opponentPos, 4.6, 0xf59e0b);
+      this.cb.onCameraTrauma(0.55);
+      this.cb.onFloatingText(this.position, '6-HIT APEX [J×6]!', '#fbbf24', 1.22);
+      this.cb.onLogInput?.(this.slot, 'J×6', '6-Hit Apex Crusher');
+    } else if (moveId === 'combo_jju_burst') {
+      this.vfx.spawnFireExplosion(opponentPos, 0xfb7185, 1.35);
+      this.vfx.spawnEnergyPillar(this.position, 0xf97316, 2.0, 14, 0.42);
+      this.vfx.spawnHakiLightningBurst(opponentPos, 9, 0xfb7185);
+      this.cb.onCameraTrauma(0.48);
+      this.cb.onFloatingText(this.position, 'COMBO CANCEL [J+J+U]!', '#fb7185', 1.18);
+      this.cb.onLogInput?.(this.slot, 'J+J+U', 'Blazing Cancel Burst');
+    } else if (moveId === 'combo_jjji_storm') {
+      this.vfx.spawnConquerorSkySplit(this.position, opponentPos, 0xa855f7);
+      this.vfx.spawnLightningCage(opponentPos, 0xa855f7);
+      this.cb.onCameraTrauma(0.62);
+      this.cb.onFloatingText(this.position, 'HAKI STORM [J+J+J+I]!', '#c084fc', 1.24);
+      this.cb.onLogInput?.(this.slot, 'J+J+J+I', 'Conqueror Storm Cancel');
+    } else if (moveId === 'combo_jlu_meteor') {
+      this.vfx.spawnMeteorVolcanoRain(opponentPos, 0xf97316, 0xdc2626);
+      this.cb.onGroundImpact?.(opponentPos, 4.8, 0xf97316);
+      this.cb.onCameraTrauma(0.58);
+      this.cb.onFloatingText(this.position, 'METEOR CANCEL [J+L+U]!', '#fb923c', 1.2);
+      this.cb.onLogInput?.(this.slot, 'J+L+U', 'Aerial Meteor Cancel');
+    }
 
     if (
       this.spec.id === 'zoro' ||
@@ -2505,6 +2601,11 @@ export class Fighter {
         this.cooldowns[k] = Math.max(0, this.cooldowns[k] - dt);
       }
     });
+    for (const sid of Object.keys(this.customSkillCooldowns)) {
+      if (this.customSkillCooldowns[sid] > 0) {
+        this.customSkillCooldowns[sid] = Math.max(0, this.customSkillCooldowns[sid] - dt);
+      }
+    }
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
     if (this.wetTimer > 0) this.wetTimer = Math.max(0, this.wetTimer - dt);
     if (this.slowTimer > 0) this.slowTimer = Math.max(0, this.slowTimer - dt);
@@ -3652,6 +3753,226 @@ export class Fighter {
       critRatePct: this.effectiveCombatStats.critRatePct,
       critPassiveName: this.effectiveCombatStats.critPassive.name,
       equippedRuneCount: this.equippedRuneIds.filter(Boolean).length,
+      customSkills: this.equippedCustomSkills
+        .map((binding) => {
+          const sk = getCustomSkillById(binding.skillId);
+          if (!sk) return null;
+          return {
+            skillId: sk.id,
+            keyCode: binding.keyCode,
+            name: sk.name,
+            cooldown: Number((this.customSkillCooldowns[sk.id] ?? 0).toFixed(1)),
+            maxCooldown: sk.cd,
+            rageCost: sk.rageCost,
+            accentHex: sk.accentHex,
+            rarity: sk.rarity,
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null),
+      equippedComboTechs: [...this.equippedComboTechs],
     };
+  }
+
+  /**
+   * Executes ANY unlimited custom-key skill bought & equipped on this fighter,
+   * triggering its unique anime 3D VFX archetype, combat hitbox, cooldown & rage cost!
+   */
+  public startCustomSkill(
+    skillId: string,
+    opponentPos: THREE.Vector3,
+    trainingInfiniteCooldowns: boolean,
+    trainingInfiniteRage = false
+  ): boolean {
+    const canCancelBasic =
+      this.state === 'attack' &&
+      this.activeAttack &&
+      !this.activeAttack.isSkill &&
+      !this.activeAttack.isUltimate;
+    if (!this.canAct() && !canCancelBasic) return false;
+
+    const binding = this.equippedCustomSkills.find((b) => b.skillId === skillId);
+    const skill: CustomSkillSpec | undefined = getCustomSkillById(skillId);
+    if (!binding || !skill) return false;
+
+    const cdLeft = this.customSkillCooldowns[skill.id] ?? 0;
+    if (!trainingInfiniteCooldowns && cdLeft > 0.05) {
+      this.cb.onFloatingText(this.position, `HỒI CHIÊU ${cdLeft.toFixed(1)}s`, '#94a3b8', 0.82);
+      return false;
+    }
+
+    if (!trainingInfiniteRage && skill.rageCost > 0 && this.rage < skill.rageCost) {
+      this.cb.onFloatingText(this.position, `CẦN ${skill.rageCost} NỘ!`, '#f59e0b', 0.9);
+      return false;
+    }
+
+    const energyCost = skill.rageCost === 0 ? 18 : 0;
+    if (!trainingInfiniteCooldowns && energyCost > 0 && this.skillEnergy < energyCost) {
+      this.cb.onFloatingText(this.position, 'ĐANG HỒI NĂNG LƯỢNG KỸ NĂNG!', '#38bdf8', 0.85);
+      return false;
+    }
+
+    if (!trainingInfiniteRage && skill.rageCost > 0) {
+      this.rage = Math.max(0, this.rage - skill.rageCost);
+    }
+    if (!trainingInfiniteCooldowns && energyCost > 0) {
+      this.skillEnergy = Math.max(0, this.skillEnergy - energyCost);
+    }
+
+    this.faceTarget(opponentPos);
+    const effStats = this.effectiveCombatStats;
+    const hasteMult = Math.max(0.55, 1 - effStats.cooldownHastePct / 100);
+    this.customSkillCooldowns[skill.id] = trainingInfiniteCooldowns
+      ? 0.25
+      : Number((skill.cd * hasteMult).toFixed(2));
+
+    const accentNum = parseInt(skill.accentHex.replace('#', ''), 16) || 0xf43f5e;
+    const secNum = parseInt(skill.secondaryHex.replace('#', ''), 16) || 0xfef08a;
+    this.getForwardVector(_fwd);
+    const origin = _tmpOrigin.copy(this.position).setY(this.position.y + 1.85);
+
+    this.state = 'skill';
+    this.lastMoveLabel = skill.name;
+    this.comboChain = [];
+    this.velocity.x = _fwd.x * 10.5;
+    this.velocity.z = _fwd.z * 10.5;
+
+    // Trigger bespoke spectacular 3D Anime VFX per archetype!
+    switch (skill.vfxArchetype) {
+      case 'black_mamba_triangle':
+      case 'king_cobra_coil':
+        this.vfx.spawnBlackMambaTriangleBarrage(this.position, opponentPos, accentNum, secNum);
+        this.sound.playHakiClash();
+        this.cb.onCameraTrauma(0.62);
+        break;
+      case 'meteor_volcano':
+        this.vfx.spawnMeteorVolcanoRain(opponentPos, accentNum, secNum);
+        this.sound.playTransformBurst(2);
+        this.cb.onGroundImpact?.(opponentPos, 5.2, accentNum);
+        this.cb.onCameraTrauma(0.65);
+        break;
+      case 'glacial_ice_age':
+        this.vfx.spawnGlacialIceSpikes(opponentPos, accentNum);
+        this.sound.playWaterSplash();
+        this.cb.onCameraTrauma(0.52);
+        break;
+      case 'kizaru_laser_rain':
+        this.vfx.spawnPhotonLaserRain(opponentPos, accentNum);
+        this.sound.playHakiClash();
+        this.cb.onCameraTrauma(0.56);
+        break;
+      case 'dragon_slash_vortex':
+      case 'rankyaku_tempest':
+        this.vfx.spawnDragonSlashVortex(this.position, this.facingYaw, accentNum, secNum);
+        this.sound.playSwordSlash();
+        this.cb.onCameraTrauma(0.5);
+        break;
+      case 'haoshoku_sky_split':
+        this.vfx.spawnConquerorSkySplit(this.position, opponentPos, accentNum);
+        this.sound.playTransformBurst(3);
+        this.cb.onCameraTrauma(0.72);
+        this.cb.onImpactFrame('bw', 55);
+        break;
+      case 'galaxy_impact_dome':
+      case 'quake_sea_shatter':
+        this.vfx.spawnGalaxyImpactDome(opponentPos, accentNum, secNum);
+        this.sound.playTransformBurst(3);
+        this.cb.onGroundImpact?.(opponentPos, 6.2, accentNum);
+        this.cb.onCameraTrauma(0.78);
+        this.cb.onImpactFrame('bw', 65);
+        break;
+      case 'ope_gamma_room':
+        this.vfx.spawnPlasmaDome(opponentPos, accentNum, secNum, 1.4, 9.5, 0.72);
+        this.vfx.spawnCrossSlashScar(opponentPos, this.facingYaw, secNum, 2.2);
+        this.sound.playSwordSlash();
+        this.cb.onCameraTrauma(0.54);
+        break;
+      case 'gear5_dawn_star':
+        this.vfx.spawnDizzyStarsBurst(opponentPos);
+        this.vfx.spawnGalaxyImpactDome(opponentPos, accentNum, secNum);
+        this.vfx.spawnSteamOrNikaClouds(this.position, 10, 0xffffff, 4.5);
+        this.sound.playRubberSnap();
+        this.cb.onCameraTrauma(0.7);
+        this.cb.onImpactFrame('invert', 60);
+        break;
+      case 'ragnir_thunder_fall':
+        this.vfx.spawnConquerorSkySplit(opponentPos, opponentPos, accentNum);
+        this.vfx.spawnLightningCage(opponentPos, secNum);
+        this.sound.playTransformBurst(3);
+        this.cb.onGroundImpact?.(opponentPos, 5.5, accentNum);
+        this.cb.onCameraTrauma(0.7);
+        break;
+      case 'birdcage_thread_storm':
+        this.vfx.spawnHundredSlashFreeze(opponentPos, accentNum);
+        this.vfx.spawnCrossSlashScar(opponentPos, this.facingYaw, secNum, 2.4);
+        this.sound.playSwordSlash();
+        this.cb.onCameraTrauma(0.55);
+        break;
+      case 'ifrit_hell_spiral':
+      case 'phoenix_blue_nova':
+        this.vfx.spawnFireExplosion(opponentPos, accentNum, 1.45);
+        this.vfx.spawnEnergyPillar(this.position, accentNum, 2.4, 16, 0.54);
+        this.vfx.spawnShockwave(this.position, secNum, 1.0, 8.8, 0.45);
+        this.sound.playFireWhoosh();
+        this.cb.onCameraTrauma(0.55);
+        break;
+      case 'red_hawk_meteor':
+      case 'rokushiki_shigan_blitz':
+      default:
+        this.vfx.spawnSonicCone(origin, this.facingYaw, accentNum, 2.1, 20);
+        this.vfx.spawnFireExplosion(opponentPos, accentNum, 1.35);
+        this.vfx.spawnHakiLightningBurst(opponentPos, 10, secNum);
+        this.sound.playPunchHeavy();
+        this.cb.onCameraTrauma(0.54);
+        break;
+    }
+
+    this.vfx.spawnDeluxeSkillBurst(
+      this.position,
+      this.facingYaw,
+      accentNum,
+      secNum,
+      skill.rageCost >= 100 ? 3 : 2
+    );
+    this.cb.onFloatingText(this.position, skill.name.toUpperCase(), skill.accentHex, 1.1);
+    this.cb.onLogInput?.(this.slot, binding.keyCode.replace(/^Key|^Digit/, ''), skill.name);
+
+    const hits = Math.max(1, Math.min(10, skill.hits));
+    this.activeAttack = {
+      label: skill.name,
+      isSkill: true,
+      isUltimate: false,
+      motionStyle: 'standard',
+      damage: skill.damage / hits,
+      range: Math.max(skill.range, skill.aoeRadius),
+      knockback: skill.knockback,
+      launchY: skill.vfxArchetype === 'galaxy_impact_dome' ? 9.5 : 5.5,
+      guardDamage: skill.guardBreak ? 95 : 42,
+      hakiGain: skill.rageCost === 0 ? 12 : 4,
+      unblockable: Boolean(skill.unblockable),
+      guardBreak: Boolean(skill.guardBreak),
+      superArmor: true,
+      burn: Boolean(skill.burn),
+      hakiLightning: Boolean(skill.hakiLightning),
+      groundSlam:
+        skill.vfxArchetype === 'meteor_volcano' ||
+        skill.vfxArchetype === 'galaxy_impact_dome' ||
+        skill.vfxArchetype === 'quake_sea_shatter',
+      groundSlamTriggered: false,
+      hitstopKey: skill.rageCost >= 100 ? 'skill' : 'heavy',
+      startupSec: 0.12,
+      activeSec: hits > 1 ? 0.42 : 0.24,
+      recoverySec: 0.26,
+      elapsed: 0,
+      hitsRemaining: hits,
+      hitInterval: hits > 1 ? Math.max(0.04, 0.36 / hits) : 0.12,
+      nextHitTime: 0,
+      didHitEnemy: false,
+      projectileFired: false,
+      reflectsProjectiles: false,
+      limbStretch: 'none',
+      strikeSide: 0,
+    };
+
+    return true;
   }
 }

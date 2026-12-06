@@ -54,6 +54,7 @@ import {
   computeSharedHpTransfer,
   getAwakenReadyState,
   resolveAwakenButtonTier,
+  resolveComboCancelSkill,
   getFormHpBonusPct,
   ARENA_RADIUS,
   WIDE_ARENA_SCALE,
@@ -73,6 +74,12 @@ import {
   normalizeRuneSlots,
   SKILL_SCROLL_CATALOG,
 } from '../../shared/economyCatalog';
+import {
+  COMBO_TECHNIQUE_CATALOG,
+  CUSTOM_SKILL_CATALOG,
+  suggestFreeKeyCode,
+  validateCustomSkillKey,
+} from '../../shared/customSkillsCatalog';
 import type { SkillSlot } from './types';
 
 test('specs contain all 23 fighters with full 7-slot movesets, Whitebeard/Marco/Doflamingo 3-forms, and diverse ultimates', () => {
@@ -897,6 +904,78 @@ test('Luffy Base FBX assets, FBX 6100 animation parser, in-place root lock & man
   assert.equal(mapFighterStateToLuffyClip('attack').clipId, 'punch');
   assert.equal(mapFighterStateToLuffyClip('jump').clipId, 'jumpUp');
   assert.equal(mapFighterStateToLuffyClip('guard').clipId, 'strafeLeft');
+});
+
+test('Extended buyable combos (J×5, J×6, J+J+U, J+J+J+I, J+L+U) and unlimited custom skills with anti-duplicate key validation', () => {
+  assert.equal(COMBO_TECHNIQUE_CATALOG.length, 5);
+  assert.equal(CUSTOM_SKILL_CATALOG.length, 24);
+
+  // Without combo unlocks, 5th hit wraps cleanly to light_1
+  assert.equal(resolveNextComboMove(['J', 'J', 'J', 'J'], 'J', false, false), 'light_1');
+  // With combo_5_hit unlocked, 5th hit executes light_5_flurry
+  assert.equal(
+    resolveNextComboMove(['J', 'J', 'J', 'J'], 'J', false, false, false, false, ['combo_5_hit']),
+    'light_5_flurry'
+  );
+  // With combo_6_hit unlocked, 5th and 6th hits execute light_5_flurry -> light_6_apex
+  assert.equal(
+    resolveNextComboMove(['J', 'J', 'J', 'J'], 'J', false, false, false, false, ['combo_6_hit']),
+    'light_5_flurry'
+  );
+  assert.equal(
+    resolveNextComboMove(['J', 'J', 'J', 'J', 'J'], 'J', false, false, false, false, ['combo_6_hit']),
+    'light_6_apex'
+  );
+
+  // Combo-cancel finishers (J+J+U, J+J+J+I, J+L+U)
+  assert.equal(resolveComboCancelSkill(['J', 'J'], 'skill1', ['combo_jju']), 'combo_jju_burst');
+  assert.equal(resolveComboCancelSkill(['J', 'J', 'J'], 'skill2', ['combo_jjji']), 'combo_jjji_storm');
+  assert.equal(resolveComboCancelSkill(['J', 'L'], 'skill1', ['combo_jlu']), 'combo_jlu_meteor');
+  assert.equal(resolveComboCancelSkill(['J', 'J'], 'skill1', []), null);
+
+  // Unlimited custom skill key validation rejects core binding conflicts & duplicate custom keys
+  const actionLabels: Record<string, string> = {};
+  for (const m of ACTION_META) actionLabels[m.action] = m.label;
+
+  const coreConflict = validateCustomSkillKey('KeyJ', DEFAULT_SETTINGS.bindings, actionLabels, []);
+  assert.equal(coreConflict.valid, false);
+  assert.equal(coreConflict.reason, 'core_conflict');
+
+  const firstKey = suggestFreeKeyCode(DEFAULT_SETTINGS.bindings, []);
+  assert.ok(firstKey, 'Should suggest a free non-conflicting key');
+  const ok1 = validateCustomSkillKey(firstKey!, DEFAULT_SETTINGS.bindings, actionLabels, []);
+  assert.equal(ok1.valid, true);
+
+  const equipped = [{ skillId: 'cskill_red_hawk_meteor', keyCode: firstKey! }];
+  const dupConflict = validateCustomSkillKey(
+    firstKey!,
+    DEFAULT_SETTINGS.bindings,
+    actionLabels,
+    equipped
+  );
+  assert.equal(dupConflict.valid, false);
+  assert.equal(dupConflict.reason, 'custom_conflict');
+
+  // Rebinding the SAME skill to its own key is permitted
+  const sameSkillRebind = validateCustomSkillKey(
+    firstKey!,
+    DEFAULT_SETTINGS.bindings,
+    actionLabels,
+    equipped,
+    'cskill_red_hawk_meteor'
+  );
+  assert.equal(sameSkillRebind.valid, true);
+
+  // Suggests unlimited distinct keys without collision
+  const chainBindings = [...equipped];
+  for (let i = 1; i <= 8; i++) {
+    const nextKey = suggestFreeKeyCode(DEFAULT_SETTINGS.bindings, chainBindings);
+    assert.ok(nextKey, `Should find free key #${i + 1}`);
+    const res = validateCustomSkillKey(nextKey!, DEFAULT_SETTINGS.bindings, actionLabels, chainBindings);
+    assert.equal(res.valid, true);
+    chainBindings.push({ skillId: CUSTOM_SKILL_CATALOG[i].id, keyCode: nextKey! });
+  }
+  assert.equal(chainBindings.length, 9);
 });
 
 

@@ -1812,10 +1812,413 @@ export class VFXManager {
       }
       ds.starMat.opacity = t < 0.75 ? 1.0 : 1 - (t - 0.75) / 0.25;
     }
+
+    for (let i = this.customFxNodes.length - 1; i >= 0; i--) {
+      const node = this.customFxNodes[i];
+      node.life += dt;
+      const t = node.life / Math.max(0.01, node.maxLife);
+      if (t >= 1) {
+        this.group.remove(node.group);
+        node.dispose();
+        this.customFxNodes.splice(i, 1);
+      } else {
+        node.onUpdate(dt, t);
+      }
+    }
   }
 
   private dizzyStarGeo = new THREE.OctahedronGeometry(0.22, 0);
   private dizzyStarsPool: PooledDizzyStars[] = [];
+  private customFxNodes: Array<{
+    group: THREE.Group;
+    life: number;
+    maxLife: number;
+    onUpdate: (dt: number, t: number) => void;
+    dispose: () => void;
+  }> = [];
+
+  private registerCustomFx(
+    group: THREE.Group,
+    maxLife: number,
+    onUpdate: (dt: number, t: number) => void,
+    dispose: () => void
+  ): void {
+    // Cap concurrent custom FX groups for buttery 60FPS even during spam!
+    if (this.customFxNodes.length >= 14) {
+      const oldest = this.customFxNodes.shift();
+      if (oldest) {
+        this.group.remove(oldest.group);
+        oldest.dispose();
+      }
+    }
+    this.group.add(group);
+    this.customFxNodes.push({ group, life: 0, maxLife, onUpdate, dispose });
+  }
+
+  /**
+   * Snakeman Black Mamba / King Cobra: angular TRIANGLE-BEND zigzag rubber beams shooting skyward
+   * and snapping straight down onto the target with sharp crimson-violet ricochet rings!
+   */
+  public spawnBlackMambaTriangleBarrage(
+    origin: THREE.Vector3,
+    targetPos: THREE.Vector3,
+    accentHex = 0xf43f5e,
+    secondaryHex = 0xe879f9
+  ): void {
+    const fxGroup = new THREE.Group();
+    const disposables: Array<{ dispose: () => void }> = [];
+    const outerMat = new THREE.MeshBasicMaterial({
+      color: 0x1e0414,
+      transparent: true,
+      opacity: 0.94,
+    });
+    const coreMat = new THREE.MeshBasicMaterial({
+      color: accentHex,
+      transparent: true,
+      opacity: 0.96,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const fistMat = new THREE.MeshStandardMaterial({
+      color: 0x160512,
+      emissive: new THREE.Color(secondaryHex),
+      emissiveIntensity: 0.95,
+      roughness: 0.25,
+      metalness: 0.4,
+      transparent: true,
+      opacity: 0.96,
+    });
+    disposables.push(outerMat, coreMat, fistMat);
+
+    const fistGeo = new THREE.SphereGeometry(0.46, 10, 8);
+    const ringGeo = new THREE.TorusGeometry(0.95, 0.085, 6, 20);
+    disposables.push(fistGeo, ringGeo);
+
+    const fallingFists: Array<{
+      mesh: THREE.Mesh;
+      apex: THREE.Vector3;
+      impact: THREE.Vector3;
+      delay: number;
+    }> = [];
+
+    const count = 6;
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + 0.35;
+      const spreadR = 1.6 + (i % 2) * 1.4;
+      const start = new THREE.Vector3(origin.x, origin.y + 1.9, origin.z);
+      const apex = new THREE.Vector3(
+        THREE.MathUtils.lerp(origin.x, targetPos.x, 0.58) + Math.cos(ang) * spreadR * 1.2,
+        targetPos.y + 6.4 + (i % 3) * 1.5,
+        THREE.MathUtils.lerp(origin.z, targetPos.z, 0.58) + Math.sin(ang) * spreadR * 1.2
+      );
+      const impact = new THREE.Vector3(
+        targetPos.x + Math.cos(ang) * (0.65 + (i % 2) * 0.7),
+        targetPos.y + 0.9,
+        targetPos.z + Math.sin(ang) * (0.65 + (i % 2) * 0.7)
+      );
+
+      // Build crisp 2-segment angular triangle path: start -> apex -> impact
+      for (const [p0, p1] of [
+        [start, apex],
+        [apex, impact],
+      ] as const) {
+        const segVec = new THREE.Vector3().subVectors(p1, p0);
+        const len = Math.max(0.2, segVec.length());
+        const cylGeo = new THREE.CylinderGeometry(0.14, 0.16, len, 7);
+        const coreGeo = new THREE.CylinderGeometry(0.065, 0.075, len, 6);
+        disposables.push(cylGeo, coreGeo);
+        const mid = new THREE.Vector3().addVectors(p0, p1).multiplyScalar(0.5);
+        const quat = new THREE.Quaternion().setFromUnitVectors(
+          new THREE.Vector3(0, 1, 0),
+          segVec.clone().normalize()
+        );
+        const outerSeg = new THREE.Mesh(cylGeo, outerMat);
+        outerSeg.position.copy(mid);
+        outerSeg.quaternion.copy(quat);
+        const coreSeg = new THREE.Mesh(coreGeo, coreMat);
+        coreSeg.position.copy(mid);
+        coreSeg.quaternion.copy(quat);
+        fxGroup.add(outerSeg, coreSeg);
+      }
+
+      // Sharp sonic ricochet ring at triangle vertex apex
+      const vRing = new THREE.Mesh(ringGeo, coreMat);
+      vRing.position.copy(apex);
+      vRing.lookAt(impact);
+      fxGroup.add(vRing);
+
+      // Striking cobra fist plunging from apex -> impact
+      const fist = new THREE.Mesh(fistGeo, fistMat);
+      fist.position.copy(apex);
+      fxGroup.add(fist);
+      fallingFists.push({ mesh: fist, apex, impact, delay: i * 0.045 });
+    }
+
+    this.spawnShockwave(targetPos, secondaryHex, 0.9, 7.6, 0.42);
+    this.spawnHakiLightningBurst(targetPos, 10, accentHex);
+
+    this.registerCustomFx(
+      fxGroup,
+      0.72,
+      (_dt, t) => {
+        for (const f of fallingFists) {
+          const localT = THREE.MathUtils.clamp((t - f.delay) / 0.36, 0, 1);
+          f.mesh.position.lerpVectors(f.apex, f.impact, localT * localT);
+          f.mesh.scale.setScalar(0.85 + localT * 0.65);
+        }
+        const fade = t < 0.58 ? 1 : Math.max(0, 1 - (t - 0.58) / 0.42);
+        outerMat.opacity = 0.94 * fade;
+        coreMat.opacity = 0.96 * fade;
+        fistMat.opacity = 0.96 * fade;
+      },
+      () => disposables.forEach((d) => d.dispose())
+    );
+  }
+
+  /**
+   * Ryusei Kazan / Geppo Meteor Rain: fiery volcanic boulders plunging diagonally from the sky!
+   */
+  public spawnMeteorVolcanoRain(
+    targetPos: THREE.Vector3,
+    accentHex = 0xf97316,
+    secondaryHex = 0xdc2626
+  ): void {
+    const fxGroup = new THREE.Group();
+    const disposables: Array<{ dispose: () => void }> = [];
+    const rockGeo = new THREE.DodecahedronGeometry(0.75, 1);
+    const trailGeo = new THREE.ConeGeometry(0.68, 4.4, 8, 1, true);
+    const rockMat = new THREE.MeshStandardMaterial({
+      color: 0x2b0a04,
+      emissive: new THREE.Color(accentHex),
+      emissiveIntensity: 1.45,
+      roughness: 0.45,
+      transparent: true,
+      opacity: 1,
+    });
+    const trailMat = new THREE.MeshBasicMaterial({
+      color: secondaryHex,
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    disposables.push(rockGeo, trailGeo, rockMat, trailMat);
+
+    const meteors: Array<{
+      grp: THREE.Group;
+      start: THREE.Vector3;
+      end: THREE.Vector3;
+      delay: number;
+      exploded: boolean;
+    }> = [];
+
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2 + 0.25;
+      const r = i === 0 ? 0.3 : 2.1 + (i % 2) * 1.7;
+      const end = new THREE.Vector3(
+        targetPos.x + Math.cos(ang) * r,
+        targetPos.y + 0.4,
+        targetPos.z + Math.sin(ang) * r
+      );
+      const start = new THREE.Vector3(end.x - 4.2, end.y + 13.5 + (i % 3) * 2.2, end.z - 2.6);
+      const grp = new THREE.Group();
+      const rock = new THREE.Mesh(rockGeo, rockMat);
+      const trail = new THREE.Mesh(trailGeo, trailMat);
+      trail.position.y = 2.1;
+      grp.add(rock, trail);
+      grp.position.copy(start);
+      grp.lookAt(end);
+      grp.rotateX(Math.PI / 2);
+      fxGroup.add(grp);
+      meteors.push({ grp, start, end, delay: i * 0.055, exploded: false });
+    }
+
+    this.registerCustomFx(
+      fxGroup,
+      0.92,
+      (dt, t) => {
+        for (const m of meteors) {
+          const lt = THREE.MathUtils.clamp((t - m.delay) / 0.44, 0, 1);
+          m.grp.position.lerpVectors(m.start, m.end, lt * lt);
+          m.grp.children[0].rotation.x += dt * 7;
+          m.grp.children[0].rotation.z += dt * 5;
+          if (lt >= 0.96 && !m.exploded) {
+            m.exploded = true;
+            this.spawnFireExplosion(m.end, accentHex, 1.15);
+            this.spawnShockwave(m.end, secondaryHex, 0.5, 4.6, 0.32);
+          }
+        }
+        const fade = t < 0.72 ? 1 : Math.max(0, 1 - (t - 0.72) / 0.28);
+        rockMat.opacity = fade;
+        trailMat.opacity = 0.72 * fade;
+      },
+      () => disposables.forEach((d) => d.dispose())
+    );
+  }
+
+  /**
+   * Aokiji Ice Age / Abyssal Spiral: translucent glowing glacial ice spires erupting from the floor!
+   */
+  public spawnGlacialIceSpikes(targetPos: THREE.Vector3, accentHex = 0x38bdf8): void {
+    const fxGroup = new THREE.Group();
+    const disposables: Array<{ dispose: () => void }> = [];
+    const spikeGeo = new THREE.ConeGeometry(0.65, 4.2, 5);
+    spikeGeo.translate(0, 2.1, 0);
+    const iceMat = new THREE.MeshStandardMaterial({
+      color: 0xe0f2fe,
+      emissive: new THREE.Color(accentHex),
+      emissiveIntensity: 0.75,
+      roughness: 0.14,
+      metalness: 0.25,
+      transparent: true,
+      opacity: 0.88,
+    });
+    disposables.push(spikeGeo, iceMat);
+
+    const spikes: Array<{ mesh: THREE.Mesh; maxScaleY: number }> = [];
+    for (let i = 0; i < 10; i++) {
+      const ring = i < 4 ? 1.5 : 3.7;
+      const ang = (i / (i < 4 ? 4 : 6)) * Math.PI * 2 + (i < 4 ? 0.4 : 0);
+      const mesh = new THREE.Mesh(spikeGeo, iceMat);
+      mesh.position.set(
+        targetPos.x + Math.cos(ang) * ring,
+        targetPos.y - 0.1,
+        targetPos.z + Math.sin(ang) * ring
+      );
+      mesh.rotation.set((Math.sin(ang) * 0.26), ang, (-Math.cos(ang) * 0.26));
+      mesh.scale.set(0.85 + (i % 3) * 0.22, 0.05, 0.85 + (i % 3) * 0.22);
+      fxGroup.add(mesh);
+      spikes.push({ mesh, maxScaleY: i < 4 ? 1.35 : 0.95 + (i % 2) * 0.35 });
+    }
+
+    this.spawnShockwave(targetPos, accentHex, 0.8, 8.2, 0.48);
+    this.spawnHakiLightningBurst(targetPos, 6, 0xbae6fd);
+
+    this.registerCustomFx(
+      fxGroup,
+      0.88,
+      (_dt, t) => {
+        const rise = THREE.MathUtils.clamp(t / 0.22, 0, 1);
+        const easeOut = 1 - Math.pow(1 - rise, 3);
+        const fade = t < 0.65 ? 1 : Math.max(0, 1 - (t - 0.65) / 0.35);
+        for (const s of spikes) {
+          s.mesh.scale.y = Math.max(0.05, s.maxScaleY * easeOut);
+        }
+        iceMat.opacity = 0.88 * fade;
+      },
+      () => disposables.forEach((d) => d.dispose())
+    );
+  }
+
+  /**
+   * Kizaru Yasakani no Magatama: blinding golden photon laser beams raining from the sky!
+   */
+  public spawnPhotonLaserRain(targetPos: THREE.Vector3, accentHex = 0xfacc15): void {
+    const fxGroup = new THREE.Group();
+    const disposables: Array<{ dispose: () => void }> = [];
+    const beamGeo = new THREE.CylinderGeometry(0.11, 0.22, 16, 8);
+    const coreGeo = new THREE.CylinderGeometry(0.05, 0.09, 16, 6);
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: accentHex,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const coreMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.98,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    disposables.push(beamGeo, coreGeo, beamMat, coreMat);
+
+    const beams: Array<{ grp: THREE.Group; offset: number }> = [];
+    for (let i = 0; i < 9; i++) {
+      const ang = (i / 9) * Math.PI * 2;
+      const r = i === 0 ? 0.2 : 1.6 + (i % 3) * 1.15;
+      const grp = new THREE.Group();
+      grp.add(new THREE.Mesh(beamGeo, beamMat), new THREE.Mesh(coreGeo, coreMat));
+      grp.position.set(
+        targetPos.x + Math.cos(ang) * r,
+        targetPos.y + 8.0,
+        targetPos.z + Math.sin(ang) * r
+      );
+      grp.rotation.set((i % 2 === 0 ? 1 : -1) * 0.14, ang, 0.16);
+      fxGroup.add(grp);
+      beams.push({ grp, offset: i * 0.05 });
+    }
+
+    this.spawnShockwave(targetPos, accentHex, 0.9, 8.8, 0.44);
+    this.spawnFireExplosion(targetPos, accentHex, 1.35);
+
+    this.registerCustomFx(
+      fxGroup,
+      0.66,
+      (_dt, t) => {
+        for (const b of beams) {
+          const lt = THREE.MathUtils.clamp((t - b.offset) / 0.35, 0, 1);
+          const pulse = Math.sin(lt * Math.PI);
+          b.grp.scale.set(0.4 + pulse * 1.25, 1, 0.4 + pulse * 1.25);
+        }
+        const fade = t < 0.55 ? 1 : Math.max(0, 1 - (t - 0.55) / 0.45);
+        beamMat.opacity = 0.9 * fade;
+        coreMat.opacity = 0.98 * fade;
+      },
+      () => disposables.forEach((d) => d.dispose())
+    );
+  }
+
+  /**
+   * Dragon Damnation / Phantom Cross / Rankyaku Tempest: swirling 3-tier anime crescent slash vortex!
+   */
+  public spawnDragonSlashVortex(
+    origin: THREE.Vector3,
+    facingYaw: number,
+    accentHex = 0x22c55e,
+    secondaryHex = 0xbef264
+  ): void {
+    const basePos = origin.clone().add(new THREE.Vector3(0, 1.6, 0));
+    this.spawnSlashArc3D(basePos, facingYaw, accentHex, 2.35, 0.35);
+    this.spawnSlashArc3D(basePos.clone().add(new THREE.Vector3(0, 0.8, 0)), facingYaw + 0.65, secondaryHex, 2.85, -0.55);
+    this.spawnSlashArc3D(basePos.clone().add(new THREE.Vector3(0, -0.4, 0)), facingYaw - 0.65, accentHex, 3.1, 0.72);
+    this.spawnShockwave(origin, accentHex, 1.1, 8.8, 0.46);
+    this.spawn3DLightningArcs(origin, 7, secondaryHex, 1.25);
+  }
+
+  /**
+   * Divine Departure / Ryuo Sky Split: towering crimson-black Conqueror lightning pillar + slash wave!
+   */
+  public spawnConquerorSkySplit(
+    origin: THREE.Vector3,
+    targetPos: THREE.Vector3,
+    accentHex = 0xdc2626
+  ): void {
+    const mid = new THREE.Vector3().lerpVectors(origin, targetPos, 0.55);
+    this.spawnEnergyPillar(mid, accentHex, 3.2, 26, 0.78);
+    this.spawnPlasmaDome(mid, accentHex, 0x09040a, 1.2, 8.6, 0.52);
+    this.spawn3DLightningArcs(mid, 12, accentHex, 1.65);
+    this.spawnHakiLightningBurst(targetPos, 14, accentHex);
+    this.spawnShockwave(targetPos, accentHex, 1.2, 10.5, 0.54);
+  }
+
+  /**
+   * Galaxy Impact / Gura Quake / Conqueror Pulse: massive golden/crimson emission Haki blast sphere!
+   */
+  public spawnGalaxyImpactDome(
+    targetPos: THREE.Vector3,
+    accentHex = 0xfbbf24,
+    secondaryHex = 0xf97316
+  ): void {
+    this.spawnPlasmaDome(targetPos, accentHex, 0xffffff, 1.4, 11.2, 0.62);
+    this.spawnEnergyPillar(targetPos, secondaryHex, 3.8, 22, 0.65);
+    this.spawnShockwave(targetPos, accentHex, 1.4, 12.2, 0.58);
+    this.spawnShockwave(targetPos, 0xffffff, 0.8, 9.4, 0.42);
+    this.spawn3DLightningArcs(targetPos, 12, accentHex, 1.8);
+    this.spawnHakiLightningBurst(targetPos, 14, secondaryHex);
+  }
 
   public spawnDizzyStarsBurst(pos: THREE.Vector3): void {
     let slot = this.dizzyStarsPool.find((d) => !d.active);
@@ -1863,6 +2266,11 @@ export class VFXManager {
   }
 
   public dispose(): void {
+    for (const node of this.customFxNodes) {
+      this.group.remove(node.group);
+      node.dispose();
+    }
+    this.customFxNodes = [];
     this.dizzyStarGeo.dispose();
     this.dizzyStarsPool.forEach((d) => d.starMat.dispose());
     this.ringGeo.dispose();

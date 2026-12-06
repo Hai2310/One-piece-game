@@ -237,14 +237,17 @@ export function TitleScreen({
         }}
       />
 
-      {/* ==================== PERSISTENT 3-ZONE TOP NAVIGATION BAR ==================== */}
-      <header className="relative z-10 pointer-events-auto flex items-center justify-between gap-2.5 2xl:gap-5 px-3.5 xl:px-5 py-2.5 bg-[#090d18]/95 border-b border-amber-400/25 min-w-0">
-        {/* Zone 1: Single-line Brand Wordmark */}
+      {/* ==================== PERSISTENT 3-ZONE ANIME GRAND LINE TOP BAR ==================== */}
+      <header className="relative z-10 pointer-events-auto flex items-center justify-between gap-2.5 2xl:gap-5 px-3.5 xl:px-5 py-2.5 bg-gradient-to-r from-[#070a16]/95 via-[#0f1328]/92 to-[#070a16]/95 border-b border-amber-400/40 shadow-[0_6px_28px_rgba(3,5,14,0.75)] backdrop-blur-md min-w-0">
+        {/* Zone 1: Single-line Brand Wordmark with Golden Pirate Crest */}
         <button
           type="button"
           onClick={() => switchScreen('LOBBY_3D')}
-          className="font-display text-base xl:text-xl 2xl:text-2xl font-black tracking-wider text-amber-300 hover:text-amber-200 whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-2 font-display text-base xl:text-xl 2xl:text-2xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-rose-400 hover:brightness-110 whitespace-nowrap shrink-0 cursor-pointer drop-shadow-[0_2px_10px_rgba(251,191,36,0.35)]"
         >
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-amber-300 via-amber-500 to-red-600 text-stone-950 shadow-[0_0_12px_rgba(251,191,36,0.5)]">
+            <Crown className="w-4 h-4" />
+          </span>
           GRAND LINE DUEL 3D
         </button>
 
@@ -493,26 +496,36 @@ export function TitleScreen({
           {/* Top-Left Minimal Stage & Zen Toggle Strip */}
           <div className="relative z-10 flex items-start justify-between gap-4">
             {!zenHidden && (
-              <div className="pointer-events-auto flex flex-col gap-3 w-72 rounded-xl border border-amber-400/35 bg-[#0b101d]/92 p-4 shadow-2xl">
+              <div className="pointer-events-auto flex flex-col gap-3 w-[300px] rounded-2xl border border-amber-400/50 bg-gradient-to-b from-[#0d1226]/92 via-[#090d1c]/90 to-[#0e0a1a]/92 p-4 shadow-[0_14px_44px_rgba(3,5,14,0.75)] backdrop-blur-md">
                 <div className="flex items-center gap-3.5">
-                  <CharacterPortrait
-                    id={p1Id}
-                    alt={`${p1Spec.name} portrait`}
-                    className="w-16 h-20 rounded-lg border-2 border-amber-400 shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <div className="text-[11px] font-semibold text-amber-300">
+                  <div className="relative shrink-0 p-[2px] rounded-xl bg-gradient-to-br from-amber-300 via-rose-500 to-purple-500 shadow-[0_0_16px_rgba(251,191,36,0.35)]">
+                    <CharacterPortrait
+                      id={p1Id}
+                      alt={`${p1Spec.name} portrait`}
+                      className="w-16 h-20 rounded-[10px]"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-400/40 px-2 py-0.5 text-[10px] font-black text-amber-300">
                       {t('lobby.tierForms', {
                         tier: p1Catalog?.tier ?? 'S',
                         count: p1Spec.forms.length,
                       })}
                     </div>
-                    <h2 className="font-display text-xl font-black text-white truncate">
+                    <h2 className="mt-1 font-display text-xl font-black text-white truncate drop-shadow">
                       {p1Spec.name}
                     </h2>
-                    <p className="text-xs text-slate-300 truncate">
+                    <p className="text-[11px] text-slate-300 truncate">
                       {p1Catalog?.epithet ?? p1Spec.title}
                     </p>
+                    <div className="mt-1 flex items-center gap-1.5 text-[10px] font-bold">
+                      <span className="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">
+                        {(profile?.loadouts?.[p1Id]?.equippedCustomSkills?.length ?? 0)} Chiêu Tự Đặt
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-purple-500/20 border border-purple-400/40 text-purple-200">
+                        {(profile?.loadouts?.[p1Id]?.equippedComboTechs?.length ?? 0)} Combo Mở Rộng
+                      </span>
+                    </div>
                   </div>
                 </div>
 
@@ -680,30 +693,49 @@ export function TitleScreen({
           {/* Bottom Showcase Bar: Stage Selector + Primary Battle Launch */}
           {!zenHidden && (
             <div className="relative z-10 pointer-events-auto flex flex-wrap items-end justify-between gap-4">
-              {/* Quick Stage World Switcher */}
-              <div className="rounded-xl border border-slate-700/80 bg-[#0b101d]/92 px-4 py-3">
-                <div className="text-[11px] text-slate-400 mb-1.5">
-                  {t('lobby.stageStatus', {
-                    stage: stageLabel(stage),
-                    online: rtState.onlinePlayers,
-                    ping: rtState.pingMs,
-                  })}
+              {/* Quick Stage World Switcher — Anime Thematic Chips */}
+              <div className="rounded-2xl border border-amber-400/35 bg-[#090d1b]/90 px-4 py-3 shadow-[0_10px_34px_rgba(3,5,14,0.72)] backdrop-blur-md">
+                <div className="flex items-center gap-2 text-[11px] text-amber-200/90 font-semibold mb-2">
+                  <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>
+                    {t('lobby.stageStatus', {
+                      stage: stageLabel(stage),
+                      online: rtState.onlinePlayers,
+                      ping: rtState.pingMs,
+                    })}
+                  </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {STAGE_ORDER.map((stId) => (
-                    <button
-                      key={stId}
-                      type="button"
-                      onClick={() => onSetStage(stId)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
-                        stage === stId
-                          ? 'bg-amber-400 text-stone-950 font-bold'
-                          : 'bg-slate-900 text-slate-300 hover:text-white border border-slate-800'
-                      }`}
-                    >
-                      {stageLabel(stId)}
-                    </button>
-                  ))}
+                  {STAGE_ORDER.map((stId) => {
+                    const dotColor =
+                      stId === 'onigashima'
+                        ? '#c084fc'
+                        : stId === 'marineford'
+                          ? '#f97316'
+                          : stId === 'dressrosa'
+                            ? '#fbbf24'
+                            : stId === 'shibuya_neo'
+                              ? '#22d3ee'
+                              : '#38bdf8';
+                    return (
+                      <button
+                        key={stId}
+                        type="button"
+                        onClick={() => onSetStage(stId)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                          stage === stId
+                            ? 'bg-gradient-to-r from-amber-300 to-amber-400 text-stone-950 shadow-[0_0_14px_rgba(251,191,36,0.45)]'
+                            : 'bg-slate-900/90 text-slate-200 hover:text-white hover:border-amber-400/50 border border-slate-700/80'
+                        }`}
+                      >
+                        <span
+                          className="h-2 w-2 rounded-full shrink-0"
+                          style={{ backgroundColor: stage === stId ? '#1c1917' : dotColor }}
+                        />
+                        {stageLabel(stId)}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -712,7 +744,7 @@ export function TitleScreen({
                 <button
                   type="button"
                   onClick={() => switchScreen('MODES')}
-                  className="px-4 py-3.5 rounded-xl border border-amber-400/45 bg-[#0b101d]/95 hover:bg-[#151e34] text-amber-200 font-bold text-xs cursor-pointer whitespace-nowrap"
+                  className="px-4 py-3.5 rounded-xl border border-amber-400/50 bg-[#0b1020]/92 hover:bg-[#17213a] text-amber-200 font-bold text-xs shadow-xl backdrop-blur-md cursor-pointer whitespace-nowrap"
                 >
                   {t('lobby.changeMode', {
                     mode:
@@ -727,7 +759,7 @@ export function TitleScreen({
                   type="button"
                   data-start="true"
                   onClick={onStart}
-                  className="flex items-center gap-2.5 px-8 py-3.5 rounded-xl bg-red-600 hover:bg-red-500 active:translate-y-0.5 text-white border-2 border-amber-300 font-display text-lg font-black tracking-wider shadow-[0_5px_0_#7f1d1d] cursor-pointer whitespace-nowrap"
+                  className="flex items-center gap-2.5 px-8 py-3.5 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-orange-500 hover:brightness-110 active:translate-y-0.5 text-white border-2 border-amber-300 font-display text-lg font-black tracking-wider shadow-[0_5px_0_#7f1d1d,0_0_28px_rgba(239,68,68,0.45)] cursor-pointer whitespace-nowrap"
                 >
                   <Swords className="w-5 h-5" />
                   <span>{t('lobby.startBattle')}</span>

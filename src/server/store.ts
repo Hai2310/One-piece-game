@@ -19,6 +19,7 @@ import {
   DEFAULT_RANKED_RP,
   type RankedQueueMode,
 } from '../../shared/rankedLadder.ts';
+import type { CustomSkillBinding } from '../../shared/customSkillsCatalog.ts';
 
 export interface FighterLoadoutRecord {
   fighterId: FighterId;
@@ -29,6 +30,8 @@ export interface FighterLoadoutRecord {
   unlockedMaxAwakenTier: number;
   equippedRuneIds: (string | null)[];
   equippedScrollIds: Partial<Record<ScrollSlot, string>>;
+  equippedCustomSkills: CustomSkillBinding[];
+  equippedComboTechs: string[];
 }
 
 export interface CurrencyLedgerEntry {
@@ -95,6 +98,8 @@ export interface ServerUserAccount {
   runeLevels: Record<string, number>;
   unlockedRuneRings: number;
   ownedSkillScrolls: string[];
+  ownedCustomSkills: string[];
+  ownedComboTechs: string[];
   loadouts: Record<string, FighterLoadoutRecord>;
   vipExpiresAtMs: number;
   vipLastDailyClaimDate: string;
@@ -181,6 +186,8 @@ export function createDefaultLoadout(fighterId: FighterId): FighterLoadoutRecord
       null,
     ]),
     equippedScrollIds: {},
+    equippedCustomSkills: [],
+    equippedComboTechs: [],
   };
 }
 
@@ -358,6 +365,8 @@ function seedLeaderboardLegends(db: LiveOpsDatabaseSchema): void {
       runeLevels: {},
       unlockedRuneRings: 1,
       ownedSkillScrolls: [],
+      ownedCustomSkills: [],
+      ownedComboTechs: [],
       loadouts: {
         [item.fighter]: {
           ...createDefaultLoadout(item.fighter),
@@ -431,6 +440,12 @@ class LiveOpsStore {
           if (!Array.isArray(user.ownedSkillScrolls)) {
             user.ownedSkillScrolls = [];
           }
+          if (!Array.isArray(user.ownedCustomSkills)) {
+            user.ownedCustomSkills = [];
+          }
+          if (!Array.isArray(user.ownedComboTechs)) {
+            user.ownedComboTechs = [];
+          }
           if (!user.loadouts) user.loadouts = {};
           for (const fid of ALL_FIGHTER_IDS) {
             if (!user.loadouts[fid]) {
@@ -456,6 +471,12 @@ class LiveOpsStore {
                 Array.isArray(user.loadouts[fid].equippedScrollIds)
               ) {
                 user.loadouts[fid].equippedScrollIds = {};
+              }
+              if (!Array.isArray(user.loadouts[fid].equippedCustomSkills)) {
+                user.loadouts[fid].equippedCustomSkills = [];
+              }
+              if (!Array.isArray(user.loadouts[fid].equippedComboTechs)) {
+                user.loadouts[fid].equippedComboTechs = [];
               }
             }
           }
@@ -617,6 +638,8 @@ class LiveOpsStore {
       runeLevels: {},
       unlockedRuneRings: 1,
       ownedSkillScrolls: [],
+      ownedCustomSkills: [],
+      ownedComboTechs: [],
       loadouts,
       vipExpiresAtMs: 0,
       vipLastDailyClaimDate: '',

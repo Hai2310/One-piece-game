@@ -229,6 +229,11 @@ export type ComboMoveId =
   | 'light_2'
   | 'light_3_rush'
   | 'light_4_finisher'
+  | 'light_5_flurry'
+  | 'light_6_apex'
+  | 'combo_jju_burst'
+  | 'combo_jjji_storm'
+  | 'combo_jlu_meteor'
   | 'sky_launcher'
   | 'guard_crusher'
   | 'heavy_1'
@@ -315,6 +320,80 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboStepSpec> = {
     hakiGain: 8,
     hitstopKey: 'heavy',
     range: 6.8,
+  },
+  light_5_flurry: {
+    id: 'light_5_flurry',
+    label: '5-Hit Storm Flurry [J×5]',
+    baseDamage: 98,
+    startupSec: 0.09,
+    activeSec: 0.16,
+    recoverySec: 0.25,
+    knockback: 10.5,
+    launchY: 3.4,
+    guardDamage: 36,
+    hakiGain: 10,
+    hitstopKey: 'heavy',
+    range: 7.4,
+  },
+  light_6_apex: {
+    id: 'light_6_apex',
+    label: '6-Hit Apex Haki Crusher [J×6]',
+    baseDamage: 146,
+    startupSec: 0.11,
+    activeSec: 0.18,
+    recoverySec: 0.34,
+    knockback: 24.0,
+    launchY: 8.2,
+    guardDamage: 62,
+    hakiGain: 16,
+    superArmor: true,
+    hitstopKey: 'skill',
+    range: 8.6,
+  },
+  combo_jju_burst: {
+    id: 'combo_jju_burst',
+    label: 'Blazing Cancel [J+J+U]',
+    baseDamage: 158,
+    startupSec: 0.09,
+    activeSec: 0.19,
+    recoverySec: 0.28,
+    knockback: 16.5,
+    launchY: 9.8,
+    guardDamage: 54,
+    hakiGain: 14,
+    superArmor: true,
+    hitstopKey: 'skill',
+    range: 8.8,
+  },
+  combo_jjji_storm: {
+    id: 'combo_jjji_storm',
+    label: 'Conqueror Storm [J+J+J+I]',
+    baseDamage: 198,
+    startupSec: 0.1,
+    activeSec: 0.24,
+    recoverySec: 0.32,
+    knockback: 22.0,
+    launchY: 6.8,
+    guardDamage: 88,
+    hakiGain: 18,
+    superArmor: true,
+    hitstopKey: 'skill',
+    range: 9.6,
+  },
+  combo_jlu_meteor: {
+    id: 'combo_jlu_meteor',
+    label: 'Aerial Meteor Cancel [J+L+U]',
+    baseDamage: 182,
+    startupSec: 0.1,
+    activeSec: 0.22,
+    recoverySec: 0.3,
+    knockback: 19.5,
+    launchY: -12.0,
+    guardDamage: 72,
+    hakiGain: 15,
+    superArmor: true,
+    hitstopKey: 'skill',
+    range: 9.2,
   },
   sky_launcher: {
     id: 'sky_launcher',
@@ -498,11 +577,17 @@ export function resolveNextComboMove(
   airborne: boolean,
   fromDash: boolean,
   forwardHeld = false,
-  backHeld = false
+  backHeld = false,
+  unlockedComboTechs?: readonly string[]
 ): ComboMoveId {
   if (fromDash && nextInput === 'J') {
     return 'soru_dash_strike';
   }
+  const has5 = Boolean(
+    unlockedComboTechs &&
+      (unlockedComboTechs.includes('combo_5_hit') || unlockedComboTechs.includes('combo_6_hit'))
+  );
+  const has6 = Boolean(unlockedComboTechs && unlockedComboTechs.includes('combo_6_hit'));
   const seq = [...currentChain, nextInput].join('');
   if (airborne) {
     if (seq === 'J') return 'air_light_1';
@@ -522,8 +607,13 @@ export function resolveNextComboMove(
       return 'light_3_rush';
     case 'JJJJ':
       return 'light_4_finisher';
+    case 'JJJJJ':
+      return has5 ? 'light_5_flurry' : 'light_1';
+    case 'JJJJJJ':
+      return has6 ? 'light_6_apex' : 'light_1';
     case 'JJL':
     case 'JJJL':
+    case 'JJJJL':
       return 'sky_launcher';
     case 'JL':
       return 'heavy_1';
@@ -536,6 +626,27 @@ export function resolveNextComboMove(
     default:
       return nextInput === 'J' ? 'light_1' : 'heavy_1';
   }
+}
+
+export function resolveComboCancelSkill(
+  currentChain: ('J' | 'L')[],
+  skillAction: 'skill1' | 'skill2',
+  unlockedComboTechs?: readonly string[]
+): ComboMoveId | null {
+  if (!unlockedComboTechs || unlockedComboTechs.length === 0 || currentChain.length < 2) {
+    return null;
+  }
+  const seq = currentChain.join('');
+  if (skillAction === 'skill1' && seq === 'JJ' && unlockedComboTechs.includes('combo_jju')) {
+    return 'combo_jju_burst';
+  }
+  if (skillAction === 'skill2' && seq === 'JJJ' && unlockedComboTechs.includes('combo_jjji')) {
+    return 'combo_jjji_storm';
+  }
+  if (skillAction === 'skill1' && seq === 'JL' && unlockedComboTechs.includes('combo_jlu')) {
+    return 'combo_jlu_meteor';
+  }
+  return null;
 }
 
 export interface DamageCalculationInput {

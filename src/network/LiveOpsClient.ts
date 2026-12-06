@@ -12,6 +12,7 @@ import {
   updateDoc,
 } from '../lib/firebase';
 import type { FighterId, ScrollSlot } from '../../shared/economyCatalog';
+import type { CustomSkillBinding } from '../../shared/customSkillsCatalog';
 import type { BountyRankTier } from '../../shared/combatConstants';
 import type { RankedQueueMode } from '../../shared/rankedLadder';
 import type {
@@ -31,6 +32,8 @@ export interface ClientFighterLoadout {
   unlockedMaxAwakenTier: number;
   equippedRuneIds: (string | null)[];
   equippedScrollIds: Partial<Record<ScrollSlot, string>>;
+  equippedCustomSkills?: CustomSkillBinding[];
+  equippedComboTechs?: string[];
 }
 
 export interface ClientUserProfile {
@@ -62,6 +65,8 @@ export interface ClientUserProfile {
   runeLevels: Record<string, number>;
   unlockedRuneRings: number;
   ownedSkillScrolls: string[];
+  ownedCustomSkills?: string[];
+  ownedComboTechs?: string[];
   loadouts: Record<FighterId, ClientFighterLoadout>;
   vipActive: boolean;
   vipExpiresAtMs: number;
@@ -520,7 +525,9 @@ class LiveOpsClientController {
       | 'AWAKEN_TIER'
       | 'COSMETIC'
       | 'RUNE'
-      | 'SKILL_SCROLL';
+      | 'SKILL_SCROLL'
+      | 'CUSTOM_SKILL'
+      | 'COMBO_TECH';
     itemId: string;
     fighterId?: FighterId;
     currency: 'GOLD' | 'DIAMONDS';
@@ -573,6 +580,8 @@ class LiveOpsClientController {
       equippedKoEffectId?: string;
       equippedRuneIds?: (string | null)[];
       equippedScrollIds?: Partial<Record<ScrollSlot, string>>;
+      equippedCustomSkills?: CustomSkillBinding[];
+      equippedComboTechs?: string[];
     };
   }): Promise<ClientUserProfile> {
     const data = await this.apiRequest<{ profile: ClientUserProfile }>('/api/loadout/equip', 'POST', params);

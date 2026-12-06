@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { ALL_FIGHTER_IDS, type FighterId, type ScrollSlot } from '../shared/economyCatalog';
+import type { CustomSkillBinding } from '../shared/customSkillsCatalog';
 import { GameEngine } from './game/GameEngine';
 import { TitleScreen } from './components/TitleScreen';
 import { CombatHUD } from './components/CombatHUD';
@@ -35,6 +36,8 @@ type ProfileWithProgression = ClientUserProfile & {
 
 type LoadoutWithScrolls = ClientUserProfile['loadouts'][FighterId] & {
   equippedScrollIds?: Partial<Record<ScrollSlot, string>>;
+  equippedCustomSkills?: CustomSkillBinding[];
+  equippedComboTechs?: string[];
 };
 
 interface ErrorBoundaryState {
@@ -255,6 +258,8 @@ export default function App() {
         runeLevels: extProfile.runeLevels,
         unlockedRuneRings: extProfile.unlockedRuneRings,
         equippedScrollIds: ld.equippedScrollIds,
+        equippedCustomSkills: ld.equippedCustomSkills,
+        equippedComboTechs: ld.equippedComboTechs,
       });
     }
   }, [profile]);
@@ -505,6 +510,7 @@ export default function App() {
             onToggleGear4SubMode={() => engineRef.current?.triggerP1SubModeFromUI()}
             onTriggerSkillP1={(slot) => engineRef.current?.triggerP1SkillFromUI(slot)}
             onTriggerConditionalP1={(id) => engineRef.current?.triggerP1ConditionalFromUI(id)}
+            onTriggerCustomSkillP1={(skillId) => engineRef.current?.triggerP1CustomSkillFromUI(skillId)}
             onSkipCinematic={() => engineRef.current?.skipCinematicUltimate()}
             onQteCommit={() => engineRef.current?.observationQteCommit()}
             onQteDragStart={() => engineRef.current?.observationQteDragStart()}

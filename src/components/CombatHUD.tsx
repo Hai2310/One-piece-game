@@ -14,6 +14,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { FIGHTER_CATALOG } from '../../shared/economyCatalog';
+import { COMBO_TECHNIQUE_CATALOG } from '../../shared/customSkillsCatalog';
 import { ASSETS, resolveSpecAssetPath } from '../game/assetsManifest';
 import {
   STAGE_LABELS,
@@ -55,6 +56,7 @@ interface CombatHUDProps {
   onToggleGear4SubMode: () => void;
   onTriggerSkillP1: (slot: SkillSlot) => void;
   onTriggerConditionalP1: (id: ConditionalSkillId) => void;
+  onTriggerCustomSkillP1?: (skillId: string) => void;
   onSkipCinematic: () => void;
   onQteCommit?: () => void;
   onQteDragStart?: () => void;
@@ -650,6 +652,7 @@ export function CombatHUD({
   onToggleGear4SubMode,
   onTriggerSkillP1,
   onTriggerConditionalP1,
+  onTriggerCustomSkillP1,
   onSkipCinematic,
   onQteCommit,
   onQteDragStart,
@@ -1683,6 +1686,89 @@ export function CombatHUD({
               )}
             </div>
           )}
+
+          {/* Unlimited Custom-Bound Skills + Extended Combos Dock */}
+          {!dockCollapsed &&
+            ((hud.p1.customSkills && hud.p1.customSkills.length > 0) ||
+              (hud.p1.equippedComboTechs && hud.p1.equippedComboTechs.length > 0)) && (
+              <div
+                data-testid="custom-skills-battle-dock"
+                className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 max-w-[96vw] mt-1 bg-[#070a14]/86 backdrop-blur-md border border-amber-400/35 px-2.5 py-1.5 rounded-xl shadow-2xl"
+              >
+                {hud.p1.customSkills?.map((sk) => {
+                  const onCd = sk.cooldown > 0.05;
+                  const hasRage = freeMeter || sk.rageCost <= 0 || hud.p1.rage >= sk.rageCost;
+                  const ready = !onCd && hasRage;
+                  return (
+                    <button
+                      key={sk.skillId}
+                      type="button"
+                      tabIndex={-1}
+                      data-testid={`custom-skill-btn-${sk.skillId}`}
+                      onClick={(e) => {
+                        e.currentTarget.blur();
+                        onTriggerCustomSkillP1?.(sk.skillId);
+                      }}
+                      title={`${sk.name} · Phím [${k(sk.keyCode)}] · ${sk.rageCost > 0 ? `${sk.rageCost} Nộ` : '0 Nộ'} · Hồi ${sk.maxCooldown}s`}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-transform cursor-pointer ${
+                        ready
+                          ? 'hover:scale-[1.03] text-white'
+                          : 'opacity-55 text-slate-400 border-slate-700 bg-slate-900/80'
+                      }`}
+                      style={
+                        ready
+                          ? {
+                              borderColor: `${sk.accentHex}cc`,
+                              backgroundColor: `${sk.accentHex}22`,
+                              boxShadow: `0 0 12px ${sk.accentHex}33`,
+                            }
+                          : undefined
+                      }
+                    >
+                      <span
+                        className="px-1.5 py-0.5 rounded font-mono-num text-[10px] font-black text-stone-950"
+                        style={{ backgroundColor: ready ? sk.accentHex : '#64748b' }}
+                      >
+                        {k(sk.keyCode)}
+                      </span>
+                      <span className="max-w-[132px] truncate">{sk.name}</span>
+                      {onCd ? (
+                        <span className="font-mono-num text-[10px] text-amber-300">
+                          {sk.cooldown.toFixed(1)}s
+                        </span>
+                      ) : sk.rageCost > 0 ? (
+                        <span className="font-mono-num text-[9px] text-amber-300">
+                          {sk.rageCost}N
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+
+                {hud.p1.equippedComboTechs && hud.p1.equippedComboTechs.length > 0 && (
+                  <div className="inline-flex items-center gap-1 pl-1.5 ml-0.5 border-l border-white/15">
+                    {hud.p1.equippedComboTechs.map((cid) => {
+                      const combo = COMBO_TECHNIQUE_CATALOG.find((c) => c.id === cid);
+                      if (!combo) return null;
+                      return (
+                        <span
+                          key={cid}
+                          title={`${combo.name}: ${combo.description}`}
+                          className="px-1.5 py-0.5 rounded border text-[9px] font-mono-num font-black"
+                          style={{
+                            borderColor: `${combo.accentHex}88`,
+                            color: combo.accentHex,
+                            backgroundColor: `${combo.accentHex}18`,
+                          }}
+                        >
+                          {combo.sequenceLabel.replace(/ → /g, '+')}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
         </div>
       )}
     </div>

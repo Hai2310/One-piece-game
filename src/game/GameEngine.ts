@@ -47,6 +47,7 @@ import {
   type GameSettings,
 } from './GameSettings';
 import { FIGHTER_CATALOG, type ScrollSlot } from '../../shared/economyCatalog';
+import type { CustomSkillBinding } from '../../shared/customSkillsCatalog';
 import type {
   BossRaidNetState,
   OnlineQueueMode,
@@ -71,6 +72,7 @@ import {
   getNextStageForAreaChange,
   getWeatherForRound,
   resolveAwakenButtonTier,
+  resolveComboCancelSkill,
   resolveDirectionalSkillSlot,
   resolveNextComboMove,
   shouldTriggerAreaChange,
@@ -112,6 +114,8 @@ type FighterLoadoutTarget = Fighter & {
     unlockedRings?: number
   ) => void;
   setEquippedScrolls?: (map: Partial<Record<ScrollSlot, string>>) => void;
+  setEquippedCustomSkills?: (bindings?: readonly CustomSkillBinding[] | null) => void;
+  setEquippedComboTechs?: (techIds?: readonly string[] | null) => void;
 };
 
 interface ObservationQteInternal extends ObservationQteHud {
@@ -196,6 +200,8 @@ export class GameEngine {
       runeLevels?: Record<string, number>;
       unlockedRuneRings?: number;
       equippedScrollIds?: Partial<Record<ScrollSlot, string>>;
+      equippedCustomSkills?: CustomSkillBinding[];
+      equippedComboTechs?: string[];
     }
   >();
 
@@ -808,6 +814,8 @@ export class GameEngine {
           savedLoadout.unlockedRuneRings
         );
         target.setEquippedScrolls?.(savedLoadout.equippedScrollIds ?? {});
+        target.setEquippedCustomSkills?.(savedLoadout.equippedCustomSkills ?? []);
+        target.setEquippedComboTechs?.(savedLoadout.equippedComboTechs ?? []);
       }
       if (
         i === 0 &&
@@ -1084,6 +1092,8 @@ export class GameEngine {
       runeLevels?: Record<string, number>;
       unlockedRuneRings?: number;
       equippedScrollIds?: Partial<Record<ScrollSlot, string>>;
+      equippedCustomSkills?: CustomSkillBinding[];
+      equippedComboTechs?: string[];
     }
   ): void {
     this.p1LoadoutMap.set(fighterId, loadout);
@@ -1099,6 +1109,8 @@ export class GameEngine {
           loadout.unlockedRuneRings
         );
         target.setEquippedScrolls?.(loadout.equippedScrollIds ?? {});
+        target.setEquippedCustomSkills?.(loadout.equippedCustomSkills ?? []);
+        target.setEquippedComboTechs?.(loadout.equippedComboTechs ?? []);
       }
     }
     void this.refreshStudioModelOverrides(1);
@@ -1307,32 +1319,69 @@ export class GameEngine {
     const targetFighter = this.p1;
     if (!targetFighter) return;
     const clampedTier = Math.max(0, Math.min(targetFighter.spec.forms.length - 1, formTier));
+    const prevTier = targetFighter.formIndex;
+    const prevSubMode = targetFighter.subMode;
     if (fighterId === 'luffy' && clampedTier === 3) {
       targetFighter.subMode = subMode;
     }
     if (skinId) {
       targetFighter.setEquippedSkin(skinId);
     }
-    if (this.inspectionStudio && clampedTier === 0) {
-      targetFighter.formIndex = 0;
-      targetFighter.rig.applyFormVisual(0, subMode);
+
+    const isSubModeSwitch =
+      fighterId === 'luffy' && clampedTier === 3 && prevTier === 3 && prevSubMode !== subMode;
+
+    if (this.inspectionStudio) {
+      // Studio turntable: ALWAYS apply exact formTier & subMode immediately so Boundman <-> Snakeman never gets blocked!
+      targetFighter.formIndex = clampedTier;
+      targetFighter.subMode = subMode;
+      targetFighter.rig.applyFormVisual(clampedTier, subMode);
       if (targetFighter.equippedSkinId !== 'skin_default') {
         targetFighter.rig.applySkinOverride?.(targetFighter.equippedSkinId);
       }
       targetFighter.syncScale();
-    } else {
-      targetFighter.tryTransform(clampedTier, this.p2, true, true);
-    }
-    if (this.inspectionStudio) {
       targetFighter.position.set(0, 0, 0);
       targetFighter.facingYaw = this.studioYaw;
       targetFighter.rig.root.position.set(0, 0, 0);
       targetFighter.rig.root.rotation.y = this.studioYaw;
       this.syncStudioAccentColor();
+      if (clampedTier > 0) {
+        this.sound.playTransformBurst(clampedTier);
+      }
+    } else if (isSubModeSwitch) {
+      targetFighter.rig.applyFormVisual(clampedTier, subMode);
+      if (targetFighter.equippedSkinId !== 'skin_default') {
+        targetFighter.rig.applySkinOverride?.(targetFighter.equippedSkinId);
+      }
+      targetFighter.syncScale();
+      this.sound.playGear2Steam();
+      this.cameraRig.triggerGsapAwakeningOrbit(targetFighter.position, targetFighter.facingYaw, 0.85);
     } else {
+      const ok = targetFighter.tryTransform(clampedTier, this.p2, true, true);
+      if (!ok) {
+        targetFighter.rig.applyFormVisual(clampedTier, subMode);
+        if (targetFighter.equippedSkinId !== 'skin_default') {
+          targetFighter.rig.applySkinOverride?.(targetFighter.equippedSkinId);
+        }
+        targetFighter.syncScale();
+      }
       this.cameraRig.triggerGsapAwakeningOrbit(targetFighter.position, targetFighter.facingYaw, 0.9);
     }
-    this.vfx.spawnShockwave(targetFighter.position, targetFighter.getFormAccentHex(), 0.85, 5.6, 0.36);
+
+    // Distinct showcase VFX between Gear 4 Boundman (giant pressurized white-crimson steam) vs Snakeman (crimson-violet lightning coils)!
+    if (fighterId === 'luffy' && clampedTier === 3) {
+      if (subMode === 'snakeman') {
+        this.vfx.spawnShockwave(targetFighter.position, 0xf43f5e, 0.65, 5.2, 0.34);
+        this.vfx.spawnHakiLightningBurst(targetFighter.position, 10, 0xc026d3);
+        this.vfx.spawnSteamOrNikaClouds(targetFighter.position, 6, 0x1e0510, 2.8);
+      } else {
+        this.vfx.spawnShockwave(targetFighter.position, 0xdc2626, 1.05, 6.4, 0.42);
+        this.vfx.spawnEnergyPillar(targetFighter.position, 0xdc2626, 2.5, 16, 0.48);
+        this.vfx.spawnSteamOrNikaClouds(targetFighter.position, 12, 0xf8fafc, 4.2);
+      }
+    } else {
+      this.vfx.spawnShockwave(targetFighter.position, targetFighter.getFormAccentHex(), 0.85, 5.6, 0.36);
+    }
     void this.refreshStudioModelOverrides();
     this.emitHud();
   }
@@ -2682,6 +2731,15 @@ export class GameEngine {
     this.emitHud();
   }
 
+  public triggerP1CustomSkillFromUI(skillId: string): void {
+    if (this.phase !== 'playing' || !this.p1 || !this.p2) return;
+    this.sound.unlock();
+    const isTraining = this.mode === 'training';
+    const free = isTraining && this.trainingInfiniteCooldowns;
+    this.p1.startCustomSkill(skillId, this.p2.position, free, free);
+    this.emitHud();
+  }
+
   private showBanner(title: string, subtitle: string, accent: string): void {
     this.banner = {
       id: this.nextBannerId++,
@@ -2786,6 +2844,26 @@ export class GameEngine {
     }
     if (e.repeat) return;
     this.sound.unlock();
+
+    // Unlimited Custom-Bound Skills on ANY non-conflicting keyboard key for P1 during active combat!
+    if (
+      this.phase === 'playing' &&
+      !this.observationQte?.active &&
+      !this.hakiClash.active &&
+      this.p1 &&
+      this.p2 &&
+      this.p1.equippedCustomSkills.length > 0
+    ) {
+      const customMatch = this.p1.equippedCustomSkills.find((b) => b.keyCode === e.code);
+      if (customMatch) {
+        e.preventDefault();
+        const isTraining = this.mode === 'training';
+        const free = isTraining && this.trainingInfiniteCooldowns;
+        this.p1.startCustomSkill(customMatch.skillId, this.p2.position, free, free);
+        this.emitHud();
+        return;
+      }
+    }
 
     const code = this.keyRemapper.toCanonical(e.code);
     if (!code) return;
@@ -3258,7 +3336,8 @@ export class GameEngine {
         !fighter.isGrounded,
         fighter.state === 'dash',
         entry.forwardHeld,
-        entry.backHeld
+        entry.backHeld,
+        fighter.equippedComboTechs
       );
       fighter.startComboMove(moveId, 'J', opponent.position);
     } else if (entry.action === 'heavy') {
@@ -3268,7 +3347,8 @@ export class GameEngine {
         !fighter.isGrounded,
         false,
         entry.forwardHeld,
-        entry.backHeld
+        entry.backHeld,
+        fighter.equippedComboTechs
       );
       fighter.startComboMove(moveId, 'L', opponent.position);
     } else if (
@@ -3276,6 +3356,20 @@ export class GameEngine {
       entry.action === 'skill2' ||
       entry.action === 'ult'
     ) {
+      if (
+        (entry.action === 'skill1' || entry.action === 'skill2') &&
+        !entry.forwardHeld &&
+        !entry.backHeld
+      ) {
+        const comboCancelMove = resolveComboCancelSkill(
+          fighter.comboChain,
+          entry.action,
+          fighter.equippedComboTechs
+        );
+        if (comboCancelMove && fighter.startComboMove(comboCancelMove, null, opponent.position)) {
+          return;
+        }
+      }
       const slot = resolveDirectionalSkillSlot(
         entry.action,
         entry.forwardHeld,

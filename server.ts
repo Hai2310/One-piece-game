@@ -413,7 +413,17 @@ app.post(
     try {
       const { itemType, itemId, fighterId, currency, idempotencyKey } = req.body ?? {};
       if (
-        !['FIGHTER', 'SKIN', 'SKILL_VARIANT', 'AWAKEN_TIER', 'COSMETIC', 'RUNE', 'SKILL_SCROLL'].includes(itemType) ||
+        ![
+          'FIGHTER',
+          'SKIN',
+          'SKILL_VARIANT',
+          'AWAKEN_TIER',
+          'COSMETIC',
+          'RUNE',
+          'SKILL_SCROLL',
+          'CUSTOM_SKILL',
+          'COMBO_TECH',
+        ].includes(itemType) ||
         !['GOLD', 'DIAMONDS'].includes(currency) ||
         typeof itemId !== 'string' ||
         typeof idempotencyKey !== 'string'

@@ -2975,49 +2975,55 @@ export function buildCharacterRig(
         hagoromoGroup.visible = true;
 
         if (subMode === 'boundman') {
-          torso.scale.set(1.62, 1.32, 1.52);
-          rightArm.forearm.scale.set(1.42, 1.15, 1.42);
-          leftArm.forearm.scale.set(1.42, 1.15, 1.42);
+          // Boundman: colossal balloon-inflated muscular torso, massive black Haki arms & legs, billowing pure-white steam Hagoromo!
+          torso.scale.set(1.74, 1.38, 1.64);
+          rightArm.forearm.scale.set(1.56, 1.18, 1.56);
+          leftArm.forearm.scale.set(1.56, 1.18, 1.56);
+          hairSpikesGroup.scale.set(1.06, 1.08, 1.06);
           leftLeg.shinMesh.material = hakiArmMat;
           rightLeg.shinMesh.material = hakiArmMat;
-          hagoromoMat.color.setHex(0xf8fafc);
-          hagoromoMat.emissive.setHex(0xdc2626);
-          hagoromoMat.emissiveIntensity = 0.24;
+          hagoromoGroup.scale.set(1.32, 1.18, 1.25);
+          hagoromoMat.color.setHex(0xffffff);
+          hagoromoMat.shadeColorFactor.setHex(0xdbeafe);
+          hagoromoMat.emissive.setHex(0xfca5a5);
+          hagoromoMat.emissiveIntensity = 0.28;
           torsoMat.emissive.setHex(0x991b1b);
-          torsoMat.emissiveIntensity = 0.22;
+          torsoMat.emissiveIntensity = 0.24;
           auraLight.color.setHex(0xdc2626);
-          auraLight.intensity = 2.4;
-          setJumpForceAuraColors(0xdc2626, 0xfca5a5, 0.45);
+          auraLight.intensity = 2.5;
+          setJumpForceAuraColors(0xdc2626, 0xfef2f2, 0.46);
         } else {
-          // Snakeman: slim tall athletic silhouette, Haki flame torso, crimson-steamed skin, wild upswept hair, crimson-obsidian Hagoromo!
-          torso.scale.set(1.0, 1.12, 0.96);
+          // Snakeman: lean tall athletic speedster silhouette, razor-tall wild upswept crimson-black hair, slender cobra arms, orbiting crimson-violet Hagoromo!
+          torso.scale.set(0.9, 1.18, 0.88);
+          rightArm.forearm.scale.set(0.96, 1.16, 0.96);
+          leftArm.forearm.scale.set(0.96, 1.16, 0.96);
           setMToonMap(torsoMat, createSnakemanHakiTorsoTexture());
           torsoMat.color.setHex(0xffffff);
-          torsoMat.shadeColorFactor.setHex(0x881337);
-          torsoMat.emissive.setHex(0xbe123c);
-          torsoMat.emissiveIntensity = 0.26;
+          torsoMat.shadeColorFactor.setHex(0x701a75);
+          torsoMat.emissive.setHex(0xe11d48);
+          torsoMat.emissiveIntensity = 0.3;
 
-          skinMat.color.setHex(0xf4a29e);
+          skinMat.color.setHex(0xfda4af);
           skinMat.shadeColorFactor.setHex(0x9f1239);
           skinMat.emissive.setHex(0xbe123c);
           skinMat.emissiveIntensity = 0.22;
 
-          hairMat.color.setHex(0x1a0408);
-          hairMat.shadeColorFactor.setHex(0x090103);
-          hairMat.emissive.setHex(0x991b1b);
-          hairMat.emissiveIntensity = 0.28;
-          hairSpikesGroup.scale.set(1.25, 1.78, 1.25);
-          hairSpikesGroup.rotation.x = -0.22;
+          hairMat.color.setHex(0x1f0312);
+          hairMat.shadeColorFactor.setHex(0x090105);
+          hairMat.emissive.setHex(0xe11d48);
+          hairMat.emissiveIntensity = 0.36;
+          hairSpikesGroup.scale.set(1.38, 2.08, 1.38);
+          hairSpikesGroup.rotation.x = -0.28;
 
-          hagoromoGroup.scale.set(0.78, 0.85, 0.78);
-          hagoromoMat.color.setHex(0x1e0510);
-          hagoromoMat.shadeColorFactor.setHex(0x090206);
-          hagoromoMat.emissive.setHex(0xf43f5e);
-          hagoromoMat.emissiveIntensity = 0.45;
+          hagoromoGroup.scale.set(0.84, 1.05, 0.84);
+          hagoromoMat.color.setHex(0x2e0620);
+          hagoromoMat.shadeColorFactor.setHex(0x0f020d);
+          hagoromoMat.emissive.setHex(0xe879f9);
+          hagoromoMat.emissiveIntensity = 0.56;
 
-          auraLight.color.setHex(0xf43f5e);
-          auraLight.intensity = 2.6;
-          setJumpForceAuraColors(0x7f1d1d, 0xf43f5e, 0.5);
+          auraLight.color.setHex(0xe879f9);
+          auraLight.intensity = 2.8;
+          setJumpForceAuraColors(0x86198f, 0xf43f5e, 0.56);
         }
       } else if (formTier === 4) {
         // Gear 5: Sun God Nika (ONLY Luffy Gear 5 has the canonical white Nika form!)
@@ -3333,7 +3339,7 @@ export function buildCharacterRig(
     dt: number,
     elapsed: number,
     formTier: number,
-    _subMode: Gear4SubMode
+    subMode: Gear4SubMode
   ) => {
     if (faceIndentUniforms.uIndentStrength.value > 0.001) {
       faceIndentUniforms.uIndentStrength.value = THREE.MathUtils.damp(
@@ -3356,9 +3362,13 @@ export function buildCharacterRig(
         tail.rotation.z = Math.sin(elapsed * 4.2 + idx * 1.2) * 0.14;
       });
       if (hagoromoGroup.visible) {
+        const isSnakeman = formTier === 3 && subMode === 'snakeman';
+        const isBoundman = formTier === 3 && subMode === 'boundman';
+        hagoromoGroup.rotation.y = isSnakeman ? elapsed * 2.4 : Math.sin(elapsed * 1.4) * 0.14;
+        hagoromoGroup.position.y = isBoundman ? Math.abs(Math.sin(elapsed * 7.5)) * 0.08 : 0;
         hagoromoPuffs.forEach((p, idx) => {
-          p.position.y += Math.sin(elapsed * 5.2 + idx * 0.7) * 0.0022;
-          const pulse = 1 + Math.sin(elapsed * 6.2 + idx) * 0.09;
+          p.position.y += Math.sin(elapsed * (isSnakeman ? 8.5 : 5.2) + idx * 0.7) * 0.0022;
+          const pulse = 1 + Math.sin(elapsed * (isSnakeman ? 9.5 : 6.2) + idx) * (isSnakeman ? 0.14 : 0.09);
           p.scale.setScalar(pulse);
         });
       }

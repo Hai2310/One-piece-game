@@ -1021,41 +1021,64 @@ export function UltimateSakugaCinema({
             drawAnimeColossalFist(ctx, W * (0.35 + p * 0.42), H * 0.5, 0.8 + p * 0.4, false, '#f97316', false, t, 0.15);
             break;
           case 'luffy_gear4_king_cobra': {
-            // Distinct zigzag crimson Snakeman cobra strikes + black-red impact rings!
-            const cobraX = W * (0.55 + p * 0.35);
+            // Snakeman: rapid sharp TRIANGLE-BEND zigzag Black Mamba fist rain from above + glowing magenta-crimson King Cobra coil!
+            const cobraX = W * (0.58 + p * 0.3);
             const cobraY = H * 0.5;
-            const bends: Array<[number, number]> = [
-              [50, H * 0.8],
-              [W * 0.25, H * 0.2],
-              [W * 0.48, H * 0.82],
-              [W * 0.72, H * 0.22],
+            const triangleBends: Array<[number, number]> = [
+              [36, H * 0.84],
+              [W * 0.22, H * 0.12],
+              [W * 0.44, H * 0.86],
+              [W * 0.68, H * 0.14],
               [cobraX, cobraY],
             ];
-            // Dark obsidian-crimson outer snake coil
             ctx.save();
-            ctx.strokeStyle = '#1f040b';
+            // Overhead raining Black Mamba fists deflecting off triangular sky vertices
+            for (let m = 0; m < 6; m++) {
+              const mx = W * (0.14 + m * 0.14);
+              const peakY = H * (0.06 + (m % 2) * 0.08);
+              const dropY = H * (0.24 + ((p * 1.45 + m * 0.19) % 0.78));
+              ctx.strokeStyle = '#1f0312';
+              ctx.lineWidth = 14;
+              ctx.lineJoin = 'miter';
+              ctx.beginPath();
+              ctx.moveTo(mx - 48, H * 0.56);
+              ctx.lineTo(mx, peakY);
+              ctx.lineTo(mx + 18, dropY);
+              ctx.stroke();
+              ctx.strokeStyle = m % 2 === 0 ? '#f43f5e' : '#e879f9';
+              ctx.lineWidth = 6;
+              ctx.stroke();
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.arc(mx + 18, dropY, 10, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            // Main angular King Cobra zigzag path
+            ctx.strokeStyle = '#1a0210';
             ctx.lineWidth = 28;
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
+            ctx.lineCap = 'butt';
+            ctx.lineJoin = 'miter';
             ctx.beginPath();
-            bends.forEach(([bx, by], idx) => (idx === 0 ? ctx.moveTo(bx, by) : ctx.lineTo(bx, by)));
+            triangleBends.forEach(([bx, by], idx) => (idx === 0 ? ctx.moveTo(bx, by) : ctx.lineTo(bx, by)));
             ctx.stroke();
-            // Glowing crimson cobra core
             ctx.strokeStyle = '#f43f5e';
-            ctx.lineWidth = 14;
+            ctx.lineWidth = 13;
             ctx.stroke();
-            // Black-red impact rings at each python ricochet node
-            for (let b = 1; b < bends.length; b++) {
-              const [nx, ny] = bends[b];
-              const ringR = 26 + ((p * 48 + b * 14) % 44);
-              ctx.strokeStyle = b % 2 === 0 ? '#090205' : '#e11d48';
+            ctx.strokeStyle = '#f0abfc';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            // Sharp sonic triangle-ricochet bursts at each vertex
+            for (let b = 1; b < triangleBends.length; b++) {
+              const [nx, ny] = triangleBends[b];
+              const ringR = 24 + ((p * 52 + b * 14) % 44);
+              ctx.strokeStyle = b % 2 === 0 ? '#e879f9' : '#f43f5e';
               ctx.lineWidth = 5;
               ctx.beginPath();
               ctx.arc(nx, ny, ringR, 0, Math.PI * 2);
               ctx.stroke();
             }
             ctx.restore();
-            drawAnimeColossalFist(ctx, cobraX, cobraY, 0.78 + p * 0.56, false, '#f43f5e', false, t);
+            drawAnimeColossalFist(ctx, cobraX, cobraY, 0.72 + p * 0.48, false, '#e879f9', false, t, -0.14);
             break;
           }
           case 'luffy_gear5_bajrang': {
@@ -1091,8 +1114,34 @@ export function UltimateSakugaCinema({
             drawAnimeColossalFist(ctx, fistX, fistY, bajrangScale, true, '#fef08a', false, t);
             break;
           }
+          case 'luffy_gear4_king_kong': {
+            // Boundman: colossal muscle-inflated King Kong Gun cannonball fist + thick white-crimson pressurized steam shock cones!
+            const kx = W * 0.5;
+            const ky = H * (0.14 + p * 0.36);
+            ctx.save();
+            // Pressurized white steam clouds puffing out from Boundman's inflated bicep
+            for (let cIdx = 0; cIdx < 8; cIdx++) {
+              const ang = (cIdx / 8) * Math.PI * 2 + t * 1.8;
+              const cr = 105 + p * 90 + (cIdx % 2) * 28;
+              ctx.fillStyle = 'rgba(248, 250, 252, 0.28)';
+              ctx.beginPath();
+              ctx.arc(kx + Math.cos(ang) * cr, ky + Math.sin(ang) * cr * 0.68, 34 + (cIdx % 3) * 12, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            // Heavy crimson-gold compression rings around King Kong fist
+            for (let r = 0; r < 3; r++) {
+              const rr = 110 + r * 44 + p * 40;
+              ctx.strokeStyle = r === 0 ? '#ffffff' : r === 1 ? '#dc2626' : '#f59e0b';
+              ctx.lineWidth = 7 - r * 1.5;
+              ctx.beginPath();
+              ctx.ellipse(kx, ky, rr * 1.28, rr * 0.78, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            ctx.restore();
+            drawAnimeColossalFist(ctx, kx, ky, 0.92 + p * 0.85, false, '#dc2626', false, t);
+            break;
+          }
           case 'luffy_base_red_roc':
-          case 'luffy_gear4_king_kong':
             drawAnimeColossalFist(ctx, W * 0.55, H * (0.18 + p * 0.32), 0.65 + p * 0.75, c.isGear5, c.accent, false, t);
             break;
           case 'zoro_asura_nine':
@@ -1267,9 +1316,38 @@ export function UltimateSakugaCinema({
             );
             break;
           }
+          case 'luffy_gear4_king_kong': {
+            // Boundman Cut 3: Colossal balloon-pressurized King Kong Gun crater crush with billowing white steam rings!
+            ctx.save();
+            for (let s = 0; s < 5; s++) {
+              const rr = (120 + s * 52) * (0.6 + p * 0.8);
+              ctx.strokeStyle = impactBW
+                ? s % 2 === 0
+                  ? '#ffffff'
+                  : '#000000'
+                : s % 2 === 0
+                  ? '#f8fafc'
+                  : '#dc2626';
+              ctx.lineWidth = Math.max(3, 9 - s);
+              ctx.beginPath();
+              ctx.ellipse(W * 0.5, H * 0.54, rr * 1.35, rr * 0.72, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            ctx.restore();
+            drawAnimeColossalFist(
+              ctx,
+              W * 0.5,
+              H * 0.52,
+              zoomScale * 1.35,
+              false,
+              '#dc2626',
+              impactBW,
+              t
+            );
+            break;
+          }
           case 'luffy_gear2_overdrive':
           case 'luffy_base_red_roc':
-          case 'luffy_gear4_king_kong':
             drawAnimeColossalFist(
               ctx,
               W * 0.5,

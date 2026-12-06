@@ -8,13 +8,16 @@ import {
   Eye,
   Flame,
   Gem,
+  Keyboard,
   Lock,
   Play,
+  Plus,
   RotateCcw,
   RotateCw,
   Shield,
   Sparkles,
   Swords,
+  Trash2,
   X,
   Zap,
   ZoomIn,
@@ -33,6 +36,21 @@ import {
   type FighterId,
   type ScrollSlot,
 } from '../../shared/economyCatalog';
+import {
+  COMBO_TECHNIQUE_CATALOG,
+  CUSTOM_SKILL_CATALOG,
+  getCustomSkillById,
+  suggestFreeKeyCode,
+  validateCustomSkillKey,
+  type CustomSkillBinding,
+  type CustomSkillCategory,
+} from '../../shared/customSkillsCatalog';
+import {
+  ACTION_META,
+  formatKeyCode,
+  setKeyCaptureActive,
+  useGameSettings,
+} from '../game/GameSettings';
 import { formatBountyCompact } from '../../shared/combatConstants';
 import { getActiveFormSkills, getSkillRageCost } from '../game/combatRules';
 import { getCharacterSpec } from '../game/specsLoader';
@@ -88,6 +106,7 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
   onOpenQuests,
 }) => {
   const { isEn } = useI18n();
+  const gameSettings = useGameSettings();
   const [activeTab, setActiveTab] = useState<ShowcaseTab>('FORMS');
   const [selectedTier, setSelectedTier] = useState(0);
   const [selectedSubMode, setSelectedSubMode] = useState<Gear4SubMode>('boundman');
@@ -95,6 +114,11 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
   const [previewingUlt, setPreviewingUlt] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [skillCategoryFilter, setSkillCategoryFilter] = useState<
+    'RECOMMENDED' | 'ALL' | CustomSkillCategory
+  >('ALL');
+  const [capturingSkillId, setCapturingSkillId] = useState<string | null>(null);
+  const [captureError, setCaptureError] = useState<string | null>(null);
 
   const dragPointerRef = useRef<{ active: boolean; pointerId: number | null; lastX: number }>({
     active: false,
@@ -132,7 +156,28 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
     () => new Set(profile?.ownedSkillScrolls ?? []),
     [profile?.ownedSkillScrolls]
   );
+  const ownedCustomSkills = useMemo(
+    () => new Set(profile?.ownedCustomSkills ?? []),
+    [profile?.ownedCustomSkills]
+  );
+  const ownedComboTechs = useMemo(
+    () => new Set(profile?.ownedComboTechs ?? []),
+    [profile?.ownedComboTechs]
+  );
   const equippedScrollIds = loadout?.equippedScrollIds ?? {};
+  const equippedCustomSkills: CustomSkillBinding[] = useMemo(
+    () => loadout?.equippedCustomSkills ?? [],
+    [loadout?.equippedCustomSkills]
+  );
+  const equippedComboTechs = useMemo(
+    () => new Set(loadout?.equippedComboTechs ?? []),
+    [loadout?.equippedComboTechs]
+  );
+  const coreActionLabels = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const m of ACTION_META) map[m.action] = m.label;
+    return map;
+  }, []);
 
   const ownedFighters = useMemo(
     () => new Set<FighterId>(['luffy', ...(profile?.ownedFighters ?? [])]),
@@ -153,8 +198,75 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
     setPreviewSkinId(null);
     setPreviewingUlt(false);
     setFeedback(null);
+    setCapturingSkillId(null);
+    setCaptureError(null);
     onPreviewForm(fighterId, 0, 'boundman', equippedSkinId);
   }, [fighterId]);
+
+  useEffect(() => {
+    if (!capturingSkillId) {
+      setKeyCaptureActive(false);
+      return;
+    }
+    setKeyCaptureActive(true);
+    const onCaptureKey = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.code === 'Escape') {
+        setCapturingSkillId(null);
+        setCaptureError(null);
+        return;
+      }
+      const check = validateCustomSkillKey(
+        e.code,
+        gameSettings.bindings,
+        coreActionLabels,
+        equippedCustomSkills,
+        capturingSkillId
+      );
+      if (!check.valid) {
+        setCaptureError(
+          check.reason === 'core_conflict'
+            ? `Phím [${formatKeyCode(e.code)}] đã trùng với nút điều khiển "${check.conflictLabel}"! Hãy nhấn phím khác.`
+            : check.reason === 'custom_conflict'
+              ? `Phím [${formatKeyCode(e.code)}] đã gắn cho chiêu "${check.conflictLabel}"! Hãy chọn phím khác không trùng.`
+              : check.conflictLabel ?? 'Phím không hợp lệ.'
+        );
+        return;
+      }
+      const targetSkill = getCustomSkillById(capturingSkillId);
+      const nextList: CustomSkillBinding[] = [
+        ...equippedCustomSkills.filter((b) => b.skillId !== capturingSkillId),
+        { skillId: capturingSkillId, keyCode: e.code },
+      ];
+      setCapturingSkillId(null);
+      setCaptureError(null);
+      void (async () => {
+        setBusy(true);
+        setFeedback(null);
+        try {
+          await liveOpsClient.equipLoadout({
+            fighterLoadout: {
+              fighterId: activeId,
+              equippedCustomSkills: nextList,
+            },
+          });
+          setFeedback(
+            `Đã gắn chiêu "${targetSkill?.name ?? capturingSkillId}" vào phím [${formatKeyCode(e.code)}]!`
+          );
+        } catch (err) {
+          setFeedback(err instanceof Error ? err.message : 'Không thể gắn phím.');
+        } finally {
+          setBusy(false);
+        }
+      })();
+    };
+    window.addEventListener('keydown', onCaptureKey, true);
+    return () => {
+      window.removeEventListener('keydown', onCaptureKey, true);
+      setKeyCaptureActive(false);
+    };
+  }, [capturingSkillId, gameSettings.bindings, coreActionLabels, equippedCustomSkills, activeId]);
 
   if (!fighterId) return null;
 
@@ -440,8 +552,21 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
                 subMode: selectedSubMode,
                 casterName: entry.commercialName,
                 skillName: activeSkills.O_ult.name.toUpperCase(),
-                subtitle: `${entry.commercialName} · CHIÊU CUỐI [${activeForm.name}]`,
-                accent: entry.accentColor,
+                subtitle: `${entry.commercialName} · CHIÊU CUỐI [${
+                  activeId === 'luffy' && selectedTier === 3
+                    ? selectedSubMode === 'snakeman'
+                      ? 'GEAR 4: SNAKEMAN'
+                      : 'GEAR 4: BOUNDMAN'
+                    : activeForm.name
+                }]`,
+                accent:
+                  activeId === 'luffy' && selectedTier === 3
+                    ? selectedSubMode === 'snakeman'
+                      ? '#e879f9'
+                      : '#dc2626'
+                    : activeId === 'luffy' && selectedTier === 4
+                      ? '#fef08a'
+                      : entry.accentColor,
                 isGear5: activeId === 'luffy' && selectedTier === 4,
                 elapsed: 0,
                 duration: 2.0,
@@ -679,8 +804,8 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
                 {
                   id: 'SCROLLS',
                   label: isEn
-                    ? `Skill Scrolls (${fighterScrolls.length})`
-                    : `Bí Kíp Chiêu Thức (${fighterScrolls.length})`,
+                    ? `Skills & Combos (${equippedCustomSkills.length + equippedComboTechs.size})`
+                    : `Bí Kíp & Combo (${equippedCustomSkills.length + equippedComboTechs.size})`,
                 },
               ] as const
             ).map((tab) => (
@@ -1403,14 +1528,473 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
             </div>
           )}
 
-          {/* ==================== TAB 5: SKILL SCROLLS (BÍ KÍP CHIÊU THỨC) ==================== */}
+          {/* ==================== TAB 5: UNLIMITED CUSTOM SKILLS, EXTENDED COMBOS & SCROLLS ==================== */}
           {activeTab === 'SCROLLS' && (
-            <div className="space-y-4">
+            <div className="space-y-5">
+              {/* SECTION A: EXTENDED BUYABLE COMBOS (J×5, J×6, J+J+U, J+J+J+I, J+L+U) */}
+              <div className="rounded-2xl border border-amber-400/35 bg-[#11182c] p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-300">
+                    <Zap className="w-4 h-4" />
+                    {isEn
+                      ? `Extended Combo Mastery (${equippedComboTechs.size}/${COMBO_TECHNIQUE_CATALOG.length})`
+                      : `Chuỗi Combo Mở Rộng · J×5, J×6, J+J+U (${equippedComboTechs.size}/${COMBO_TECHNIQUE_CATALOG.length})`}
+                  </div>
+                  <span className="text-[11px] text-slate-300">
+                    {isEn
+                      ? 'Buy once with Gold/Diamonds, toggle on any hero!'
+                      : 'Mua bằng Vàng/KC để mở khóa đòn nối chuỗi 5–6 hit & hủy chiêu!'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  {COMBO_TECHNIQUE_CATALOG.map((combo) => {
+                    const owned = ownedComboTechs.has(combo.id);
+                    const equipped = equippedComboTechs.has(combo.id);
+                    return (
+                      <div
+                        key={combo.id}
+                        data-testid={`combo-tech-card-${combo.id}`}
+                        className="rounded-xl border bg-[#0b1020] p-3 flex flex-col justify-between gap-2.5"
+                        style={{ borderColor: equipped ? combo.accentHex : `${combo.accentHex}44` }}
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <span
+                              className="px-2 py-0.5 rounded font-mono text-[11px] font-black"
+                              style={{
+                                backgroundColor: `${combo.accentHex}24`,
+                                color: combo.accentHex,
+                              }}
+                            >
+                              {combo.sequenceLabel}
+                            </span>
+                            <span className="text-[10px] font-bold uppercase text-amber-200">
+                              +{combo.bonusDamage} DMG · {combo.rarity}
+                            </span>
+                          </div>
+                          <div className="font-display text-sm font-black text-white">
+                            {isEn ? combo.nameEn : combo.name}
+                          </div>
+                          <p className="text-[11px] text-slate-300 leading-snug">
+                            {isEn ? combo.descriptionEn : combo.description}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-2 border-t border-white/10">
+                          {owned ? (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              data-testid={`equip-combo-${combo.id}`}
+                              onClick={() => {
+                                const nextCombos = equipped
+                                  ? Array.from(equippedComboTechs).filter((id) => id !== combo.id)
+                                  : [...Array.from(equippedComboTechs), combo.id];
+                                void runAction(
+                                  async () => {
+                                    await liveOpsClient.equipLoadout({
+                                      fighterLoadout: {
+                                        fighterId: activeId,
+                                        equippedComboTechs: nextCombos,
+                                      },
+                                    });
+                                  },
+                                  equipped
+                                    ? `Đã tháo chuỗi "${combo.name}".`
+                                    : `Đã lắp chuỗi "${combo.name}" (${combo.sequenceLabel}) cho ${entry.commercialName}!`
+                                );
+                              }}
+                              className={`flex-1 rounded-lg py-1.5 px-3 text-xs font-bold cursor-pointer disabled:opacity-50 ${
+                                equipped
+                                  ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 hover:bg-rose-500/20 hover:text-rose-200'
+                                  : 'bg-amber-400 hover:bg-amber-300 text-stone-950'
+                              }`}
+                            >
+                              {equipped ? 'Đang Lắp · Bấm Tháo' : 'Lắp Vào Nhân Vật'}
+                            </button>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                data-testid={`buy-combo-gold-${combo.id}`}
+                                onClick={() =>
+                                  void runAction(async () => {
+                                    await liveOpsClient.purchaseItem({
+                                      itemType: 'COMBO_TECH',
+                                      itemId: combo.id,
+                                      fighterId: activeId,
+                                      currency: 'GOLD',
+                                    });
+                                  }, `Đã mở khóa "${combo.name}"!`)
+                                }
+                                className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-amber-400 hover:bg-amber-300 py-1.5 px-2.5 text-xs font-bold text-stone-950 cursor-pointer disabled:opacity-50"
+                              >
+                                <Coins className="w-3.5 h-3.5" />
+                                {combo.goldPrice.toLocaleString('en-US')} Vàng
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  void runAction(async () => {
+                                    await liveOpsClient.purchaseItem({
+                                      itemType: 'COMBO_TECH',
+                                      itemId: combo.id,
+                                      fighterId: activeId,
+                                      currency: 'DIAMONDS',
+                                    });
+                                  }, `Đã mở khóa "${combo.name}"!`)
+                                }
+                                className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-cyan-400 hover:bg-cyan-300 py-1.5 px-2.5 text-xs font-bold text-stone-950 cursor-pointer disabled:opacity-50"
+                              >
+                                <Gem className="w-3.5 h-3.5" />
+                                {combo.diamondPrice} KC
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* SECTION B: UNLIMITED CUSTOM-KEY SKILLS (TỰ ĐẶT PHÍM KHÔNG GIỚI HẠN, CHỐNG TRÙNG PHÍM) */}
+              <div className="rounded-2xl border border-cyan-400/35 bg-[#11182c] p-4 space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-cyan-300">
+                    <Keyboard className="w-4 h-4" />
+                    {isEn
+                      ? `Unlimited Custom-Key Skills (${equippedCustomSkills.length} Active)`
+                      : `Tuyệt Kỹ Tự Đặt Nút Vô Hạn (${equippedCustomSkills.length} Đang Lắp)`}
+                  </div>
+                  <span className="text-[11px] text-slate-300">
+                    {isEn
+                      ? 'Equip unlimited skills — any free non-duplicate keyboard key!'
+                      : 'Lắp bao nhiêu chiêu cũng được miễn không trùng phím bàn phím!'}
+                  </span>
+                </div>
+
+                {/* Live Key-Capture Banner */}
+                {capturingSkillId && (
+                  <div
+                    data-testid="custom-skill-key-capture-banner"
+                    className="rounded-xl border-2 border-amber-400 bg-amber-500/15 px-4 py-3 flex flex-wrap items-center justify-between gap-2 animate-pulse"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="text-xs font-black text-amber-200">
+                        ĐANG CHỜ PHÍM CHO: "{getCustomSkillById(capturingSkillId)?.name}"
+                      </div>
+                      <div className="text-[11px] text-slate-200">
+                        Nhấn 1 phím bất kỳ trên bàn phím chưa bị trùng (VD: Z, H, N, 6, 7, 8, 9, 0...) · Nhấn ESC để hủy.
+                      </div>
+                      {captureError && (
+                        <div data-testid="custom-skill-key-error" className="text-xs font-bold text-rose-300 mt-1">
+                          ⚠ {captureError}
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCapturingSkillId(null);
+                        setCaptureError(null);
+                      }}
+                      className="rounded-lg bg-slate-900 border border-slate-600 px-3 py-1 text-xs font-bold text-slate-200 cursor-pointer"
+                    >
+                      Hủy [ESC]
+                    </button>
+                  </div>
+                )}
+
+                {!capturingSkillId && captureError && (
+                  <div className="rounded-lg border border-rose-500/50 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200">
+                    ⚠ {captureError}
+                  </div>
+                )}
+
+                {/* Currently Equipped Unlimited Custom Skills Strip */}
+                <div className="rounded-xl border border-white/10 bg-[#090e1c] p-3 space-y-2">
+                  <div className="text-[11px] font-bold text-slate-300">
+                    Chiêu thức mở rộng đang trang bị trên {entry.commercialName} ({equippedCustomSkills.length}):
+                  </div>
+                  {equippedCustomSkills.length === 0 ? (
+                    <div className="text-[11px] text-slate-400">
+                      Chưa lắp chiêu tự đặt nút nào. Hãy mua chiêu bên dưới rồi bấm <strong className="text-cyan-300">Gán Phím &amp; Lắp</strong>!
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {equippedCustomSkills.map((binding) => {
+                        const sk = getCustomSkillById(binding.skillId);
+                        if (!sk) return null;
+                        return (
+                          <div
+                            key={binding.skillId}
+                            data-testid={`equipped-custom-chip-${binding.skillId}`}
+                            className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs bg-slate-900/90"
+                            style={{ borderColor: `${sk.accentHex}88` }}
+                          >
+                            <span
+                              className="px-1.5 py-0.5 rounded font-mono text-[11px] font-black text-stone-950"
+                              style={{ backgroundColor: sk.accentHex }}
+                            >
+                              {formatKeyCode(binding.keyCode)}
+                            </span>
+                            <span className="font-bold text-white max-w-[155px] truncate">
+                              {sk.name}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => {
+                                setCaptureError(null);
+                                setCapturingSkillId(binding.skillId);
+                              }}
+                              title="Đổi nút phím"
+                              className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-amber-300 cursor-pointer"
+                            >
+                              Đổi Nút
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => {
+                                const nextList = equippedCustomSkills.filter(
+                                  (b) => b.skillId !== binding.skillId
+                                );
+                                void runAction(
+                                  async () => {
+                                    await liveOpsClient.equipLoadout({
+                                      fighterLoadout: {
+                                        fighterId: activeId,
+                                        equippedCustomSkills: nextList,
+                                      },
+                                    });
+                                  },
+                                  `Đã tháo chiêu "${sk.name}".`
+                                );
+                              }}
+                              title="Tháo chiêu"
+                              className="p-1 rounded bg-rose-950/60 hover:bg-rose-800/70 text-rose-300 cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Category Filter Bar */}
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { id: 'ALL', label: `Tất Cả (${CUSTOM_SKILL_CATALOG.length})` },
+                      { id: 'RECOMMENDED', label: `Gợi Ý ${entry.commercialName}` },
+                      { id: 'DEVIL_FRUIT', label: 'Trái Ác Quỷ' },
+                      { id: 'HAKI', label: 'Haki Bá Vương' },
+                      { id: 'ELEMENTAL', label: 'Nguyên Tố' },
+                      { id: 'SWORDSMANSHIP', label: 'Kiếm Thuật' },
+                      { id: 'ROKUSHIKI', label: 'Lục Thức' },
+                    ] as const
+                  ).map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setSkillCategoryFilter(cat.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                        skillCategoryFilter === cat.id
+                          ? 'bg-cyan-400 text-stone-950'
+                          : 'bg-slate-900 border border-slate-700 text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* 24+ Diverse Anime Custom Skills Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {CUSTOM_SKILL_CATALOG.filter((sk) => {
+                    if (skillCategoryFilter === 'ALL') return true;
+                    if (skillCategoryFilter === 'RECOMMENDED') {
+                      return Boolean(sk.recommendedFighters?.includes(activeId));
+                    }
+                    return sk.category === skillCategoryFilter;
+                  }).map((sk) => {
+                    const owned = ownedCustomSkills.has(sk.id);
+                    const binding = equippedCustomSkills.find((b) => b.skillId === sk.id);
+                    const isRecommended = Boolean(sk.recommendedFighters?.includes(activeId));
+                    const freeSuggestion = suggestFreeKeyCode(
+                      gameSettings.bindings,
+                      equippedCustomSkills
+                    );
+
+                    return (
+                      <div
+                        key={sk.id}
+                        data-testid={`custom-skill-card-${sk.id}`}
+                        className="rounded-xl border p-3.5 bg-[#0b1122] flex flex-col justify-between gap-2.5"
+                        style={{ borderColor: binding ? sk.accentHex : `${sk.accentHex}4d` }}
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                            <span
+                              className="px-1.5 py-0.5 rounded uppercase"
+                              style={{ backgroundColor: `${sk.accentHex}26`, color: sk.accentHex }}
+                            >
+                              {sk.rarity}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
+                              {sk.category}
+                            </span>
+                            {isRecommended && (
+                              <span className="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300">
+                                ★ Hợp {entry.commercialName}
+                              </span>
+                            )}
+                            {binding && (
+                              <span className="ml-auto px-2 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/60 font-mono text-emerald-200">
+                                Phím [{formatKeyCode(binding.keyCode)}]
+                              </span>
+                            )}
+                          </div>
+                          <h4 className="font-display text-sm font-black text-white leading-snug">
+                            {isEn ? sk.nameEn : sk.name}
+                          </h4>
+                          <p className="text-[11px] text-slate-300 leading-snug">
+                            {isEn ? sk.descriptionEn : sk.description}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5 text-[10px] font-mono pt-0.5">
+                            <span className="px-1.5 py-0.5 rounded bg-black/40 border border-white/10 text-rose-300">
+                              {sk.damage} DMG
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded bg-black/40 border border-white/10 text-sky-300">
+                              {sk.hits}H · {sk.range}m
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded bg-black/40 border border-white/10 text-amber-300">
+                              {sk.cd}s · {sk.rageCost} Nộ
+                            </span>
+                            {sk.unblockable && (
+                              <span className="px-1.5 py-0.5 rounded bg-rose-950/60 text-rose-200">
+                                Không Thể Đỡ
+                              </span>
+                            )}
+                            {sk.guardBreak && !sk.unblockable && (
+                              <span className="px-1.5 py-0.5 rounded bg-amber-950/60 text-amber-200">
+                                Phá Giáp
+                              </span>
+                            )}
+                            {sk.burn && (
+                              <span className="px-1.5 py-0.5 rounded bg-orange-950/60 text-orange-200">
+                                Thiêu Đốt
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="pt-2 border-t border-white/10 flex flex-wrap items-center gap-1.5">
+                          {owned ? (
+                            <>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                data-testid={`bind-custom-skill-${sk.id}`}
+                                onClick={() => {
+                                  setCaptureError(null);
+                                  setCapturingSkillId(sk.id);
+                                }}
+                                className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-cyan-400 hover:bg-cyan-300 py-1.5 px-2.5 text-xs font-bold text-stone-950 cursor-pointer disabled:opacity-50"
+                              >
+                                <Keyboard className="w-3.5 h-3.5" />
+                                {binding ? `Đổi Phím [${formatKeyCode(binding.keyCode)}]` : 'Đặt Phím Bất Kỳ'}
+                              </button>
+                              {!binding && freeSuggestion && (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  data-testid={`quick-equip-custom-skill-${sk.id}`}
+                                  onClick={() => {
+                                    const nextList: CustomSkillBinding[] = [
+                                      ...equippedCustomSkills,
+                                      { skillId: sk.id, keyCode: freeSuggestion },
+                                    ];
+                                    void runAction(
+                                      async () => {
+                                        await liveOpsClient.equipLoadout({
+                                          fighterLoadout: {
+                                            fighterId: activeId,
+                                            equippedCustomSkills: nextList,
+                                          },
+                                        });
+                                      },
+                                      `Đã lắp nhanh "${sk.name}" vào phím trống [${formatKeyCode(freeSuggestion)}]!`
+                                    );
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 hover:bg-emerald-500/35 py-1.5 px-2.5 text-xs font-bold text-emerald-200 cursor-pointer disabled:opacity-50"
+                                >
+                                  <Plus className="w-3.5 h-3.5" />
+                                  Lắp [{formatKeyCode(freeSuggestion)}]
+                                </button>
+                              )}
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                data-testid={`buy-custom-gold-${sk.id}`}
+                                onClick={() =>
+                                  void runAction(async () => {
+                                    await liveOpsClient.purchaseItem({
+                                      itemType: 'CUSTOM_SKILL',
+                                      itemId: sk.id,
+                                      fighterId: activeId,
+                                      currency: 'GOLD',
+                                    });
+                                  }, `Đã lĩnh hội "${sk.name}"! Hãy đặt nút phím để sử dụng.`)
+                                }
+                                className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-amber-400 hover:bg-amber-300 py-1.5 px-2.5 text-xs font-bold text-stone-950 cursor-pointer disabled:opacity-50"
+                              >
+                                <Coins className="w-3.5 h-3.5" />
+                                {sk.goldPrice.toLocaleString('en-US')} Vàng
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  void runAction(async () => {
+                                    await liveOpsClient.purchaseItem({
+                                      itemType: 'CUSTOM_SKILL',
+                                      itemId: sk.id,
+                                      fighterId: activeId,
+                                      currency: 'DIAMONDS',
+                                    });
+                                  }, `Đã lĩnh hội "${sk.name}"! Hãy đặt nút phím để sử dụng.`)
+                                }
+                                className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-cyan-400 hover:bg-cyan-300 py-1.5 px-2.5 text-xs font-bold text-stone-950 cursor-pointer disabled:opacity-50"
+                              >
+                                <Gem className="w-3.5 h-3.5" />
+                                {sk.diamondPrice} KC
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* SECTION C: CHARACTER-SIGNATURE SLOT REPLACEMENTS ([W+U], [S+U], [S+I]) */}
               <div className="rounded-xl border border-amber-400/30 bg-[#12192d] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300">
                     <BookOpen className="w-4 h-4" />
-                    Bí Kíp Chiêu Thức Độc Quyền · {entry.commercialName}
+                    Bí Kíp Thay Ô Độc Quyền · {entry.commercialName}
                   </div>
                   <span className="text-[11px] text-slate-300">
                     Thay thế trực tiếp chiêu tại ô <strong className="text-amber-300">[W+U]</strong>,{' '}

@@ -98,8 +98,10 @@ export class Arena {
   private skyPortalGroup = new THREE.Group();
   private skyscraperTex: THREE.CanvasTexture | null = null;
 
-  // Sky, Moon & Clouds
+  // Sky, Anime Gradient Sky Dome, Moon & Clouds
   private sky!: Sky;
+  private animeSkyDome!: THREE.Mesh;
+  private animeSkyMat!: THREE.ShaderMaterial;
   private moonGroup = new THREE.Group();
   private cloudGroup = new THREE.Group();
   private cloudMat!: THREE.MeshToonMaterial;
@@ -223,9 +225,10 @@ export class Arena {
   }
 
   private buildSkyAndAtmosphere(): void {
-    // Physical atmospheric scattering sky (`three/addons/objects/Sky.js`)
+    // Physical atmospheric scattering sky kept hidden when Anime Sky Dome handles dramatic Wano/Marineford/GrandLine palettes
     this.sky = new Sky();
     this.sky.scale.setScalar(560);
+    this.sky.visible = false;
     const skyUniforms = this.sky.material.uniforms;
     skyUniforms['turbidity'].value = 6.5;
     skyUniforms['rayleigh'].value = 2.4;
@@ -237,26 +240,152 @@ export class Arena {
     skyUniforms['sunPosition'].value.copy(_sunVec);
     this.group.add(this.sky);
 
-    // Glowing Full Moon + Halo (visible during 'moonlight' night duels)
+    // Custom One Piece Anime GPU-Shader Sky Dome (crisp 3-stop anime gradients, painted clouds, twinkling stars & dramatic horizon!)
+    this.animeSkyMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTopColor: { value: new THREE.Color(0x070416) },
+        uMidColor: { value: new THREE.Color(0x1f0e3f) },
+        uHorizonColor: { value: new THREE.Color(0x881337) },
+        uGlowColor: { value: new THREE.Color(0xfde68a) },
+        uGlowDir: { value: new THREE.Vector3(0.0, 0.34, -0.94).normalize() },
+        uCloudTint: { value: new THREE.Color(0x6b21a8) },
+        uCloudOpacity: { value: 0.42 },
+        uStarIntensity: { value: 0.92 },
+        uTime: { value: 0 },
+      },
+      vertexShader: `
+        varying vec3 vWorldDir;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldDir = normalize(position);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uTopColor;
+        uniform vec3 uMidColor;
+        uniform vec3 uHorizonColor;
+        uniform vec3 uGlowColor;
+        uniform vec3 uGlowDir;
+        uniform vec3 uCloudTint;
+        uniform float uCloudOpacity;
+        uniform float uStarIntensity;
+        uniform float uTime;
+        varying vec3 vWorldDir;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+
+        float noise2(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float a = hash21(i);
+          float b = hash21(i + vec2(1.0, 0.0));
+          float c = hash21(i + vec2(0.0, 1.0));
+          float d = hash21(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            v += a * noise2(p);
+            p = p * 2.04 + vec2(1.7, 9.2);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        void main() {
+          vec3 dir = normalize(vWorldDir);
+          float h = clamp(dir.y, -0.25, 1.0);
+          float hPos = clamp(h, 0.0, 1.0);
+
+          // Rich cel-anime 3-band sky gradient
+          vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.28, hPos));
+          col = mix(col, uTopColor, smoothstep(0.24, 0.85, hPos));
+
+          // Dramatic horizon rim glow + Moon/Sun atmospheric halo
+          float horizonBand = exp(-abs(dir.y) * 9.0) * 0.34;
+          col += uHorizonColor * horizonBand;
+
+          float glowDot = max(dot(dir, normalize(uGlowDir)), 0.0);
+          col += uGlowColor * pow(glowDot, 9.0) * 0.42;
+          col += uGlowColor * pow(glowDot, 48.0) * 0.58;
+
+          // Stylized painted drifting anime cloud bands
+          if (dir.y > 0.01) {
+            vec2 cloudUv = dir.xz / (dir.y + 0.24) * 1.45 + vec2(uTime * 0.014, -uTime * 0.006);
+            float c = fbm(cloudUv);
+            float cloudBand = smoothstep(0.47, 0.72, c) * smoothstep(0.01, 0.16, dir.y) * (1.0 - smoothstep(0.62, 0.94, dir.y));
+            float rimLight = smoothstep(0.56, 0.78, c) * pow(glowDot, 3.0);
+            vec3 paintedCloud = mix(uCloudTint, uGlowColor, rimLight * 0.55);
+            col = mix(col, paintedCloud, cloudBand * uCloudOpacity);
+          }
+
+          // Crisp anime starfield on night raid / cyber stages
+          if (uStarIntensity > 0.05 && dir.y > 0.08) {
+            vec2 starCell = floor(dir.xz / (dir.y + 0.35) * 95.0);
+            float rnd = hash21(starCell);
+            if (rnd > 0.986) {
+              float twinkle = 0.55 + 0.45 * sin(uTime * 3.2 + rnd * 120.0);
+              float starFade = smoothstep(0.08, 0.36, dir.y);
+              col += vec3(0.95, 0.97, 1.0) * twinkle * starFade * uStarIntensity * 0.85;
+            }
+          }
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+    });
+    this.animeSkyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(430, 32, 20),
+      this.animeSkyMat
+    );
+    this.animeSkyDome.renderOrder = -10;
+    this.group.add(this.animeSkyDome);
+
+    // Colossal Glowing Anime Sulong Full Moon + Layered Golden-Silver Corona (iconic Wano Onigashima Ep. 1015 backdrop!)
     const moonCore = new THREE.Mesh(
-      new THREE.SphereGeometry(7.5, 24, 20),
+      new THREE.SphereGeometry(12.5, 28, 22),
       new THREE.MeshBasicMaterial({ color: 0xfefce8, fog: false })
     );
-    const moonHalo = new THREE.Mesh(
-      new THREE.RingGeometry(7.6, 15.5, 32),
+    const moonInnerHalo = new THREE.Mesh(
+      new THREE.RingGeometry(12.6, 20.5, 40),
       new THREE.MeshBasicMaterial({
-        color: 0xbae6fd,
+        color: 0xfde68a,
         transparent: true,
-        opacity: 0.32,
+        opacity: 0.42,
         side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
         depthWrite: false,
         fog: false,
       })
     );
-    this.moonGroup.add(moonCore, moonHalo);
-    this.moonGroup.position.set(-48, 62, -135);
-    this.moonGroup.lookAt(0, 2, 0);
-    this.moonGroup.visible = false;
+    const moonOuterHalo = new THREE.Mesh(
+      new THREE.RingGeometry(20.5, 31.0, 40),
+      new THREE.MeshBasicMaterial({
+        color: 0xc084fc,
+        transparent: true,
+        opacity: 0.22,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+      })
+    );
+    this.moonGroup.add(moonCore, moonInnerHalo, moonOuterHalo);
+    this.moonGroup.position.set(0, 48, -130);
+    this.moonGroup.lookAt(0, 4, 0);
+    this.moonGroup.visible = true;
     this.group.add(this.moonGroup);
 
     // Stylized drifting Grand Line anime clouds
@@ -1566,16 +1695,18 @@ export class Arena {
    */
   private buildOnigashimaSkullDomeStage(): void {
     const boneStoneMat = new THREE.MeshStandardMaterial({
-      color: 0xcbd5e1,
+      color: 0x52486b,
       bumpMap: this.assets.stoneBump,
-      bumpScale: 0.16,
-      roughness: 0.78,
-      metalness: 0.08,
+      bumpScale: 0.2,
+      roughness: 0.84,
+      metalness: 0.12,
+      emissive: new THREE.Color(0x1f1135),
+      emissiveIntensity: 0.28,
     });
     const hornMat = new THREE.MeshStandardMaterial({
-      color: 0x3b2f4a,
-      roughness: 0.62,
-      metalness: 0.18,
+      color: 0x261a38,
+      roughness: 0.58,
+      metalness: 0.22,
     });
     const cavernGlowMat = new THREE.MeshBasicMaterial({
       color: 0xef4444,
@@ -1585,9 +1716,9 @@ export class Arena {
       gradientMap: this.assets.toonGradient3,
     });
 
-    // 1. Colossal Horned Skull Dome looming at North Horizon
+    // 1. Colossal Horned Skull Dome looming at North Horizon (framed beneath the Sulong Full Moon!)
     const skullRoot = new THREE.Group();
-    skullRoot.position.set(0, -3.5, -46);
+    skullRoot.position.set(0, -5.0, -58);
 
     const cranium = new THREE.Mesh(
       new THREE.SphereGeometry(16.5, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.68),
@@ -2043,75 +2174,136 @@ export class Arena {
       scene.fog = new THREE.FogExp2(0x132342, 0.0029);
     }
 
+    const skyU = this.animeSkyMat.uniforms;
+    this.sky.visible = false;
+    this.animeSkyDome.visible = true;
+
     if (this.currentStage === 'shibuya_neo') {
-      // Jump Force Neo-Tokyo / NYC Night Neon Atmosphere
-      this.oceanMat.color.setHex(0x09192b);
-      this.oceanMat.emissive.setHex(0x050e1c);
+      // Egghead / Neo-Tokyo Electric Cyberpunk Night Skyline
+      skyU.uTopColor.value.setHex(0x030712);
+      skyU.uMidColor.value.setHex(0x0f172a);
+      skyU.uHorizonColor.value.setHex(0x0e7490);
+      skyU.uGlowColor.value.setHex(0x22d3ee);
+      skyU.uGlowDir.value.set(0.25, 0.28, -0.92).normalize();
+      skyU.uCloudTint.value.setHex(0x312e81);
+      skyU.uCloudOpacity.value = 0.36;
+      skyU.uStarIntensity.value = 0.92;
+      this.oceanMat.color.setHex(0x081a30);
+      this.oceanMat.emissive.setHex(0x061326);
       this.oceanUniforms.uCrestColor.value.setHex(0x38bdf8);
+      this.cloudMat.color.setHex(0x334155);
+      this.moonGroup.position.set(-42, 54, -130);
+      this.moonGroup.lookAt(0, 4, 0);
       this.moonGroup.visible = true;
-      rimLight.color.setHex(0x22d3ee);
-      rimLight.intensity = 1.32;
-      scene.background = new THREE.Color(0x111a30);
-      scene.fog = new THREE.FogExp2(0x141f38, 0.0031);
+      sunLight.color.setHex(0xcffafe);
+      sunLight.intensity = 1.48;
+      hemiLight.color.setHex(0x38bdf8);
+      hemiLight.groundColor.setHex(0x1e1b4b);
+      hemiLight.intensity = 0.64;
+      rimLight.color.setHex(0xe879f9);
+      rimLight.intensity = 1.38;
+      scene.background = new THREE.Color(0x060b19);
+      scene.fog = new THREE.FogExp2(0x0a162b, 0.0016);
     } else if (this.currentStage === 'onigashima') {
-      // Wano Onigashima Rooftop Full-Moon Purple-Crimson Night Raid!
-      this.oceanMat.color.setHex(0x13112e);
+      // Wano Onigashima Rooftop Full-Moon Night Raid (Episode 1015 Indigo-Crimson Anime Palette!)
+      skyU.uTopColor.value.setHex(0x060414);
+      skyU.uMidColor.value.setHex(0x1f0e40);
+      skyU.uHorizonColor.value.setHex(0x881337);
+      skyU.uGlowColor.value.setHex(0xfde68a);
+      skyU.uGlowDir.value.set(0.0, 0.36, -0.93).normalize();
+      skyU.uCloudTint.value.setHex(0x581c87);
+      skyU.uCloudOpacity.value = 0.45;
+      skyU.uStarIntensity.value = 0.95;
+      this.oceanMat.color.setHex(0x130e2e);
       this.oceanMat.emissive.setHex(0x0b0720);
       this.oceanUniforms.uCrestColor.value.setHex(0xc084fc);
-      this.cloudMat.color.setHex(0x7e22ce);
+      this.cloudMat.color.setHex(0x581c87);
+      this.moonGroup.position.set(0, 34, -124);
+      this.moonGroup.lookAt(0, 4, 0);
       this.moonGroup.visible = true;
-      sunLight.color.setHex(0xe9d5ff);
-      sunLight.intensity = 1.52;
+      sunLight.color.setHex(0xf3e8ff);
+      sunLight.intensity = 1.56;
       hemiLight.color.setHex(0xa855f7);
-      hemiLight.groundColor.setHex(0x1e1b2e);
+      hemiLight.groundColor.setHex(0x1e142e);
+      hemiLight.intensity = 0.68;
       rimLight.color.setHex(0xf43f5e);
-      rimLight.intensity = 1.25;
-      scene.background = new THREE.Color(0x160f29);
-      scene.fog = new THREE.FogExp2(0x1a1130, 0.0029);
+      rimLight.intensity = 1.34;
+      scene.background = new THREE.Color(0x0a061c);
+      scene.fog = new THREE.FogExp2(0x190d2e, 0.0015);
     } else if (this.currentStage === 'marineford') {
-      // Marineford Fiery Sunset & Glacial Bay Contrast
+      // Marineford Paramount War Blazing Sunset & Crystal Glacial Bay!
+      skyU.uTopColor.value.setHex(0x161b3e);
+      skyU.uMidColor.value.setHex(0x9a3412);
+      skyU.uHorizonColor.value.setHex(0xf59e0b);
+      skyU.uGlowColor.value.setHex(0xfef08a);
+      skyU.uGlowDir.value.set(0.32, 0.22, -0.92).normalize();
+      skyU.uCloudTint.value.setHex(0xfb923c);
+      skyU.uCloudOpacity.value = 0.5;
+      skyU.uStarIntensity.value = 0.12;
       this.oceanMat.color.setHex(0x0c5c8a);
+      this.oceanMat.emissive.setHex(0x082e4a);
       this.oceanUniforms.uCrestColor.value.setHex(0xe0f2fe);
-      sunLight.color.setHex(0xffcfa3);
+      this.cloudMat.color.setHex(0xfed7aa);
+      this.moonGroup.visible = false;
+      sunLight.color.setHex(0xffd7a8);
+      sunLight.intensity = 1.68;
+      hemiLight.color.setHex(0xfdba74);
+      hemiLight.groundColor.setHex(0x271915);
+      hemiLight.intensity = 0.62;
       rimLight.color.setHex(0xf97316);
-      rimLight.intensity = 1.18;
-      scene.background = new THREE.Color(0xc26546);
-      scene.fog = new THREE.FogExp2(0xbd6244, 0.0021);
+      rimLight.intensity = 1.25;
+      scene.background = new THREE.Color(0x7c2d12);
+      scene.fog = new THREE.FogExp2(0x6b2c1d, 0.0014);
     } else if (this.currentStage === 'dressrosa') {
-      // Dressrosa Bright Mediterranean Golden Sunlight
-      const phi = THREE.MathUtils.degToRad(90 - 44);
-      const theta = THREE.MathUtils.degToRad(142);
-      _sunVec.setFromSphericalCoords(1, phi, theta);
-      skyUniforms['turbidity'].value = 3.8;
-      skyUniforms['rayleigh'].value = 1.8;
-      skyUniforms['sunPosition'].value.copy(_sunVec);
+      // Dressrosa Corrida Colosseum Mediterranean Anime Gold & Azure!
+      skyU.uTopColor.value.setHex(0x0369a1);
+      skyU.uMidColor.value.setHex(0x38bdf8);
+      skyU.uHorizonColor.value.setHex(0xfde68a);
+      skyU.uGlowColor.value.setHex(0xfffbeb);
+      skyU.uGlowDir.value.set(0.42, 0.48, -0.77).normalize();
+      skyU.uCloudTint.value.setHex(0xffffff);
+      skyU.uCloudOpacity.value = 0.56;
+      skyU.uStarIntensity.value = 0.0;
       this.moonGroup.visible = false;
       this.oceanMat.color.setHex(0x0284c7);
       this.oceanUniforms.uCrestColor.value.setHex(0xbae6fd);
+      this.cloudMat.color.setHex(0xfffbeb);
       sunLight.color.setHex(0xfffbeb);
       sunLight.intensity = 1.72;
       hemiLight.color.setHex(0xfef08a);
-      hemiLight.intensity = 0.65;
+      hemiLight.groundColor.setHex(0x3b2517);
+      hemiLight.intensity = 0.68;
       rimLight.color.setHex(0xfbbf24);
-      rimLight.intensity = 1.05;
-      scene.background = new THREE.Color(0x60a5fa);
-      scene.fog = new THREE.FogExp2(0x93c5fd, 0.0015);
-    } else if (this.currentStage === 'grandline' && weather !== 'storm') {
-      // Sunny Turquoise Grand Line Tropical Ocean!
-      const phi = THREE.MathUtils.degToRad(90 - 36);
-      const theta = THREE.MathUtils.degToRad(150);
-      _sunVec.setFromSphericalCoords(1, phi, theta);
-      skyUniforms['turbidity'].value = 4.2;
-      skyUniforms['rayleigh'].value = 2.1;
-      skyUniforms['sunPosition'].value.copy(_sunVec);
+      rimLight.intensity = 1.12;
+      scene.background = new THREE.Color(0x0284c7);
+      scene.fog = new THREE.FogExp2(0x60a5fa, 0.0011);
+    } else if (weather === 'storm') {
+      skyU.uTopColor.value.setHex(0x0f172a);
+      skyU.uMidColor.value.setHex(0x1e293b);
+      skyU.uHorizonColor.value.setHex(0x334155);
+      skyU.uGlowColor.value.setHex(0x38bdf8);
+      skyU.uCloudTint.value.setHex(0x475569);
+      skyU.uCloudOpacity.value = 0.68;
+      skyU.uStarIntensity.value = 0.0;
+    } else {
+      // Sunny Turquoise Grand Line Anime Ocean!
+      skyU.uTopColor.value.setHex(0x0369a1);
+      skyU.uMidColor.value.setHex(0x0ea5e9);
+      skyU.uHorizonColor.value.setHex(0xbae6fd);
+      skyU.uGlowColor.value.setHex(0xfef9c3);
+      skyU.uGlowDir.value.set(0.35, 0.52, -0.78).normalize();
+      skyU.uCloudTint.value.setHex(0xffffff);
+      skyU.uCloudOpacity.value = 0.62;
+      skyU.uStarIntensity.value = 0.0;
       this.moonGroup.visible = false;
       this.oceanMat.color.setHex(0x0ea5e9);
       this.oceanUniforms.uCrestColor.value.setHex(0xe0f2fe);
+      this.cloudMat.color.setHex(0xffffff);
       sunLight.color.setHex(0xfff7ed);
       sunLight.intensity = 1.68;
       rimLight.color.setHex(0x38bdf8);
-      scene.background = new THREE.Color(0x38bdf8);
-      scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0015);
+      scene.background = new THREE.Color(0x0ea5e9);
+      scene.fog = new THREE.FogExp2(0x38bdf8, 0.0011);
     }
   }
 
@@ -2453,6 +2645,9 @@ export class Arena {
     anyGear5Active = false
   ): void {
     this.rubberShader.update(dt, anyGear5Active);
+    if (this.animeSkyMat) {
+      this.animeSkyMat.uniforms.uTime.value = elapsed;
+    }
     // 1. Single-pass GPU Ocean Uniforms & Texture Scroll (0 CPU vertex loops!)
     const stormWaveBoost = this.currentWeather === 'storm' ? 1.55 : 1.0;
     this.oceanUniforms.uTime.value = elapsed;
@@ -2662,6 +2857,8 @@ export class Arena {
   }
 
   public dispose(): void {
+    this.animeSkyDome?.geometry.dispose();
+    this.animeSkyMat?.dispose();
     this.bvh.clearAndDisposeTrees();
     this.sharedCrateGeo.dispose();
     this.sharedPlankGeo.dispose();
