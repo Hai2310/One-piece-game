@@ -1297,18 +1297,132 @@ export interface RuneCatalogEntry {
   bonuses: RuneStatBonuses;
 }
 
-export const RUNE_BOARD_SLOTS: readonly {
+export type RuneRing = 0 | 1 | 2;
+
+export interface RuneBoardSlotDef {
   slotIndex: number;
+  ring: RuneRing;
   color: RuneColor;
+  angleDeg: number;
   label: string;
+}
+
+export const RUNE_SLOT_COUNT = 18;
+
+const RING_ROMAN: Record<RuneRing, string> = { 0: 'I', 1: 'II', 2: 'III' };
+const COLOR_PAIR_SPEC: readonly {
+  color: RuneColor;
+  labelVi: string;
+  centerDeg: number;
 }[] = [
-  { slotIndex: 0, color: 'RED', label: 'Ngọc Đỏ I · Công / Chí Mạng' },
-  { slotIndex: 1, color: 'RED', label: 'Ngọc Đỏ II · Công / Chí Mạng' },
-  { slotIndex: 2, color: 'PURPLE', label: 'Ngọc Tím I · Tốc Độ / ST Chí Mạng / Nộ' },
-  { slotIndex: 3, color: 'PURPLE', label: 'Ngọc Tím II · Tốc Độ / ST Chí Mạng / Nộ' },
-  { slotIndex: 4, color: 'GREEN', label: 'Ngọc Xanh I · Máu / Giáp / Hồi Chiêu' },
-  { slotIndex: 5, color: 'GREEN', label: 'Ngọc Xanh II · Máu / Giáp / Hồi Chiêu' },
+  { color: 'RED', labelVi: 'Ngọc Đỏ', centerDeg: -90 },
+  { color: 'PURPLE', labelVi: 'Ngọc Tím', centerDeg: 30 },
+  { color: 'GREEN', labelVi: 'Ngọc Xanh', centerDeg: 150 },
+];
+
+export const RUNE_BOARD_SLOTS: readonly RuneBoardSlotDef[] = ([0, 1, 2] as const).flatMap(
+  (ring) =>
+    COLOR_PAIR_SPEC.flatMap((spec) => [
+      {
+        slotIndex:
+          ring * 6 +
+          (spec.color === 'RED' ? 0 : spec.color === 'PURPLE' ? 2 : 4),
+        ring,
+        color: spec.color,
+        angleDeg: spec.centerDeg - 22,
+        label: `Vòng ${RING_ROMAN[ring]} · ${spec.labelVi} A`,
+      },
+      {
+        slotIndex:
+          ring * 6 +
+          (spec.color === 'RED' ? 1 : spec.color === 'PURPLE' ? 3 : 5),
+        ring,
+        color: spec.color,
+        angleDeg: spec.centerDeg + 22,
+        label: `Vòng ${RING_ROMAN[ring]} · ${spec.labelVi} B`,
+      },
+    ])
+);
+
+export const RUNE_RING_CONFIG: readonly {
+  ring: RuneRing;
+  name: string;
+  efficiency: number;
+  resonanceAttackPct: number;
+  resonanceHp: number;
+  unlockGold: number;
+  unlockDiamonds: number;
+}[] = [
+  {
+    ring: 0,
+    name: 'Vòng I · Khai Mở Haki',
+    efficiency: 1.0,
+    resonanceAttackPct: 3,
+    resonanceHp: 60,
+    unlockGold: 0,
+    unlockDiamonds: 0,
+  },
+  {
+    ring: 1,
+    name: 'Vòng II · Thức Tỉnh',
+    efficiency: 0.8,
+    resonanceAttackPct: 5,
+    resonanceHp: 100,
+    unlockGold: 6000,
+    unlockDiamonds: 240,
+  },
+  {
+    ring: 2,
+    name: 'Vòng III · Bá Vương',
+    efficiency: 0.65,
+    resonanceAttackPct: 8,
+    resonanceHp: 160,
+    unlockGold: 18000,
+    unlockDiamonds: 620,
+  },
 ] as const;
+
+export const RUNE_MAX_LEVEL = 5;
+
+export const RUNE_UPGRADE_COSTS: Record<
+  2 | 3 | 4 | 5,
+  { gold: number; diamonds: number }
+> = {
+  2: { gold: 800, diamonds: 35 },
+  3: { gold: 2000, diamonds: 80 },
+  4: { gold: 4500, diamonds: 160 },
+  5: { gold: 9000, diamonds: 320 },
+};
+
+export function getRuneUpgradeCost(
+  rune: RuneCatalogEntry,
+  nextLevel: number
+): { gold: number; diamonds: number } | null {
+  if (nextLevel < 2 || nextLevel > RUNE_MAX_LEVEL) return null;
+  const base = RUNE_UPGRADE_COSTS[nextLevel as 2 | 3 | 4 | 5];
+  if (!base) return null;
+  const mult = rune.rarity === 'MYTHIC_QUEST' ? 1.5 : 1.0;
+  return {
+    gold: Math.round(base.gold * mult),
+    diamonds: Math.round(base.diamonds * mult),
+  };
+}
+
+export function getRuneLevelMultiplier(level?: number): number {
+  const clamped = Math.max(1, Math.min(RUNE_MAX_LEVEL, Math.floor(level ?? 1)));
+  return 1 + 0.25 * (clamped - 1);
+}
+
+export function normalizeRuneSlots(
+  ids?: readonly (string | null)[] | null
+): (string | null)[] {
+  const out: (string | null)[] = new Array(RUNE_SLOT_COUNT).fill(null);
+  if (!Array.isArray(ids)) return out;
+  for (let i = 0; i < Math.min(RUNE_SLOT_COUNT, ids.length); i++) {
+    out[i] = typeof ids[i] === 'string' && ids[i]!.trim() ? ids[i]! : null;
+  }
+  return out;
+}
 
 export const RUNE_CATALOG: readonly RuneCatalogEntry[] = [
   // ---------- RED RUNES (Attack & Crit Rate) ----------
@@ -1567,10 +1681,15 @@ export interface ComputedRuneTotals {
   rageGainPct: number;
   cooldownHastePct: number;
   lifestealPct: number;
+  activeResonanceRings: number[];
 }
 
+const round1 = (n: number): number => Math.round(n * 10) / 10;
+
 export function computeEquippedRuneTotals(
-  equippedRuneIds?: readonly (string | null)[] | null
+  equippedRuneIds?: readonly (string | null)[] | null,
+  runeLevels: Record<string, number> = {},
+  unlockedRings = 3
 ): ComputedRuneTotals {
   const totals: ComputedRuneTotals = {
     attackPct: 0,
@@ -1582,27 +1701,52 @@ export function computeEquippedRuneTotals(
     rageGainPct: 0,
     cooldownHastePct: 0,
     lifestealPct: 0,
+    activeResonanceRings: [],
   };
   if (!equippedRuneIds) return totals;
-  for (let i = 0; i < Math.min(6, equippedRuneIds.length); i++) {
-    const rune = getRuneById(equippedRuneIds[i]);
-    if (!rune) continue;
+
+  const ringFilledCount: [number, number, number] = [0, 0, 0];
+  const slots = normalizeRuneSlots(equippedRuneIds);
+
+  for (let i = 0; i < RUNE_SLOT_COUNT; i++) {
     const expectedSlot = RUNE_BOARD_SLOTS[i];
-    if (expectedSlot && rune.color !== expectedSlot.color) continue;
-    totals.attackPct += rune.bonuses.attackPct ?? 0;
-    totals.critRatePct += rune.bonuses.critRatePct ?? 0;
-    totals.critDamagePct += rune.bonuses.critDamagePct ?? 0;
-    totals.hpBonus += rune.bonuses.hpBonus ?? 0;
-    totals.defensePct += rune.bonuses.defensePct ?? 0;
-    totals.moveSpeedPct += rune.bonuses.moveSpeedPct ?? 0;
-    totals.rageGainPct += rune.bonuses.rageGainPct ?? 0;
-    totals.cooldownHastePct += rune.bonuses.cooldownHastePct ?? 0;
-    totals.lifestealPct += rune.bonuses.lifestealPct ?? 0;
+    if (!expectedSlot || expectedSlot.ring >= unlockedRings) continue;
+    const rune = getRuneById(slots[i]);
+    if (!rune || rune.color !== expectedSlot.color) continue;
+
+    const ringCfg = RUNE_RING_CONFIG[expectedSlot.ring];
+    const mult = getRuneLevelMultiplier(runeLevels[rune.id]) * (ringCfg?.efficiency ?? 1);
+
+    totals.attackPct += (rune.bonuses.attackPct ?? 0) * mult;
+    totals.critRatePct += (rune.bonuses.critRatePct ?? 0) * mult;
+    totals.critDamagePct += (rune.bonuses.critDamagePct ?? 0) * mult;
+    totals.hpBonus += (rune.bonuses.hpBonus ?? 0) * mult;
+    totals.defensePct += (rune.bonuses.defensePct ?? 0) * mult;
+    totals.moveSpeedPct += (rune.bonuses.moveSpeedPct ?? 0) * mult;
+    totals.rageGainPct += (rune.bonuses.rageGainPct ?? 0) * mult;
+    totals.cooldownHastePct += (rune.bonuses.cooldownHastePct ?? 0) * mult;
+    totals.lifestealPct += (rune.bonuses.lifestealPct ?? 0) * mult;
+
+    ringFilledCount[expectedSlot.ring] += 1;
   }
-  // Cap cooldown haste and defense reasonably to keep combat fluid and balanced
-  totals.cooldownHastePct = Math.min(40, totals.cooldownHastePct);
-  totals.defensePct = Math.min(35, totals.defensePct);
-  totals.lifestealPct = Math.min(18, totals.lifestealPct);
+
+  for (const ringCfg of RUNE_RING_CONFIG) {
+    if (ringCfg.ring < unlockedRings && ringFilledCount[ringCfg.ring] === 6) {
+      totals.activeResonanceRings.push(ringCfg.ring);
+      totals.attackPct += ringCfg.resonanceAttackPct;
+      totals.hpBonus += ringCfg.resonanceHp;
+    }
+  }
+
+  totals.attackPct = round1(totals.attackPct);
+  totals.critRatePct = round1(totals.critRatePct);
+  totals.critDamagePct = round1(totals.critDamagePct);
+  totals.hpBonus = Math.round(totals.hpBonus);
+  totals.defensePct = Math.min(35, round1(totals.defensePct));
+  totals.moveSpeedPct = round1(totals.moveSpeedPct);
+  totals.rageGainPct = round1(totals.rageGainPct);
+  totals.cooldownHastePct = Math.min(40, round1(totals.cooldownHastePct));
+  totals.lifestealPct = Math.min(18, round1(totals.lifestealPct));
   return totals;
 }
 
@@ -1727,6 +1871,1005 @@ export interface SkillVariantEntry {
   rangeMult: number;
   damageMult: number;
   cooldownMult: number;
+}
+
+export type ScrollSlot = 'W_U' | 'S_U' | 'S_I';
+
+export interface SkillScrollEntry {
+  id: string;
+  fighterId: FighterId;
+  slot: ScrollSlot;
+  name: string;
+  description: string;
+  animeTag: 'Canon' | 'Sáng Tạo';
+  rarity: 'EPIC' | 'LEGENDARY';
+  damage: number;
+  range: number;
+  cd: number;
+  type: string;
+  hits?: number;
+  burn?: boolean;
+  hakiLightning?: boolean;
+  guardBreak?: boolean;
+  aoeRadius?: number;
+  knockback?: number;
+  minFormTier: number;
+  goldPrice: number;
+  diamondPrice: number;
+  accentHex: string;
+}
+
+export const SKILL_SCROLL_CATALOG: readonly SkillScrollEntry[] = [
+  // Luffy (2)
+  {
+    id: 'scroll_luffy_hawk_whip',
+    fighterId: 'luffy',
+    slot: 'S_U',
+    name: 'Gomu Gomu no Hawk Whip',
+    description: 'Quất chân bọc Haki lửa quét vòng tròn 360° cực nhanh, hất văng đối thủ áp sát.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 185,
+    range: 9.5,
+    cd: 4.0,
+    type: 'elastic_whip_fire_360',
+    burn: true,
+    hakiLightning: true,
+    aoeRadius: 8.5,
+    knockback: 22,
+    minFormTier: 0,
+    goldPrice: 2_600,
+    diamondPrice: 120,
+    accentHex: '#ef4444',
+  },
+  {
+    id: 'scroll_luffy_kong_organ',
+    fighterId: 'luffy',
+    slot: 'S_I',
+    name: 'Gomu Gomu no Kong Organ',
+    description: 'Dàn nắm đấm Đại Pháo Gear 4 bắn liên hoàn tầm rộng phá vỡ phòng thủ đối phương.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 228,
+    range: 11.5,
+    cd: 5.2,
+    type: 'bazooka_gatling_organ',
+    hits: 14,
+    hakiLightning: true,
+    guardBreak: true,
+    aoeRadius: 6.5,
+    knockback: 26,
+    minFormTier: 3,
+    goldPrice: 4_500,
+    diamondPrice: 200,
+    accentHex: '#dc2626',
+  },
+  // Zoro (2)
+  {
+    id: 'scroll_zoro_shishi_sonson',
+    fighterId: 'zoro',
+    slot: 'W_U',
+    name: 'Ittoryu Iai: Shishi Sonson',
+    description: 'Tốc biến cưỡi kiếm chém dứt khoát xuyên qua người địch với nhát cắt Haki sắc lẹm.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 192,
+    range: 13.5,
+    cd: 4.2,
+    type: 'iaijutsu_soru_crescent',
+    hakiLightning: true,
+    guardBreak: true,
+    knockback: 18,
+    minFormTier: 0,
+    goldPrice: 2_800,
+    diamondPrice: 130,
+    accentHex: '#22c55e',
+  },
+  {
+    id: 'scroll_zoro_rengoku_onigiri',
+    fighterId: 'zoro',
+    slot: 'S_I',
+    name: 'Santoryu: Rengoku Onigiri',
+    description: 'Chữ thập luyện ngục ba kiếm xoáy Haki Bá Vương thiêu đốt và hất tung kẻ thù.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 224,
+    range: 11.0,
+    cd: 5.4,
+    type: 'flame_cross_dragon_slash',
+    burn: true,
+    hakiLightning: true,
+    guardBreak: true,
+    aoeRadius: 6.2,
+    knockback: 24,
+    minFormTier: 0,
+    goldPrice: 4_200,
+    diamondPrice: 190,
+    accentHex: '#10b981',
+  },
+  // Sanji (2)
+  {
+    id: 'scroll_sanji_concasse',
+    fighterId: 'sanji',
+    slot: 'W_U',
+    name: 'Diable Jambe: Concassé',
+    description: 'Phi thân lộn không trung đáp gót búa lửa giáng thẳng xuống đầu làm choáng diện rộng.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 190,
+    range: 10.5,
+    cd: 4.4,
+    type: 'aerial_fire_kick_slam',
+    burn: true,
+    guardBreak: true,
+    aoeRadius: 6.8,
+    knockback: 20,
+    minFormTier: 0,
+    goldPrice: 2_600,
+    diamondPrice: 120,
+    accentHex: '#f97316',
+  },
+  {
+    id: 'scroll_sanji_party_table',
+    fighterId: 'sanji',
+    slot: 'S_U',
+    name: 'Party Table Kick Course',
+    description: 'Trồng cây chuối xoay tròn càn quét liên hoàn đá 360° hất tung mọi kẻ địch quanh thân.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 208,
+    range: 9.2,
+    cd: 4.8,
+    type: 'handstand_fire_vortex_tornado',
+    hits: 8,
+    burn: true,
+    aoeRadius: 7.5,
+    knockback: 18,
+    minFormTier: 0,
+    goldPrice: 3_600,
+    diamondPrice: 165,
+    accentHex: '#38bdf8',
+  },
+  // Nami (2)
+  {
+    id: 'scroll_nami_thunderbolt_tempo',
+    fighterId: 'nami_storm',
+    slot: 'W_U',
+    name: 'Thunderbolt Tempo',
+    description: 'Triệu hồi mây tích điện giáng tia sét tầm xa chính xác xuyên giáp địch.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 168,
+    range: 13.5,
+    cd: 3.8,
+    type: 'lightning_beam_wave',
+    hakiLightning: true,
+    aoeRadius: 6.0,
+    knockback: 16,
+    minFormTier: 0,
+    goldPrice: 2_200,
+    diamondPrice: 100,
+    accentHex: '#38bdf8',
+  },
+  {
+    id: 'scroll_nami_zeus_breeze',
+    fighterId: 'nami_storm',
+    slot: 'S_I',
+    name: 'Zeus Breeze Tempo',
+    description: 'Hợp lực Zeus phóng cuồng phong lôi điện diện rộng liên hoàn áp chế toàn sàn.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 215,
+    range: 13.0,
+    cd: 5.5,
+    type: 'lightning_tornado_aoe',
+    hits: 6,
+    hakiLightning: true,
+    guardBreak: true,
+    aoeRadius: 9.0,
+    knockback: 22,
+    minFormTier: 0,
+    goldPrice: 3_900,
+    diamondPrice: 175,
+    accentHex: '#facc15',
+  },
+  // Usopp (2)
+  {
+    id: 'scroll_usopp_midori_devil',
+    fighterId: 'usopp_snipe',
+    slot: 'S_U',
+    name: 'Hissatsu Midori Boshi: Devil',
+    description: 'Bắn hạt giống ăn thịt khổng lồ bùng nổ trói và giật văng đối phương áp sát.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 165,
+    range: 12.5,
+    cd: 4.1,
+    type: 'ground_slam_aoe',
+    guardBreak: true,
+    aoeRadius: 6.5,
+    knockback: 19,
+    minFormTier: 0,
+    goldPrice: 2_200,
+    diamondPrice: 100,
+    accentHex: '#22c55e',
+  },
+  {
+    id: 'scroll_usopp_firebird_star',
+    fighterId: 'usopp_snipe',
+    slot: 'W_U',
+    name: 'Kabuto Firebird Star',
+    description: 'Bắn mũi tên Phượng Hoàng Lửa rực cháy xuyên dọc chiến trường gây bỏng nặng.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 204,
+    range: 14.0,
+    cd: 4.8,
+    type: 'fire_beam_wave',
+    burn: true,
+    knockback: 21,
+    minFormTier: 0,
+    goldPrice: 3_400,
+    diamondPrice: 155,
+    accentHex: '#f97316',
+  },
+  // Franky (2)
+  {
+    id: 'scroll_franky_radical_beam',
+    fighterId: 'franky_cyborg',
+    slot: 'W_U',
+    name: 'Franky Radical Beam',
+    description: 'Khai hỏa tia laser Kizaru phá giáp cực mạnh xuyên suốt chiến trường.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 220,
+    range: 14.0,
+    cd: 5.2,
+    type: 'beam_cannon_laser',
+    guardBreak: true,
+    burn: true,
+    knockback: 24,
+    minFormTier: 0,
+    goldPrice: 3_800,
+    diamondPrice: 170,
+    accentHex: '#38bdf8',
+  },
+  {
+    id: 'scroll_franky_fireball',
+    fighterId: 'franky_cyborg',
+    slot: 'S_I',
+    name: 'Fresh Fire: Cyborg Nova',
+    description: 'Phun hỏa cầu cao áp quét diện rộng kết hợp búa sắt General Franky.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 182,
+    range: 10.5,
+    cd: 4.2,
+    type: 'fire_wide_sweep_aoe',
+    burn: true,
+    aoeRadius: 7.0,
+    knockback: 20,
+    minFormTier: 0,
+    goldPrice: 2_500,
+    diamondPrice: 115,
+    accentHex: '#0ea5e9',
+  },
+  // Robin (2)
+  {
+    id: 'scroll_robin_clutch',
+    fighterId: 'robin_bloom',
+    slot: 'S_U',
+    name: 'Cien Fleur: Clutch',
+    description: 'Mọc trăm cánh tay khóa chặt và bẻ gãy thế thủ từ mọi khoảng cách.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 178,
+    range: 12.5,
+    cd: 4.4,
+    type: 'teleport_ground_slam',
+    guardBreak: true,
+    aoeRadius: 5.8,
+    knockback: 18,
+    minFormTier: 0,
+    goldPrice: 2_500,
+    diamondPrice: 115,
+    accentHex: '#c084fc',
+  },
+  {
+    id: 'scroll_robin_gigantesco_mano',
+    fighterId: 'robin_bloom',
+    slot: 'S_I',
+    name: 'Mil Fleur: Gigantesco Mano',
+    description: 'Triệu hồi song chưởng khổng lồ nghiền nát cả khu vực mục tiêu.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 218,
+    range: 12.0,
+    cd: 5.4,
+    type: 'ground_slam_aoe',
+    guardBreak: true,
+    hakiLightning: true,
+    aoeRadius: 8.8,
+    knockback: 28,
+    minFormTier: 0,
+    goldPrice: 4_000,
+    diamondPrice: 180,
+    accentHex: '#a855f7',
+  },
+  // Brook (2)
+  {
+    id: 'scroll_brook_soul_solid',
+    fighterId: 'brook_soul',
+    slot: 'S_I',
+    name: 'Soul Solid: Cold Blizzard',
+    description: 'Hồn kiếm Băng Giá Minh Giới chém xoáy đóng băng không khí xung quanh.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 180,
+    range: 10.5,
+    cd: 4.3,
+    type: 'tornado_crescent',
+    aoeRadius: 7.2,
+    knockback: 18,
+    minFormTier: 0,
+    goldPrice: 2_600,
+    diamondPrice: 120,
+    accentHex: '#2dd4bf',
+  },
+  {
+    id: 'scroll_brook_yahazu_giri',
+    fighterId: 'brook_soul',
+    slot: 'W_U',
+    name: 'Hanauta Sancho: Yahazu Giri',
+    description: 'Lướt xuyên qua đối thủ nhanh như chớp trước khi ngân nga ba nốt kiếm khí.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 205,
+    range: 13.8,
+    cd: 4.5,
+    type: 'soru_dash_punch_crescent',
+    hakiLightning: true,
+    knockback: 20,
+    minFormTier: 0,
+    goldPrice: 3_600,
+    diamondPrice: 165,
+    accentHex: '#67e8f9',
+  },
+  // Jinbe (2)
+  {
+    id: 'scroll_jinbe_buraikan',
+    fighterId: 'jinbe_tide',
+    slot: 'W_U',
+    name: 'Gyojin Karate: Buraikan',
+    description: 'Phóng đại pháo thủy kình nén xuyên thấu cơ thể và phá vỡ mọi tư thế đỡ đòn.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 222,
+    range: 13.5,
+    cd: 5.0,
+    type: 'beam_wave_guard_break',
+    guardBreak: true,
+    hakiLightning: true,
+    knockback: 28,
+    minFormTier: 0,
+    goldPrice: 3_900,
+    diamondPrice: 175,
+    accentHex: '#0ea5e9',
+  },
+  {
+    id: 'scroll_jinbe_yarinami',
+    fighterId: 'jinbe_tide',
+    slot: 'S_U',
+    name: 'Kairyu Ipponzeoi & Yarinami',
+    description: 'Ném luồng nước xoáy biển sâu quật ngã và đẩy lùi kẻ thù tầm trung.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 184,
+    range: 12.0,
+    cd: 4.2,
+    type: 'wave_wide_sweep',
+    aoeRadius: 7.4,
+    knockback: 22,
+    minFormTier: 0,
+    goldPrice: 2_700,
+    diamondPrice: 125,
+    accentHex: '#38bdf8',
+  },
+  // Boa (2)
+  {
+    id: 'scroll_boa_mero_mellow',
+    fighterId: 'boa_empress',
+    slot: 'W_U',
+    name: 'Mero Mero Mellow Beam',
+    description: 'Bắn sóng trái tim hóa đá tầm xa làm gián đoạn và xuyên giáp kẻ thù.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 176,
+    range: 13.5,
+    cd: 4.1,
+    type: 'beam_wave',
+    guardBreak: true,
+    knockback: 18,
+    minFormTier: 0,
+    goldPrice: 2_600,
+    diamondPrice: 120,
+    accentHex: '#f472b6',
+  },
+  {
+    id: 'scroll_boa_slave_arrow',
+    fighterId: 'boa_empress',
+    slot: 'S_I',
+    name: 'Slave Arrow Volleys',
+    description: 'Mưa mũi tên Mero Mero bắn liên hoàn diện rộng áp chế không trung.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 212,
+    range: 12.5,
+    cd: 5.1,
+    type: 'gatling_wave_aoe',
+    hits: 10,
+    hakiLightning: true,
+    aoeRadius: 7.8,
+    knockback: 20,
+    minFormTier: 0,
+    goldPrice: 3_700,
+    diamondPrice: 170,
+    accentHex: '#ec4899',
+  },
+  // Law (2)
+  {
+    id: 'scroll_law_gamma_knife',
+    fighterId: 'law_surgeon',
+    slot: 'W_U',
+    name: 'ROOM: Gamma Knife',
+    description: 'Tạo dao bức xạ xanh lao thẳng đâm xuyên nội tạng bỏ qua giáp phòng thủ.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 226,
+    range: 12.5,
+    cd: 5.0,
+    type: 'dash_punch_lightning',
+    hakiLightning: true,
+    guardBreak: true,
+    knockback: 20,
+    minFormTier: 0,
+    goldPrice: 4_100,
+    diamondPrice: 185,
+    accentHex: '#22d3ee',
+  },
+  {
+    id: 'scroll_law_shambles',
+    fighterId: 'law_surgeon',
+    slot: 'S_U',
+    name: 'Takt & Shambles Cut',
+    description: 'Dịch chuyển tức thời trong ROOM rồi chém vòng cung hất văng đối thủ.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 186,
+    range: 13.5,
+    cd: 3.9,
+    type: 'teleport_dragon_slash',
+    aoeRadius: 6.4,
+    knockback: 18,
+    minFormTier: 0,
+    goldPrice: 2_900,
+    diamondPrice: 135,
+    accentHex: '#06b6d4',
+  },
+  // Marco (2)
+  {
+    id: 'scroll_marco_phoenix_brand',
+    fighterId: 'marco_phoenix',
+    slot: 'W_U',
+    name: 'Fujin Ho-o: Phoenix Brand',
+    description: 'Lao cánh phượng hoàng xanh rực giáng cước sóng chấn động thiêu đốt kẻ thù.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 216,
+    range: 13.0,
+    cd: 4.7,
+    type: 'fire_dash_punch_blitz',
+    burn: true,
+    hakiLightning: true,
+    guardBreak: true,
+    knockback: 24,
+    minFormTier: 0,
+    goldPrice: 4_000,
+    diamondPrice: 180,
+    accentHex: '#06b6d4',
+  },
+  {
+    id: 'scroll_marco_aoi_tori',
+    fighterId: 'marco_phoenix',
+    slot: 'S_U',
+    name: 'Aoi Tori · Blue Bird Blast',
+    description: 'Xoáy cánh ngọn lửa xanh hồi sinh phóng luồng xung kích Phượng Hoàng tầm trung.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 192,
+    range: 11.5,
+    cd: 4.1,
+    type: 'fire_tornado_wave',
+    burn: true,
+    aoeRadius: 7.2,
+    knockback: 20,
+    minFormTier: 0,
+    goldPrice: 3_100,
+    diamondPrice: 140,
+    accentHex: '#38bdf8',
+  },
+  // Doflamingo (2)
+  {
+    id: 'scroll_doflamingo_overheat',
+    fighterId: 'doflamingo_string',
+    slot: 'W_U',
+    name: 'Ito Ito: Overheat Whip',
+    description: 'Quất roi tơ trắng nung nóng đỏ rực chém xé toạc cả đường thẳng chiến trường.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 198,
+    range: 14.0,
+    cd: 4.3,
+    type: 'fire_beam_wave',
+    burn: true,
+    guardBreak: true,
+    knockback: 22,
+    minFormTier: 0,
+    goldPrice: 3_200,
+    diamondPrice: 145,
+    accentHex: '#f472b6',
+  },
+  {
+    id: 'scroll_doflamingo_goshikito',
+    fighterId: 'doflamingo_string',
+    slot: 'S_I',
+    name: 'Goshikito · Ngũ Sắc Tơ Haki',
+    description: 'Năm sợi tơ sắc bén phủ Haki Vũ Trang phóng xoáy liên hoàn xé giáp đối thủ.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 224,
+    range: 11.8,
+    cd: 5.0,
+    type: 'dragon_slash_gatling',
+    hits: 8,
+    hakiLightning: true,
+    guardBreak: true,
+    aoeRadius: 6.5,
+    knockback: 20,
+    minFormTier: 0,
+    goldPrice: 4_300,
+    diamondPrice: 195,
+    accentHex: '#ec4899',
+  },
+  // Kizaru (2)
+  {
+    id: 'scroll_kizaru_yata_kagami',
+    fighterId: 'kizaru_light',
+    slot: 'W_U',
+    name: 'Yata no Kagami Light Kick',
+    description: 'Phản xạ tia sáng tức biến xuất hiện ngay trước mặt tung cước tốc độ ánh sáng.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 215,
+    range: 14.0,
+    cd: 4.2,
+    type: 'teleport_blitz_lightning',
+    hakiLightning: true,
+    guardBreak: true,
+    knockback: 24,
+    minFormTier: 0,
+    goldPrice: 4_200,
+    diamondPrice: 190,
+    accentHex: '#facc15',
+  },
+  {
+    id: 'scroll_kizaru_ama_murakumo',
+    fighterId: 'kizaru_light',
+    slot: 'S_U',
+    name: 'Ama no Murakumo Cleave',
+    description: 'Ngưng tụ thanh kiếm ánh sáng Pika Pika quét vòng sáng rộng chói lòa.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 190,
+    range: 10.5,
+    cd: 4.0,
+    type: 'wide_sweep_crescent',
+    aoeRadius: 7.4,
+    knockback: 18,
+    minFormTier: 0,
+    goldPrice: 3_100,
+    diamondPrice: 140,
+    accentHex: '#fde047',
+  },
+  // Akainu (2)
+  {
+    id: 'scroll_akainu_inugami',
+    fighterId: 'akainu_magma',
+    slot: 'W_U',
+    name: 'Inugami Guren · Khuyển Dung Nham',
+    description: 'Phóng làn sóng dung nham hình đầu chó điên cắn xé và thiêu cháy mục tiêu.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 204,
+    range: 13.5,
+    cd: 4.5,
+    type: 'fire_beam_wave',
+    burn: true,
+    guardBreak: true,
+    knockback: 25,
+    minFormTier: 0,
+    goldPrice: 3_400,
+    diamondPrice: 155,
+    accentHex: '#ef4444',
+  },
+  {
+    id: 'scroll_akainu_meigo',
+    fighterId: 'akainu_magma',
+    slot: 'S_I',
+    name: 'Meigo · Minh Cẩu Xuyên Phá',
+    description: 'Tập trung dung nham tối cao vào nắm đấm đấm bùng nổ xuyên giáp đối phương.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 230,
+    range: 10.5,
+    cd: 5.5,
+    type: 'dash_punch_ground_slam',
+    burn: true,
+    hakiLightning: true,
+    guardBreak: true,
+    aoeRadius: 6.8,
+    knockback: 28,
+    minFormTier: 0,
+    goldPrice: 4_600,
+    diamondPrice: 210,
+    accentHex: '#dc2626',
+  },
+  // Aokiji (2)
+  {
+    id: 'scroll_aokiji_ice_time',
+    fighterId: 'aokiji_frost',
+    slot: 'S_U',
+    name: 'Ice Time Capsule · Băng Ngục',
+    description: 'Đóng băng mặt đất xung quanh với gai băng khổng lồ chặn mọi đợt lao tới.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 188,
+    range: 11.5,
+    cd: 4.3,
+    type: 'ground_slam_aoe',
+    guardBreak: true,
+    aoeRadius: 8.2,
+    knockback: 18,
+    minFormTier: 0,
+    goldPrice: 3_100,
+    diamondPrice: 140,
+    accentHex: '#38bdf8',
+  },
+  {
+    id: 'scroll_aokiji_partisan',
+    fighterId: 'aokiji_frost',
+    slot: 'W_U',
+    name: 'Ice Block: Partisan',
+    description: 'Triệu hồi hàng loạt giáo băng Hie Hie phóng xối xả tầm xa xuyên mục tiêu.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 214,
+    range: 13.8,
+    cd: 4.9,
+    type: 'gatling_wave',
+    hits: 9,
+    hakiLightning: true,
+    knockback: 22,
+    minFormTier: 0,
+    goldPrice: 4_100,
+    diamondPrice: 185,
+    accentHex: '#67e8f9',
+  },
+  // Kaido (2)
+  {
+    id: 'scroll_kaido_bolo_breath',
+    fighterId: 'kaido',
+    slot: 'W_U',
+    name: 'Thanh Long: Bolo Breath',
+    description: 'Khạc chùm hỏa tiễn nhiệt Long Tức quét sạch mặt đất và làm nổ tung khu vực rộng.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 225,
+    range: 14.0,
+    cd: 5.1,
+    type: 'dragon_fire_beam',
+    burn: true,
+    hakiLightning: true,
+    guardBreak: true,
+    aoeRadius: 7.5,
+    knockback: 28,
+    minFormTier: 0,
+    goldPrice: 4_500,
+    diamondPrice: 205,
+    accentHex: '#f97316',
+  },
+  {
+    id: 'scroll_kaido_kaifu_ragnaraku',
+    fighterId: 'kaido',
+    slot: 'S_U',
+    name: 'Kaifu · Lốc Kiếm Gió Haki',
+    description: 'Quét lưỡi gió Thanh Long kết hợp vung chùy Bá Vương hất tung kẻ thù.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 200,
+    range: 12.0,
+    cd: 4.5,
+    type: 'tornado_wind_blades',
+    hakiLightning: true,
+    aoeRadius: 7.8,
+    knockback: 24,
+    minFormTier: 0,
+    goldPrice: 3_600,
+    diamondPrice: 165,
+    accentHex: '#a855f7',
+  },
+  // Big Mom (2)
+  {
+    id: 'scroll_bigmom_heavenly_fire',
+    fighterId: 'bigmom_soul',
+    slot: 'W_U',
+    name: 'Prometheus: Heavenly Fire',
+    description: 'Thả Thái Dương Prometheus lao xuống phát nổ cầu lửa khổng lồ thiêu đốt diện rộng.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 196,
+    range: 13.0,
+    cd: 4.6,
+    type: 'fire_ground_slam_aoe',
+    burn: true,
+    aoeRadius: 8.5,
+    knockback: 22,
+    minFormTier: 0,
+    goldPrice: 3_500,
+    diamondPrice: 160,
+    accentHex: '#f472b6',
+  },
+  {
+    id: 'scroll_bigmom_ikoku',
+    fighterId: 'bigmom_soul',
+    slot: 'S_I',
+    name: 'Ikoku Sovereignty · Uy Quốc',
+    description: 'Vung Napoleon phóng luồng kiếm khí Người Khổng Lồ Elbaf xuyên phá toàn màn hình.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 228,
+    range: 14.0,
+    cd: 5.5,
+    type: 'beam_dragon_slash',
+    hakiLightning: true,
+    guardBreak: true,
+    knockback: 32,
+    minFormTier: 0,
+    goldPrice: 4_700,
+    diamondPrice: 215,
+    accentHex: '#ec4899',
+  },
+  // Loki (2 creative Elbaf thunder moves)
+  {
+    id: 'scroll_loki_mjolnir_tempest',
+    fighterId: 'loki_elbaf',
+    slot: 'W_U',
+    name: 'Ragnir Tempest Hammerfall',
+    description: 'Phóng búa thần Elbaf giáng sét xanh tím xuống vị trí đối thủ tạo vòng chấn động.',
+    animeTag: 'Sáng Tạo',
+    rarity: 'EPIC',
+    damage: 205,
+    range: 12.5,
+    cd: 4.5,
+    type: 'lightning_ground_slam',
+    hakiLightning: true,
+    guardBreak: true,
+    aoeRadius: 8.0,
+    knockback: 26,
+    minFormTier: 0,
+    goldPrice: 3_600,
+    diamondPrice: 165,
+    accentHex: '#a855f7',
+  },
+  {
+    id: 'scroll_loki_yggr_frost_volt',
+    fighterId: 'loki_elbaf',
+    slot: 'S_I',
+    name: 'Elbaf Bifrost Lightning Nova',
+    description: 'Bùng nổ lôi điện cầu vồng từ cây thế giới Yggdrasil quét sạch xung quanh.',
+    animeTag: 'Sáng Tạo',
+    rarity: 'LEGENDARY',
+    damage: 228,
+    range: 11.8,
+    cd: 5.3,
+    type: 'lightning_tornado_aoe',
+    hits: 6,
+    hakiLightning: true,
+    guardBreak: true,
+    aoeRadius: 9.2,
+    knockback: 28,
+    minFormTier: 0,
+    goldPrice: 4_600,
+    diamondPrice: 210,
+    accentHex: '#c084fc',
+  },
+  // Shanks (2)
+  {
+    id: 'scroll_shanks_divine_slash',
+    fighterId: 'shanks_crimson',
+    slot: 'W_U',
+    name: 'Kamusari · Thần Tỵ Trảm',
+    description: 'Vung Gryphon phóng sóng kiếm khí Bá Vương đỏ sẫm phá nát mọi phòng thủ.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 230,
+    range: 14.0,
+    cd: 5.0,
+    type: 'dragon_slash_blitz',
+    hakiLightning: true,
+    guardBreak: true,
+    knockback: 30,
+    minFormTier: 0,
+    goldPrice: 4_800,
+    diamondPrice: 220,
+    accentHex: '#dc2626',
+  },
+  {
+    id: 'scroll_shanks_haoshoku_burst',
+    fighterId: 'shanks_crimson',
+    slot: 'S_U',
+    name: 'Haoshoku Observation Crush',
+    description: 'Bùng nổ sóng Haki Bá Vương hủy diệt sát khí và hất văng kẻ địch quanh thân.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 198,
+    range: 11.0,
+    cd: 4.3,
+    type: 'ground_slam_aoe',
+    hakiLightning: true,
+    aoeRadius: 8.8,
+    knockback: 25,
+    minFormTier: 0,
+    goldPrice: 3_700,
+    diamondPrice: 170,
+    accentHex: '#ef4444',
+  },
+  // Garp (2)
+  {
+    id: 'scroll_garp_fist_of_love',
+    fighterId: 'garp_fist',
+    slot: 'W_U',
+    name: 'Ái Quyền · Fist of Love',
+    description: 'Bứt tốc áp sát tung cú đấm tình yêu bọc Haki đen xuyên thẳng lớp giáp.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 202,
+    range: 12.2,
+    cd: 4.1,
+    type: 'dash_punch_blitz',
+    hakiLightning: true,
+    guardBreak: true,
+    knockback: 26,
+    minFormTier: 0,
+    goldPrice: 3_600,
+    diamondPrice: 165,
+    accentHex: '#facc15',
+  },
+  {
+    id: 'scroll_garp_fist_meteor',
+    fighterId: 'garp_fist',
+    slot: 'S_I',
+    name: 'Galaxy Divide · Phá Đảo',
+    description: 'Nhảy cao tung cú nện chấn động chia cắt hòn đảo tạo sóng Haki diện rộng.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 229,
+    range: 11.8,
+    cd: 5.4,
+    type: 'ground_slam_aoe',
+    hakiLightning: true,
+    guardBreak: true,
+    aoeRadius: 9.0,
+    knockback: 30,
+    minFormTier: 0,
+    goldPrice: 4_700,
+    diamondPrice: 215,
+    accentHex: '#eab308',
+  },
+  // Whitebeard (2)
+  {
+    id: 'scroll_whitebeard_kabutowari',
+    fighterId: 'whitebeard_quake',
+    slot: 'W_U',
+    name: 'Gura Gura: Kabutowari',
+    description: 'Bóp nứt không khí ngay mặt đối thủ gây sóng xung kích chấn động cực mạnh.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 208,
+    range: 11.5,
+    cd: 4.6,
+    type: 'ground_slam_aoe',
+    hakiLightning: true,
+    guardBreak: true,
+    aoeRadius: 8.5,
+    knockback: 28,
+    minFormTier: 0,
+    goldPrice: 3_800,
+    diamondPrice: 175,
+    accentHex: '#38bdf8',
+  },
+  {
+    id: 'scroll_whitebeard_shima_yurashi',
+    fighterId: 'whitebeard_quake',
+    slot: 'S_I',
+    name: 'Shima Yurashi · Rung Chuyển Đảo',
+    description: 'Vung Murakumogiri kéo nghiêng cả mặt biển tạo địa chấn hất tung toàn sàn đấu.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 230,
+    range: 13.0,
+    cd: 5.6,
+    type: 'wide_sweep_ground_slam',
+    hakiLightning: true,
+    guardBreak: true,
+    aoeRadius: 10.0,
+    knockback: 32,
+    minFormTier: 0,
+    goldPrice: 4_800,
+    diamondPrice: 220,
+    accentHex: '#e2e8f0',
+  },
+  // Roger (2)
+  {
+    id: 'scroll_roger_kamusari_wave',
+    fighterId: 'roger_king',
+    slot: 'W_U',
+    name: 'Ace: Kamusari Wave',
+    description: 'Vung thanh đại đao Ace phóng sóng chém Bá Vương hoàng kim thổi bay mọi vật cản.',
+    animeTag: 'Canon',
+    rarity: 'LEGENDARY',
+    damage: 230,
+    range: 14.0,
+    cd: 5.0,
+    type: 'dragon_slash_beam',
+    hakiLightning: true,
+    guardBreak: true,
+    knockback: 30,
+    minFormTier: 0,
+    goldPrice: 4_800,
+    diamondPrice: 220,
+    accentHex: '#fbbf24',
+  },
+  {
+    id: 'scroll_roger_haoshoku_crack',
+    fighterId: 'roger_king',
+    slot: 'S_I',
+    name: 'Pirate King: Heaven Split',
+    description: 'Tụ Haki Vua Hải Tặc xé toạc bầu trời giáng đòn chém chấn động diện rộng.',
+    animeTag: 'Canon',
+    rarity: 'EPIC',
+    damage: 212,
+    range: 11.5,
+    cd: 4.6,
+    type: 'tornado_dragon_slash',
+    hakiLightning: true,
+    guardBreak: true,
+    aoeRadius: 8.6,
+    knockback: 26,
+    minFormTier: 0,
+    goldPrice: 4_100,
+    diamondPrice: 185,
+    accentHex: '#f59e0b',
+  },
+] as const;
+
+export function getScrollsForFighter(id: FighterId): SkillScrollEntry[] {
+  return SKILL_SCROLL_CATALOG.filter((s) => s.fighterId === id);
+}
+
+export function getScrollById(id: string | null | undefined): SkillScrollEntry | null {
+  if (!id) return null;
+  return SKILL_SCROLL_CATALOG.find((s) => s.id === id) ?? null;
 }
 
 export const SKILL_VARIANTS: readonly SkillVariantEntry[] = [
