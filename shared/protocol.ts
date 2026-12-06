@@ -175,6 +175,8 @@ export interface MatchSettlementPayload {
   bountyDelta: number;
   newBountyElo: number;
   newRankTier: BountyRankTier;
+  rankedRpDelta?: number;
+  newRankedRp?: number;
   canDoubleGoldViaAd: boolean;
 }
 

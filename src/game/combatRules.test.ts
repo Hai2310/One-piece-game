@@ -9,6 +9,12 @@ import {
   formatKeyCode,
 } from './GameSettings';
 import {
+  RANKED_TIERS,
+  applyRankedResult,
+  computeRankedRpDelta,
+  getRankFromRp,
+} from '../../shared/rankedLadder';
+import {
   InputBufferQueue,
   resolveDirectionalSkillSlot,
   resolveNextComboMove,
@@ -733,6 +739,40 @@ test('Loki Elbaf is SSS+ with 4 Nidhoggr/Ragnir forms and full 300-Rage tier 3 u
   assert.equal(loki.forms.length, 4);
   assert.equal(loki.forms[3].id, 'loki_nidhoggr_dragon');
   assert.equal(loki.forms[3].skills.O_ult.rageCost, 300);
+});
+
+test('rankedLadder maps RP to 6 tiers x VI-I divisions with tier-floor shield and streak bonuses', () => {
+  assert.equal(RANKED_TIERS.length, 6);
+
+  const start = getRankFromRp(0);
+  assert.equal(start.tierId, 'EAST_BLUE');
+  assert.equal(start.divisionLabel, 'VI');
+  assert.equal(start.rpInDivision, 0);
+
+  const mid = getRankFromRp(650);
+  assert.equal(mid.tierId, 'GRAND_LINE');
+  assert.equal(mid.divisionLabel, 'VI');
+  assert.equal(mid.rpInDivision, 50);
+
+  const divI = getRankFromRp(1799);
+  assert.equal(divI.tierId, 'SUPERNOVA');
+  assert.equal(divI.divisionLabel, 'I');
+  assert.equal(divI.rpInDivision, 99);
+
+  const top = getRankFromRp(3850);
+  assert.equal(top.tierId, 'PIRATE_KING');
+  assert.equal(top.divisionLabel, 'I');
+  assert.equal(top.isMax, true);
+  assert.equal(top.rpInDivision, 350);
+
+  assert.equal(computeRankedRpDelta(true, 1), 25);
+  assert.equal(computeRankedRpDelta(true, 4), 40);
+  assert.equal(computeRankedRpDelta(false, 0), -18);
+
+  // Tier-floor shield at 600 RP (GRAND_LINE VI floor)
+  const shielded = applyRankedResult(605, false, 0);
+  assert.equal(shielded.newRp, 600);
+  assert.equal(shielded.delta, -5);
 });
 
 

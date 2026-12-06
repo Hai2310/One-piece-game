@@ -37,6 +37,7 @@ import type { OnlineQueueMode } from '../../shared/protocol';
 import type { ClientUserProfile, RealtimeStateSnapshot } from '../network/LiveOpsClient';
 import type { ActiveLiveOpsModal } from './LiveOpsModals';
 import { CharacterPortrait } from './FighterEmblem';
+import { RankedArenaScreen } from './RankedArenaScreen';
 import type {
   AIDifficulty,
   CharacterId,
@@ -47,7 +48,7 @@ import type {
   WeatherId,
 } from '../game/types';
 
-type HubScreenId = 'LOBBY_3D' | 'FIGHTERS' | 'MODES';
+type HubScreenId = 'LOBBY_3D' | 'FIGHTERS' | 'RANKED' | 'MODES';
 
 interface TitleScreenProps {
   p1Id: CharacterId;
@@ -233,18 +234,18 @@ export function TitleScreen({
       />
 
       {/* ==================== PERSISTENT 3-ZONE TOP NAVIGATION BAR ==================== */}
-      <header className="relative z-10 pointer-events-auto flex items-center justify-between gap-8 px-6 py-3 bg-[#090d18]/95 border-b border-amber-400/25">
+      <header className="relative z-10 pointer-events-auto flex items-center justify-between gap-3 xl:gap-6 px-4 xl:px-6 py-3 bg-[#090d18]/95 border-b border-amber-400/25 min-w-0">
         {/* Zone 1: Single-line Brand Wordmark */}
         <button
           type="button"
           onClick={() => switchScreen('LOBBY_3D')}
-          className="font-display text-xl md:text-2xl font-black tracking-wider text-amber-300 hover:text-amber-200 whitespace-nowrap shrink-0 cursor-pointer"
+          className="font-display text-lg xl:text-2xl font-black tracking-wider text-amber-300 hover:text-amber-200 whitespace-nowrap shrink-0 cursor-pointer"
         >
           GRAND LINE DUEL 3D
         </button>
 
-        {/* Zone 2: 5 Dedicated Multi-Page Screen Navigation Links */}
-        <nav className="hidden lg:flex items-center gap-6 text-xs font-semibold">
+        {/* Zone 2: Dedicated Multi-Page Screen Navigation Links */}
+        <nav className="hidden lg:flex items-center gap-4 xl:gap-6 text-xs font-semibold min-w-0">
           <button
             type="button"
             onClick={() => switchScreen('LOBBY_3D')}
@@ -269,14 +270,27 @@ export function TitleScreen({
           </button>
           <button
             type="button"
+            onClick={() => switchScreen('RANKED')}
+            data-testid="nav-ranked-btn"
+            className={`py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              hubScreen === 'RANKED' && !activeLiveOpsModal
+                ? 'text-amber-300 underline underline-offset-8 decoration-2 decoration-amber-400'
+                : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            Đấu Hạng
+          </button>
+          <button
+            type="button"
             onClick={() => switchScreen('MODES')}
+            data-testid="nav-modes-btn"
             className={`py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               hubScreen === 'MODES' && !activeLiveOpsModal
                 ? 'text-amber-300 underline underline-offset-8 decoration-2 decoration-amber-400'
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            Chế Độ Đấu
+            Chế Độ Khác
           </button>
           <button
             type="button"
@@ -305,7 +319,7 @@ export function TitleScreen({
         </nav>
 
         {/* Zone 3: Account Bounty, Currencies & Primary Action */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 xl:gap-3 shrink-0 min-w-0">
           <div className="hidden sm:flex items-center gap-2.5 text-xs text-slate-200 tabular-nums">
             <button
               type="button"
@@ -363,10 +377,12 @@ export function TitleScreen({
             <button
               type="button"
               onClick={onLinkGoogle}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold text-xs cursor-pointer whitespace-nowrap shrink-0"
+              title="Lưu Google (+150 KC)"
+              className="flex items-center gap-1.5 px-2.5 xl:px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold text-xs cursor-pointer whitespace-nowrap shrink-0"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Lưu Google (+150 KC)</span>
+              <span className="hidden xl:inline">Lưu Google (+150 KC)</span>
+              <span className="xl:hidden">+150 KC</span>
             </button>
           ) : (
             <button
@@ -387,7 +403,8 @@ export function TitleScreen({
           [
             { id: 'LOBBY_3D', label: 'Sảnh 3D' },
             { id: 'FIGHTERS', label: 'Kho Tướng' },
-            { id: 'MODES', label: 'Chế Độ Đấu' },
+            { id: 'RANKED', label: 'Đấu Hạng' },
+            { id: 'MODES', label: 'Chế Độ Khác' },
           ] as const
         ).map((tab) => (
           <button
@@ -980,7 +997,18 @@ export function TitleScreen({
       )}
 
       {/* ===================================================================== */}
-      {/* SCREEN 3: DEDICATED BATTLE MODES, ONLINE ARENAS & WORLD SETTINGS      */}
+      {/* SCREEN 3A: DEDICATED PIRATE RANKED LADDER (1V1, 2V2 RƯƠNG, 3V3)       */}
+      {/* ===================================================================== */}
+      {hubScreen === 'RANKED' && !activeLiveOpsModal && (
+        <RankedArenaScreen
+          profile={profile}
+          rtState={rtState}
+          onJoinOnlineQueue={onJoinOnlineQueue}
+        />
+      )}
+
+      {/* ===================================================================== */}
+      {/* SCREEN 3B: OTHER MODES (CO-OP BOSS, OFFLINE AI/2P/TRAINING, PRIVATE)  */}
       {/* ===================================================================== */}
       {hubScreen === 'MODES' && !activeLiveOpsModal && (
         <div className="pointer-events-auto flex-1 overflow-y-auto bg-[#080d18]/92 px-6 py-5 flex flex-col gap-5">
@@ -988,10 +1016,10 @@ export function TitleScreen({
           <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
             <div>
               <h1 className="font-display text-2xl font-black text-white">
-                Chọn Chế Độ Chiến Đấu &amp; Sàn Đấu Đại Hải Trình
+                Chế Độ Khác · Đấu Tập &amp; Săn Boss Tổ Đội
               </h1>
               <p className="text-xs text-slate-400 mt-0.5">
-                Mọi chế độ Đấu Hạng áp dụng cơ chế Không Pay-to-Win: chỉ số cân bằng 100%, phân thắng bại hoàn toàn bằng kỹ năng combo.
+                Đấu Offline 1P / 2P / Phòng Tập, Hợp Sức Săn Boss Kaido và Phòng Riêng cùng bạn bè (Đấu Hạng nằm ở mục Đấu Hạng riêng).
               </p>
             </div>
 
@@ -1060,62 +1088,16 @@ export function TitleScreen({
             </div>
           </div>
 
-          {/* 6 Distinct Visual Battle Mode Cards */}
+          {/* 3 Non-Ranked Battle Mode Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {/* Mode 1: Ranked 1v1 */}
-            <div className="flex flex-col justify-between rounded-xl border border-amber-500/35 bg-[#10182b] p-5">
-              <div>
-                <div className="text-xs font-bold text-amber-300">
-                  TRỰC TUYẾN · TĂNG MỨC TRUY NÃ ELO
-                </div>
-                <h3 className="mt-1 font-display text-xl font-black text-white">
-                  01. Đấu Hạng Đơn 1v1
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-slate-300">
-                  So tài kỹ năng solo công bằng tuyệt đối. Thắng trận tăng tiền Truy Nã từ 30 Triệu lên 3 Tỷ+ Berry (Vua Hải Tặc) và in trực tiếp lên Tấm Truy Nã cá nhân.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onJoinOnlineQueue('RANKED_1V1')}
-                className="mt-5 w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold text-xs cursor-pointer whitespace-nowrap"
-              >
-                <Trophy className="w-4 h-4" />
-                <span>Tìm Trận Hạng 1v1</span>
-              </button>
-            </div>
-
-            {/* Mode 2: Ranked 3v3 Tag-Team */}
-            <div className="flex flex-col justify-between rounded-xl border border-cyan-500/35 bg-[#10182b] p-5">
-              <div>
-                <div className="text-xs font-bold text-cyan-300">
-                  TRỰC TUYẾN · JUMP FORCE 3V3 TAG
-                </div>
-                <h3 className="mt-1 font-display text-xl font-black text-white">
-                  02. Đấu Đội 3v3 Liên Hoàn
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-slate-300">
-                  Chọn 3 đấu sĩ chung thanh HP, gọi đồng đội hỗ trợ [C], đổi người tốc biến nối combo trên không [V] và tung tuyệt chiêu phối hợp 3 người.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onJoinOnlineQueue('RANKED_TAG_3V3')}
-                className="mt-5 w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-stone-950 font-bold text-xs cursor-pointer whitespace-nowrap"
-              >
-                <Users className="w-4 h-4" />
-                <span>Tìm Trận Đội 3v3</span>
-              </button>
-            </div>
-
-            {/* Mode 3: Co-op Boss Raid */}
+            {/* Mode 1: Co-op Boss Raid */}
             <div className="flex flex-col justify-between rounded-xl border border-rose-500/35 bg-[#10182b] p-5">
               <div>
                 <div className="text-xs font-bold text-rose-300">
                   PVE HỢP SỨC · THƯỞNG +25% VÀNG MVP
                 </div>
                 <h3 className="mt-1 font-display text-xl font-black text-white">
-                  03. Săn Boss Tứ Hoàng Kaido
+                  01. Săn Boss Tứ Hoàng Kaido
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-slate-300">
                   Phối hợp tổ đội đối đầu siêu Boss Kaido 3 giai đoạn (Bán Thú → Thanh Long 3D → Hỏa Long Kaen Daiko), né vòng cảnh báo đỏ AoE và đua bảng sát thương.
@@ -1131,37 +1113,14 @@ export function TitleScreen({
               </button>
             </div>
 
-            {/* Mode 4: 2v2 Treasure Rush */}
-            <div className="flex flex-col justify-between rounded-xl border border-emerald-500/35 bg-[#10182b] p-5">
-              <div>
-                <div className="text-xs font-bold text-emerald-300">
-                  NHỊP ĐỘ NHANH · 3 PHÚT CHIẾM RƯƠNG
-                </div>
-                <h3 className="mt-1 font-display text-xl font-black text-white">
-                  04. Cướp Kho Báu 2v2
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-slate-300">
-                  Tranh đoạt 3 Rương Kho Báu A · B · C trên đấu trường rộng lớn. Đội đạt 100 điểm kho báu trước hoặc dẫn điểm khi hết 180 giây giành chiến thắng!
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onJoinOnlineQueue('TREASURE_RUSH_2V2')}
-                className="mt-5 w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-stone-950 font-bold text-xs cursor-pointer whitespace-nowrap"
-              >
-                <Coins className="w-4 h-4" />
-                <span>Vào Cướp Kho Báu 2v2</span>
-              </button>
-            </div>
-
-            {/* Mode 5: Offline AI / 2P Local / Training */}
+            {/* Mode 2: Offline AI / 2P Local / Training */}
             <div className="flex flex-col justify-between rounded-xl border border-slate-700 bg-[#10182b] p-5">
               <div>
                 <div className="text-xs font-bold text-sky-300">
                   OFFLINE · CHƠI NGAY KHÔNG CẦN MẠNG
                 </div>
                 <h3 className="mt-1 font-display text-xl font-black text-white">
-                  05. Đấu AI · 2P Bàn Phím · Phòng Tập
+                  02. Đấu AI · 2P Bàn Phím · Phòng Tập
                 </h3>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {(
@@ -1228,7 +1187,7 @@ export function TitleScreen({
                   MỜI BẠN ZALO / DISCORD · VÀO TRONG 5 GIÂY
                 </div>
                 <h3 className="mt-1 font-display text-xl font-black text-white">
-                  06. Phòng Riêng 1 Chạm (?room=)
+                  03. Phòng Riêng 1 Chạm (?room=)
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-slate-300">
                   Tạo mã phòng riêng gửi link cho bạn bè bấm vào chiến ngay không cần tải app, hoặc nhập mã phòng sẵn có bên dưới.

@@ -31,6 +31,11 @@ import {
   calculateBountyEloDelta,
   calculateBountyRankTier,
 } from '../../shared/combatConstants.ts';
+import {
+  applyRankedResult,
+  normalizeRankedRp,
+  type RankedQueueMode,
+} from '../../shared/rankedLadder.ts';
 import type {
   MatchSettlementPayload,
   OnlineQueueMode,
@@ -122,6 +127,7 @@ function ensureUserRuneState(user: ServerUserAccount): void {
   if (!Array.isArray(user.ownedSkillScrolls)) {
     user.ownedSkillScrolls = [];
   }
+  user.rankedRp = normalizeRankedRp(user.rankedRp);
   if (!user.loadouts) user.loadouts = {};
   for (const fid of ALL_FIGHTER_IDS) {
     if (!user.loadouts[fid]) {
@@ -166,6 +172,7 @@ export function serializeClientProfile(user: ServerUserAccount) {
     bountyElo: user.bountyElo,
     highestBounty: user.highestBounty,
     rankTier: user.rankTier,
+    rankedRp: normalizeRankedRp(user.rankedRp),
     wins: user.wins,
     losses: user.losses,
     matchesPlayed: user.matchesPlayed,
@@ -1133,6 +1140,13 @@ export async function settleMatchForPlayer(opts: {
     const passXpEarned = opts.didWin ? 140 : 85;
 
     let bountyDelta = 0;
+    let rankedRpDelta: number | undefined;
+    let newRankedRp: number | undefined;
+    const isRankedQueue =
+      opts.mode === 'RANKED_1V1' ||
+      opts.mode === 'TREASURE_RUSH_2V2' ||
+      opts.mode === 'RANKED_TAG_3V3';
+
     if (isRanked) {
       if (opts.didWin) {
         user.winStreak += 1;
@@ -1151,9 +1165,20 @@ export async function settleMatchForPlayer(opts: {
       user.highestBounty = Math.max(user.highestBounty, user.bountyElo);
       user.rankTier = calculateBountyRankTier(user.bountyElo);
     } else if (opts.didWin) {
+      if (opts.mode === 'TREASURE_RUSH_2V2') user.winStreak += 1;
       user.wins += 1;
     } else {
+      if (opts.mode === 'TREASURE_RUSH_2V2') user.winStreak = 0;
       user.losses += 1;
+    }
+
+    if (isRankedQueue) {
+      user.rankedRp = normalizeRankedRp(user.rankedRp);
+      const rkMode = opts.mode as RankedQueueMode;
+      const rkRes = applyRankedResult(user.rankedRp[rkMode], opts.didWin, user.winStreak);
+      user.rankedRp[rkMode] = rkRes.newRp;
+      rankedRpDelta = rkRes.delta;
+      newRankedRp = rkRes.newRp;
     }
 
     user.matchesPlayed += 1;
@@ -1216,6 +1241,8 @@ export async function settleMatchForPlayer(opts: {
       bountyDelta,
       newBountyElo: user.bountyElo,
       newRankTier: user.rankTier,
+      rankedRpDelta,
+      newRankedRp,
       canDoubleGoldViaAd: true,
     };
   });

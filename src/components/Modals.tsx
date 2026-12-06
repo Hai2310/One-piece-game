@@ -8,9 +8,11 @@ import {
 } from '../game/combatRules';
 import { formatKeyCode, useGameSettings } from '../game/GameSettings';
 import { formatBountyCompact, getBountyTierMeta } from '../../shared/combatConstants';
+import { getRankFromRp } from '../../shared/rankedLadder';
 import type { MatchSettlementPayload } from '../../shared/protocol';
 import { getCharacterSpec, getCombosData } from '../game/specsLoader';
 import { CharacterPortrait } from './FighterEmblem';
+import { RankEmblem } from './RankEmblem';
 import type {
   CharacterId,
   Gear4SubMode,
@@ -522,6 +524,33 @@ export function GameOverModal({
                 )
               </span>
             </div>
+            {settlement.rankedRpDelta !== undefined && settlement.newRankedRp !== undefined && (() => {
+              const rInfo = getRankFromRp(settlement.newRankedRp);
+              return (
+                <div className="flex items-center justify-between gap-2 rounded-md border border-amber-400/35 bg-black/35 px-2.5 py-1.5 tabular-nums">
+                  <div className="flex items-center gap-2">
+                    <RankEmblem rp={settlement.newRankedRp} size="sm" />
+                    <div className="text-left">
+                      <div className="font-bold text-white">
+                        {rInfo.titleVi} · {rInfo.metalVi} {rInfo.divisionLabel}
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        Tổng {settlement.newRankedRp} RP
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    className={`font-mono text-sm font-black ${
+                      settlement.rankedRpDelta >= 0 ? 'text-emerald-300' : 'text-rose-400'
+                    }`}
+                  >
+                    {settlement.rankedRpDelta >= 0
+                      ? `+${settlement.rankedRpDelta} RP`
+                      : `${settlement.rankedRpDelta} RP`}
+                  </span>
+                </div>
+              );
+            })()}
             <div className="flex items-center justify-between tabular-nums">
               <span className="text-stone-300">Phần Thưởng Trận Đấu:</span>
               <span className="font-bold text-emerald-300">

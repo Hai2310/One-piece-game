@@ -13,6 +13,7 @@ import {
 } from '../lib/firebase';
 import type { FighterId, ScrollSlot } from '../../shared/economyCatalog';
 import type { BountyRankTier } from '../../shared/combatConstants';
+import type { RankedQueueMode } from '../../shared/rankedLadder';
 import type {
   ClientWsPacket,
   MatchSettlementPayload,
@@ -43,6 +44,7 @@ export interface ClientUserProfile {
   bountyElo: number;
   highestBounty: number;
   rankTier: BountyRankTier;
+  rankedRp?: Record<RankedQueueMode, number>;
   wins: number;
   losses: number;
   matchesPlayed: number;

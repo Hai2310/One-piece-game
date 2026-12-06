@@ -15,6 +15,10 @@ import {
   INITIAL_BOUNTY_ELO,
   type BountyRankTier,
 } from '../../shared/combatConstants.ts';
+import {
+  DEFAULT_RANKED_RP,
+  type RankedQueueMode,
+} from '../../shared/rankedLadder.ts';
 
 export interface FighterLoadoutRecord {
   fighterId: FighterId;
@@ -70,6 +74,7 @@ export interface ServerUserAccount {
   bountyElo: number;
   highestBounty: number;
   rankTier: BountyRankTier;
+  rankedRp: Record<RankedQueueMode, number>;
   wins: number;
   losses: number;
   matchesPlayed: number;
@@ -327,6 +332,11 @@ function seedLeaderboardLegends(db: LiveOpsDatabaseSchema): void {
       bountyElo: item.bounty,
       highestBounty: item.bounty,
       rankTier: calculateBountyRankTier(item.bounty),
+      rankedRp: {
+        RANKED_1V1: Math.min(3550, Math.round(item.bounty / 1_000_000)),
+        TREASURE_RUSH_2V2: Math.min(3400, Math.round((item.bounty * 0.8) / 1_000_000)),
+        RANKED_TAG_3V3: Math.min(3500, Math.round((item.bounty * 0.9) / 1_000_000)),
+      },
       wins: item.wins,
       losses: Math.max(0, item.matches - item.wins),
       matchesPlayed: item.matches,
@@ -570,6 +580,7 @@ class LiveOpsStore {
       bountyElo: INITIAL_BOUNTY_ELO,
       highestBounty: INITIAL_BOUNTY_ELO,
       rankTier: calculateBountyRankTier(INITIAL_BOUNTY_ELO),
+      rankedRp: { ...DEFAULT_RANKED_RP },
       wins: 0,
       losses: 0,
       matchesPlayed: 0,
