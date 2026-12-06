@@ -1241,7 +1241,16 @@ export class GameEngine {
     if (skinId) {
       targetFighter.setEquippedSkin(skinId);
     }
-    targetFighter.tryTransform(clampedTier, this.p2, true, true);
+    if (this.inspectionStudio && clampedTier === 0) {
+      targetFighter.formIndex = 0;
+      targetFighter.rig.applyFormVisual(0, subMode);
+      if (targetFighter.equippedSkinId !== 'skin_default') {
+        targetFighter.rig.applySkinOverride?.(targetFighter.equippedSkinId);
+      }
+      targetFighter.syncScale();
+    } else {
+      targetFighter.tryTransform(clampedTier, this.p2, true, true);
+    }
     if (this.inspectionStudio) {
       targetFighter.position.set(0, 0, 0);
       targetFighter.facingYaw = this.studioYaw;

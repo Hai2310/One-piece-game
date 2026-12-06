@@ -1092,6 +1092,7 @@ export class Fighter {
       return false;
     }
 
+    const prevFormIndex = this.formIndex;
     this.formIndex = targetTier;
     const prevMaxHp = this.maxHp;
     const hpBonusPct = this.recomputeMaxHp(true);
@@ -1126,9 +1127,11 @@ export class Fighter {
 
     if (targetTier === 0) {
       this.sound.stopGear5Drums();
-      this.vfx.spawnSteamOrNikaClouds(this.position, 5, 0xe2e8f0, 2.2);
-      this.cb.onFloatingText(this.position, 'BASE FORM', '#cbd5e1', 0.95);
-      this.cb.onLogInput?.(this.slot, 'SHIFT+T', 'De-Transform');
+      if (prevFormIndex > 0) {
+        this.vfx.spawnSteamOrNikaClouds(this.position, 5, 0xe2e8f0, 2.2);
+        this.cb.onFloatingText(this.position, 'BASE FORM', '#cbd5e1', 0.95);
+        this.cb.onLogInput?.(this.slot, 'SHIFT+T', 'De-Transform');
+      }
       return true;
     }
 
