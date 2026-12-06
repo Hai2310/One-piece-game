@@ -128,6 +128,7 @@ export interface FighterCallbacks {
   ) => void;
   onTriggerTsunami?: (durationSec: number) => void;
   onAwakeningChanged?: (slot: 1 | 2, awakened: boolean) => void;
+  onFormChanged?: (slot: 1 | 2) => void;
   onLogInput?: (slot: 1 | 2, keys: string, label: string) => void;
 }
 
@@ -579,8 +580,13 @@ export class Fighter {
   }
 
   public setEquippedSkin(skinId: string): void {
-    this.equippedSkinId = skinId || 'skin_default';
+    const nextSkin = skinId || 'skin_default';
+    const changed = this.equippedSkinId !== nextSkin;
+    this.equippedSkinId = nextSkin;
     this.rig.applySkinOverride?.(this.equippedSkinId);
+    if (changed) {
+      this.cb.onFormChanged?.(this.slot);
+    }
   }
 
   public setSkillVariants(v1Id: string, v2Id: string): void {
@@ -781,6 +787,7 @@ export class Fighter {
   }
 
   public resetForRound(spawnX: number, facingYaw: number, trainingMode: boolean): void {
+    const prevFormIndex = this.formIndex;
     this.position.set(spawnX, 0, 0);
     this.velocity.set(0, 0, 0);
     this.facingYaw = facingYaw;
@@ -831,6 +838,9 @@ export class Fighter {
     this.rig.root.position.copy(this.position);
     this.rig.root.rotation.y = this.facingYaw;
     this.cb.onAwakeningChanged?.(this.slot, false);
+    if (prevFormIndex !== 0) {
+      this.cb.onFormChanged?.(this.slot);
+    }
   }
 
   public refillAll(): void {
@@ -1115,6 +1125,7 @@ export class Fighter {
     }
     this.updateVrmFormAura(0);
     this.syncScale();
+    this.cb.onFormChanged?.(this.slot);
     this.lastMoveLabel = check.form.name;
 
     // Reset skill cooldowns on awakening so new form skills are ready immediately!
@@ -1183,6 +1194,7 @@ export class Fighter {
     this.rig.applyFormVisual(this.formIndex, this.subMode);
     this.updateVrmFormAura(0);
     this.syncScale();
+    this.cb.onFormChanged?.(this.slot);
     const subColor = this.subMode === 'snakeman' ? 0xf43f5e : 0xdc2626;
     this.vfx.spawnEnergyPillar(this.position, subColor, 2.2, 17, 0.5);
     this.vfx.spawnSteamOrNikaClouds(this.position, 8, subColor, 3.4);
@@ -2547,6 +2559,7 @@ export class Fighter {
         }
         this.syncScale();
         this.sound.stopGear5Drums();
+        this.cb.onFormChanged?.(this.slot);
         this.cb.onFloatingText(this.position, 'HAKI DEPLETED', '#cbd5e1', 0.95);
       }
     }

@@ -34,7 +34,9 @@ import {
   resolveCanonicalFormKey,
   tryLoadFormModelOverride,
   type LoadedUniversalAvatar,
+  type ModelManifestFile,
 } from './UniversalAnimeModelLoader';
+import { LUFFY_BASE_FBX_MODEL_PATH } from './LuffyFbxBaseLoader';
 import { getCharacterSpec, getCombosData, preloadRuntimeSpecs } from './specsLoader';
 import {
   getSettings,
@@ -175,10 +177,14 @@ export class GameEngine {
   private p2Assist: { fighter: Fighter; timer: number } | null = null;
   private customP1Vrm: LoadedVrmAvatar | null = null;
   private customP1UniversalAvatar: LoadedUniversalAvatar | null = null;
+  private customP1UniversalOwner: Fighter | null = null;
   private customP1UniversalCharId: CharacterId | null = null;
   private customP1ManualUpload = false;
   private customP2UniversalAvatar: LoadedUniversalAvatar | null = null;
+  private customP2UniversalOwner: Fighter | null = null;
   private customP2UniversalCharId: CharacterId | null = null;
+  private p1ModelReqVersion = 0;
+  private p2ModelReqVersion = 0;
   private p1LoadoutMap = new Map<
     CharacterId,
     {
@@ -620,7 +626,12 @@ export class GameEngine {
 
   private rebuildFighters(): void {
     this.p1Squad[0]?.attachCustomVrm(null);
+    this.customP1UniversalOwner?.attachUniversalAvatar(null);
+    this.customP2UniversalOwner?.attachUniversalAvatar(null);
     this.p1Squad[0]?.attachUniversalAvatar(null);
+    this.p2Squad[0]?.attachUniversalAvatar(null);
+    this.customP1UniversalOwner = null;
+    this.customP2UniversalOwner = null;
     for (const f of this.p1Squad) this.scene.remove(f.rig.root);
     for (const f of this.p2Squad) this.scene.remove(f.rig.root);
     this.p1Squad = [];
@@ -756,6 +767,9 @@ export class GameEngine {
           this.sound.setAwakenedTempo(awakened);
         }
       },
+      onFormChanged: (slot: 1 | 2) => {
+        void this.refreshStudioModelOverrides(slot);
+      },
       onLogInput: (slot: 1 | 2, keys: string, label: string) => {
         if (slot === 1 && this.mode === 'training') {
           this.inputHistory.unshift({
@@ -795,8 +809,17 @@ export class GameEngine {
         );
         target.setEquippedScrolls?.(savedLoadout.equippedScrollIds ?? {});
       }
-      if (i === 0 && this.customP1UniversalAvatar && this.customP1UniversalCharId === this.p1SquadIds[0]) {
+      if (
+        i === 0 &&
+        this.customP1UniversalAvatar &&
+        this.customP1UniversalCharId === this.p1SquadIds[0] &&
+        (this.customP1ManualUpload ||
+          (f1.formIndex === 0 &&
+            (this.customP1UniversalAvatar.sourceKey !== LUFFY_BASE_FBX_MODEL_PATH ||
+              f1.equippedSkinId === 'skin_default')))
+      ) {
         f1.attachUniversalAvatar(this.customP1UniversalAvatar);
+        this.customP1UniversalOwner = f1;
       } else if (i === 0 && this.customP1Vrm && this.customP1UniversalCharId === this.p1SquadIds[0]) {
         f1.attachCustomVrm(this.customP1Vrm);
       }
@@ -812,8 +835,16 @@ export class GameEngine {
         this.projectiles,
         callbacks
       );
-      if (i === 0 && this.customP2UniversalAvatar && this.customP2UniversalCharId === this.p2SquadIds[0]) {
+      if (
+        i === 0 &&
+        this.customP2UniversalAvatar &&
+        this.customP2UniversalCharId === this.p2SquadIds[0] &&
+        f2.formIndex === 0 &&
+        (this.customP2UniversalAvatar.sourceKey !== LUFFY_BASE_FBX_MODEL_PATH ||
+          f2.equippedSkinId === 'skin_default')
+      ) {
         f2.attachUniversalAvatar(this.customP2UniversalAvatar);
+        this.customP2UniversalOwner = f2;
       }
       this.p2Squad.push(f2);
       this.scene.add(f2.rig.root);
@@ -869,6 +900,7 @@ export class GameEngine {
         }
         this.clearCustomVrmForP1();
         this.customP1UniversalAvatar = uniAvatar;
+        this.customP1UniversalOwner = this.p1 ?? null;
         this.customP1UniversalCharId = this.p1CharId;
         this.customP1ManualUpload = true;
         this.p1?.attachUniversalAvatar(uniAvatar);
@@ -913,9 +945,11 @@ export class GameEngine {
       hadAny = true;
     }
     if (this.customP1UniversalAvatar) {
+      this.customP1UniversalOwner?.attachUniversalAvatar(null);
       this.p1?.attachUniversalAvatar(null);
       this.customP1UniversalAvatar.dispose();
       this.customP1UniversalAvatar = null;
+      this.customP1UniversalOwner = null;
       hadAny = true;
     }
     this.customP1UniversalCharId = null;
@@ -926,83 +960,113 @@ export class GameEngine {
     }
   }
 
-  public async refreshStudioModelOverrides(): Promise<void> {
+  private async syncSlotModelOverride(
+    slot: 1 | 2,
+    manifest: ModelManifestFile
+  ): Promise<void> {
+    if (this.disposed) return;
+    const fighter = slot === 1 ? this.p1 : this.p2;
+    if (!fighter) return;
+    if (slot === 1 && this.customP1Vrm) return;
+
+    const reqVersion =
+      slot === 1 ? ++this.p1ModelReqVersion : ++this.p2ModelReqVersion;
+    const currentAvatar =
+      slot === 1 ? this.customP1UniversalAvatar : this.customP2UniversalAvatar;
+    const currentOwner =
+      slot === 1 ? this.customP1UniversalOwner : this.customP2UniversalOwner;
+    const currentCharId =
+      slot === 1 ? this.customP1UniversalCharId : this.customP2UniversalCharId;
+    const isManualUpload = slot === 1 && this.customP1ManualUpload;
+
+    const formKey = resolveCanonicalFormKey(fighter.currentForm.id, fighter.subMode);
+    const rawManifestPath = manifest.forms[formKey]?.modelPath ?? null;
+    const expectedPath =
+      rawManifestPath === LUFFY_BASE_FBX_MODEL_PATH &&
+      fighter.equippedSkinId !== 'skin_default'
+        ? null
+        : rawManifestPath;
+
+    const alreadyMatches =
+      Boolean(currentAvatar) &&
+      currentOwner === fighter &&
+      currentCharId === fighter.spec.id &&
+      (isManualUpload ||
+        (expectedPath !== null && currentAvatar?.sourceKey === expectedPath));
+
+    if (alreadyMatches) return;
+
+    // Immediately detach mismatched non-manual avatar so Gears 2-5 or custom 3D Outfits show on the very same frame
+    if (currentAvatar && !isManualUpload) {
+      currentOwner?.attachUniversalAvatar(null);
+      fighter.attachUniversalAvatar(null);
+      currentAvatar.dispose();
+      if (slot === 1) {
+        this.customP1UniversalAvatar = null;
+        this.customP1UniversalOwner = null;
+        this.customP1UniversalCharId = null;
+        this.emitHud();
+      } else {
+        this.customP2UniversalAvatar = null;
+        this.customP2UniversalOwner = null;
+        this.customP2UniversalCharId = null;
+      }
+    }
+
+    const override = await tryLoadFormModelOverride(
+      fighter.spec.id,
+      fighter.currentForm.id,
+      fighter.subMode,
+      fighter.equippedSkinId
+    );
+    const latestVersion =
+      slot === 1 ? this.p1ModelReqVersion : this.p2ModelReqVersion;
+    const currentLead = slot === 1 ? this.p1 : this.p2;
+    if (this.disposed || currentLead !== fighter || reqVersion !== latestVersion) {
+      override?.dispose();
+      return;
+    }
+
+    if (override) {
+      const staleAvatar =
+        slot === 1 ? this.customP1UniversalAvatar : this.customP2UniversalAvatar;
+      const staleOwner =
+        slot === 1 ? this.customP1UniversalOwner : this.customP2UniversalOwner;
+      if (staleAvatar) {
+        staleOwner?.attachUniversalAvatar(null);
+        fighter.attachUniversalAvatar(null);
+        staleAvatar.dispose();
+      }
+      if (slot === 1) {
+        this.customP1UniversalAvatar = override;
+        this.customP1UniversalOwner = fighter;
+        this.customP1UniversalCharId = fighter.spec.id;
+        this.customP1ManualUpload = false;
+        fighter.attachUniversalAvatar(override);
+        this.emitHud();
+      } else {
+        this.customP2UniversalAvatar = override;
+        this.customP2UniversalOwner = fighter;
+        this.customP2UniversalCharId = fighter.spec.id;
+        fighter.attachUniversalAvatar(override);
+      }
+    }
+  }
+
+  public async refreshStudioModelOverrides(slot?: 1 | 2): Promise<void> {
     if (this.disposed || !this.p1) return;
     try {
       const manifest = await loadModelManifest();
-      if (!this.customP1Vrm) {
-        const p1Key = resolveCanonicalFormKey(this.p1.currentForm.id, this.p1.subMode);
-        const p1ManifestPath = manifest.forms[p1Key]?.modelPath ?? null;
-        const alreadyMatchesP1 =
-          Boolean(this.customP1UniversalAvatar) &&
-          this.customP1UniversalCharId === this.p1.spec.id &&
-          ((this.customP1ManualUpload) ||
-            (p1ManifestPath !== null && this.customP1UniversalAvatar?.sourceKey === p1ManifestPath));
-
-        if (!alreadyMatchesP1) {
-          const override = await tryLoadFormModelOverride(
-            this.p1.spec.id,
-            this.p1.currentForm.id,
-            this.p1.subMode
-          );
-          if (this.disposed || !this.p1) {
-            override?.dispose();
-            return;
-          }
-          if (override) {
-            if (this.customP1UniversalAvatar) {
-              this.p1.attachUniversalAvatar(null);
-              this.customP1UniversalAvatar.dispose();
-            }
-            this.customP1UniversalAvatar = override;
-            this.customP1UniversalCharId = this.p1.spec.id;
-            this.customP1ManualUpload = false;
-            this.p1.attachUniversalAvatar(override);
-            this.emitHud();
-          } else if (this.customP1UniversalAvatar && !this.customP1ManualUpload) {
-            this.p1.attachUniversalAvatar(null);
-            this.customP1UniversalAvatar.dispose();
-            this.customP1UniversalAvatar = null;
-            this.customP1UniversalCharId = null;
-            this.emitHud();
-          }
-        }
-      }
-
-      if (this.p2) {
-        const p2Key = resolveCanonicalFormKey(this.p2.currentForm.id, this.p2.subMode);
-        const p2ManifestPath = manifest.forms[p2Key]?.modelPath ?? null;
-        const alreadyMatchesP2 =
-          Boolean(this.customP2UniversalAvatar) &&
-          this.customP2UniversalCharId === this.p2.spec.id &&
-          p2ManifestPath !== null &&
-          this.customP2UniversalAvatar?.sourceKey === p2ManifestPath;
-
-        if (!alreadyMatchesP2) {
-          const p2Override = await tryLoadFormModelOverride(
-            this.p2.spec.id,
-            this.p2.currentForm.id,
-            this.p2.subMode
-          );
-          if (this.disposed || !this.p2) {
-            p2Override?.dispose();
-            return;
-          }
-          if (p2Override) {
-            if (this.customP2UniversalAvatar) {
-              this.p2.attachUniversalAvatar(null);
-              this.customP2UniversalAvatar.dispose();
-            }
-            this.customP2UniversalAvatar = p2Override;
-            this.customP2UniversalCharId = this.p2.spec.id;
-            this.p2.attachUniversalAvatar(p2Override);
-          } else if (this.customP2UniversalAvatar) {
-            this.p2.attachUniversalAvatar(null);
-            this.customP2UniversalAvatar.dispose();
-            this.customP2UniversalAvatar = null;
-            this.customP2UniversalCharId = null;
-          }
-        }
+      if (this.disposed) return;
+      if (slot === 1) {
+        await this.syncSlotModelOverride(1, manifest);
+      } else if (slot === 2) {
+        await this.syncSlotModelOverride(2, manifest);
+      } else {
+        await Promise.all([
+          this.syncSlotModelOverride(1, manifest),
+          this.syncSlotModelOverride(2, manifest),
+        ]);
       }
     } catch {
       // Fall back cleanly to procedural rig
@@ -1037,6 +1101,7 @@ export class GameEngine {
         target.setEquippedScrolls?.(loadout.equippedScrollIds ?? {});
       }
     }
+    void this.refreshStudioModelOverrides(1);
     this.emitHud();
   }
 
@@ -1277,6 +1342,7 @@ export class GameEngine {
     if (!f) return;
     f.setEquippedSkin(skinId);
     this.vfx.spawnShockwave(f.position, f.getFormAccentHex(), 0.75, 4.6, 0.3);
+    void this.refreshStudioModelOverrides(slot);
     this.emitHud();
   }
 
@@ -2108,6 +2174,7 @@ export class GameEngine {
     }
 
     this.syncSquadVisibility();
+    void this.refreshStudioModelOverrides(teamSlot);
     this.vfx.spawnJumpForceTagBurst(inc.position, inc.getFormAccentHex());
     this.sound.playDash();
     this.cameraRig.addTrauma(0.32);

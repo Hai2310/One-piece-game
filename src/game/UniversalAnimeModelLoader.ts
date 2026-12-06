@@ -14,6 +14,10 @@ import {
   injectFaceIndentShader,
   type FaceIndentUniforms,
 } from './shaders/RubberWorldShader';
+import {
+  loadLuffyBaseFbxAvatar,
+  LUFFY_BASE_FBX_MODEL_PATH,
+} from './LuffyFbxBaseLoader';
 
 export type SupportedModelExt = 'vrm' | 'glb' | 'gltf' | 'fbx';
 
@@ -984,7 +988,8 @@ export async function loadUniversalAnimeAvatar(opts: {
 export async function tryLoadFormModelOverride(
   characterId: CharacterId,
   formId: string,
-  subMode: Gear4SubMode
+  subMode: Gear4SubMode,
+  skinId = 'skin_default'
 ): Promise<LoadedUniversalAvatar | null> {
   const formKey = resolveCanonicalFormKey(formId, subMode);
   const manifest = await loadModelManifest();
@@ -1023,6 +1028,17 @@ export async function tryLoadFormModelOverride(
   }
 
   if (entry?.modelPath) {
+    if (entry.modelPath === LUFFY_BASE_FBX_MODEL_PATH) {
+      if (skinId !== 'skin_default') {
+        return null;
+      }
+      try {
+        return await loadLuffyBaseFbxAvatar({ targetHeight, rimHex });
+      } catch (err) {
+        console.warn('[LuffyBaseFBX] Falling back to procedural rig:', err);
+        return null;
+      }
+    }
     try {
       let cachedBuf = remoteModelBufferCache.get(entry.modelPath);
       if (!cachedBuf) {

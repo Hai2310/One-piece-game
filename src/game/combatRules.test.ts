@@ -1,6 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { getCharactersData, getCharacterSpec, getCombosData } from './specsLoader';
+import { parseFbx6100Animation } from './fbx6100AnimationParser';
+import {
+  LUFFY_BASE_FBX_CLIPS,
+  LUFFY_BASE_FBX_MODEL_PATH,
+  alignClipBoneTracks,
+  buildInPlaceClip,
+  mapFighterStateToLuffyClip,
+} from './LuffyFbxBaseLoader';
 import {
   ACTION_META,
   DEFAULT_SETTINGS,
@@ -828,5 +838,66 @@ test('dynamic arena scale expands 2v2 Treasure Rush, 3v3 Tag, and Boss Raid over
   setActiveArenaRadius(ARENA_RADIUS);
   assert.equal(getActiveArenaRadius(), 22);
 });
+
+test('Luffy Base FBX assets, FBX 6100 animation parser, in-place root lock & manifest wiring', () => {
+  const pubDir = path.resolve(process.cwd(), 'public');
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(pubDir, 'specs/model_manifest.json'), 'utf8')
+  ) as { forms: Record<string, { modelPath: string | null }> };
+
+  // Luffy Base maps to real FBX; Gears 2-5 remain null so procedural forms swap in cleanly
+  assert.equal(manifest.forms.luffy_base.modelPath, LUFFY_BASE_FBX_MODEL_PATH);
+  assert.equal(manifest.forms.luffy_gear2.modelPath, null);
+  assert.equal(manifest.forms.luffy_gear3.modelPath, null);
+  assert.equal(manifest.forms.luffy_gear4_boundman.modelPath, null);
+  assert.equal(manifest.forms.luffy_gear4_snakeman.modelPath, null);
+  assert.equal(manifest.forms.luffy_gear5.modelPath, null);
+
+  // Verify every FBX clip and texture asset exists on disk
+  for (const clip of LUFFY_BASE_FBX_CLIPS) {
+    assert.ok(
+      fs.existsSync(path.join(pubDir, clip.url.replace(/^\//, ''))),
+      `Missing Luffy FBX asset: ${clip.url}`
+    );
+  }
+  assert.ok(fs.existsSync(path.join(pubDir, 'models/luffy/textures/luffy_d.png')));
+  assert.ok(fs.existsSync(path.join(pubDir, 'models/luffy/textures/eye_d.png')));
+
+  // Parse real binary FBX 6100 animation clips (standing & run)
+  const standingRaw = fs.readFileSync(path.join(pubDir, 'models/luffy/animations/standing.fbx'));
+  const standingBuf = standingRaw.buffer.slice(
+    standingRaw.byteOffset,
+    standingRaw.byteOffset + standingRaw.byteLength
+  );
+  const standingClip = parseFbx6100Animation(standingBuf, 'standing');
+  assert.ok(standingClip.tracks.length > 20, `Expected >20 tracks, got ${standingClip.tracks.length}`);
+  assert.ok(standingClip.duration > 0.2, `Expected positive duration, got ${standingClip.duration}`);
+
+  const runRaw = fs.readFileSync(path.join(pubDir, 'models/luffy/animations/run.fbx'));
+  const runBuf = runRaw.buffer.slice(runRaw.byteOffset, runRaw.byteOffset + runRaw.byteLength);
+  const runClip = parseFbx6100Animation(runBuf, 'run');
+  const inPlaceRun = buildInPlaceClip(runClip);
+  const hipsPosTrack = inPlaceRun.tracks.find((t) => /hips\.position$/i.test(t.name));
+  assert.ok(hipsPosTrack, 'Expected hips.position track in run clip');
+  const originX = hipsPosTrack.values[0];
+  const originZ = hipsPosTrack.values[2];
+  for (let i = 0; i < hipsPosTrack.values.length; i += 3) {
+    assert.equal(hipsPosTrack.values[i], originX);
+    assert.equal(hipsPosTrack.values[i + 2], originZ);
+  }
+
+  // Bone track alignment handles Mixamo colon prefixes
+  const aligned = alignClipBoneTracks(inPlaceRun, new Set(['mixamorig:Hips']));
+  assert.ok(aligned.tracks.some((t) => t.name === 'mixamorig:Hips.position'));
+
+  // Combat state mapping
+  assert.equal(mapFighterStateToLuffyClip('idle').clipId, 'standing');
+  assert.equal(mapFighterStateToLuffyClip('move').clipId, 'run');
+  assert.equal(mapFighterStateToLuffyClip('dash').clipId, 'run');
+  assert.equal(mapFighterStateToLuffyClip('attack').clipId, 'punch');
+  assert.equal(mapFighterStateToLuffyClip('jump').clipId, 'jumpUp');
+  assert.equal(mapFighterStateToLuffyClip('guard').clipId, 'strafeLeft');
+});
+
 
 

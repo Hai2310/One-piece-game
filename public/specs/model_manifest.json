@@ -12,10 +12,10 @@
     "luffy_base": {
       "characterId": "luffy",
       "label": "Luffy · Base",
-      "modelPath": null,
+      "modelPath": "/models/luffy/animations/punch.fbx",
       "ultimateVideoPath": null,
       "sketchfabUid": "338ea5a381a34210b13d89cfe049c410",
-      "targetHeight": 2.45,
+      "targetHeight": 2.82,
       "rimHex": "#ef4444"
     },
     "luffy_gear2": {
