@@ -151,8 +151,14 @@ export class CameraRig {
     }
   }
 
+  private traumaScale = 1.0;
+
+  public setTraumaScale(v: number): void {
+    this.traumaScale = THREE.MathUtils.clamp(v, 0, 1.5);
+  }
+
   public addTrauma(amount: number): void {
-    this.trauma = Math.min(1, this.trauma + amount);
+    this.trauma = Math.min(1, this.trauma + amount * this.traumaScale);
   }
 
   public triggerCinematicZoom(

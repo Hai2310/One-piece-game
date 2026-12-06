@@ -31,6 +31,14 @@ import {
   type LoadedUniversalAvatar,
 } from './UniversalAnimeModelLoader';
 import { getCharacterSpec, getCombosData, preloadRuntimeSpecs } from './specsLoader';
+import {
+  getSettings,
+  isKeyCaptureActive,
+  KeyRemapper,
+  subscribeSettings,
+  updateSettings,
+  type GameSettings,
+} from './GameSettings';
 import { FIGHTER_CATALOG, type ScrollSlot } from '../../shared/economyCatalog';
 import type {
   BossRaidNetState,
@@ -276,6 +284,11 @@ export class GameEngine {
 
   // Input state (continuous held vs buffered edge-triggers)
   private heldKeys = new Set<string>();
+  private keyRemapper = new KeyRemapper();
+  private unsubscribeSettings: (() => void) | null = null;
+  private screenFlashesEnabled = true;
+  private damageNumbersEnabled = true;
+  private kenbunshokuPromptEnabled = true;
   private p1Buffer: InputBufferQueue;
   private p2Buffer: InputBufferQueue;
   private p1HeavyHold = 0;
@@ -503,6 +516,9 @@ export class GameEngine {
       }
     }
 
+    this.applySettings(getSettings());
+    this.unsubscribeSettings = subscribeSettings((s) => this.applySettings(s));
+
     if (initialOpts?.autostart) {
       this.startMatch();
     } else {
@@ -627,6 +643,7 @@ export class GameEngine {
         this.cameraRig.triggerCinematicZoom(pos, yaw, duration, dist),
       onCameraTrauma: (amount: number) => this.cameraRig.addTrauma(amount),
       onImpactFrame: (mode: 'invert' | 'bw', durationMs: number) => {
+        if (!this.screenFlashesEnabled) return;
         this.impactFrameMode = mode;
         this.impactFrameTimer = durationMs / 1000;
         this.triggerChromaticPunch(0.007, 0.24);
@@ -680,6 +697,7 @@ export class GameEngine {
         // Kenbunshoku ("Haki Quan Sát Cấp Cao") Ultimate Dodge QTE check
         const defender = victim;
         const eligible =
+          this.kenbunshokuPromptEnabled &&
           this.phase === 'playing' &&
           defender.rage >= 150 &&
           defender.state !== 'ko' &&
@@ -2334,8 +2352,39 @@ export class GameEngine {
     this.emitHud();
   }
 
+  public playUiSound(pitch = 1.05): void {
+    this.sound.unlock();
+    this.sound.playUiClick(pitch);
+  }
+
+  public applySettings(s: GameSettings): void {
+    this.keyRemapper.updateBindings(s.bindings);
+    this.sound.setVolumes(s.audio);
+    this.sound.setMuted(s.audio.muted);
+    if (this.renderer) {
+      this.renderer.toneMappingExposure = s.graphics.brightness;
+    }
+    this.cameraRig?.setTraumaScale(s.graphics.cameraShake);
+    this.screenFlashesEnabled = s.graphics.screenFlashes;
+    if (!this.screenFlashesEnabled) {
+      this.impactFrameMode = 'none';
+      this.impactFrameTimer = 0;
+    }
+    this.damageNumbersEnabled = s.gameplay.damageNumbers;
+    this.kenbunshokuPromptEnabled = s.gameplay.kenbunshokuPrompt;
+    if (s.graphics.quality !== this.graphicsQuality) {
+      this.setGraphicsQuality(s.graphics.quality);
+    }
+    if (this.bloomEffect) {
+      this.bloomEffect.intensity = s.graphics.bloom;
+    }
+    this.emitHud();
+  }
+
   public toggleMute(): void {
-    this.sound.setMuted(!this.sound.muted);
+    const nextMuted = !this.sound.muted;
+    this.sound.setMuted(nextMuted);
+    updateSettings({ audio: { muted: nextMuted } });
     this.emitHud();
   }
 
@@ -2529,6 +2578,7 @@ export class GameEngine {
     scale = 1,
     subtext?: string
   ): void {
+    if (!this.damageNumbersEnabled) return;
     _projVec.copy(worldPos);
     _projVec.y += 2.8;
     _projVec.project(this.cameraRig.camera);
@@ -2602,6 +2652,7 @@ export class GameEngine {
   };
 
   private handleKeyDown = (e: KeyboardEvent): void => {
+    if (isKeyCaptureActive()) return;
     const target = e.target as HTMLElement | null;
     if (
       target &&
@@ -2615,18 +2666,21 @@ export class GameEngine {
     if (e.repeat) return;
     this.sound.unlock();
 
-    if (e.code === 'KeyM') {
+    const code = this.keyRemapper.toCanonical(e.code);
+    if (!code) return;
+
+    if (code === 'KeyM') {
       this.toggleMute();
       return;
     }
-    if (e.code === 'F9') {
+    if (code === 'F9') {
       e.preventDefault();
       this.toggleVideoRecording();
       return;
     }
 
     if (this.phase === 'title') {
-      if (e.code === 'Enter' || e.code === 'Space') {
+      if (e.code === 'Enter' || code === 'Space') {
         e.preventDefault();
         this.startMatch();
       }
@@ -2634,7 +2688,7 @@ export class GameEngine {
     }
 
     // Pause bound to Escape / Backquote so KeyP triggers "ĐƯỜNG CÙNG" Desperation Art!
-    if (e.code === 'Escape' || e.code === 'Backquote') {
+    if (code === 'Escape' || code === 'Backquote') {
       if (this.phase === 'playing') {
         this.setPhase('paused');
       } else if (this.phase === 'paused') {
@@ -2650,22 +2704,22 @@ export class GameEngine {
       const qte = this.observationQte;
       const isP1Def = qte.defenderSlot === 1;
       if (qte.phase === 'prompt') {
-        if ((isP1Def && e.code === 'KeyX') || (!isP1Def && e.code === 'Numpad7')) {
+        if ((isP1Def && code === 'KeyX') || (!isP1Def && code === 'Numpad7')) {
           e.preventDefault();
           this.observationQteCommit();
         }
       } else if (qte.phase === 'sequence') {
         let mapped: 'W' | 'A' | 'S' | 'D' | null = null;
         if (isP1Def) {
-          if (e.code === 'KeyW') mapped = 'W';
-          else if (e.code === 'KeyA') mapped = 'A';
-          else if (e.code === 'KeyS') mapped = 'S';
-          else if (e.code === 'KeyD') mapped = 'D';
+          if (code === 'KeyW') mapped = 'W';
+          else if (code === 'KeyA') mapped = 'A';
+          else if (code === 'KeyS') mapped = 'S';
+          else if (code === 'KeyD') mapped = 'D';
         } else {
-          if (e.code === 'ArrowUp') mapped = 'W';
-          else if (e.code === 'ArrowLeft') mapped = 'A';
-          else if (e.code === 'ArrowDown') mapped = 'S';
-          else if (e.code === 'ArrowRight') mapped = 'D';
+          if (code === 'ArrowUp') mapped = 'W';
+          else if (code === 'ArrowLeft') mapped = 'A';
+          else if (code === 'ArrowDown') mapped = 'S';
+          else if (code === 'ArrowRight') mapped = 'D';
         }
         if (mapped) {
           e.preventDefault();
@@ -2681,12 +2735,12 @@ export class GameEngine {
           }
         }
       } else if (qte.phase === 'drag') {
-        if ((isP1Def && e.code === 'Space') || (!isP1Def && e.code === 'Numpad8')) {
+        if ((isP1Def && code === 'Space') || (!isP1Def && code === 'Numpad8')) {
           e.preventDefault();
           qte.holdingDragKey = true;
         }
       } else if (qte.phase === 'timing') {
-        if ((isP1Def && e.code === 'KeyJ') || (!isP1Def && e.code === 'Numpad9')) {
+        if ((isP1Def && code === 'KeyJ') || (!isP1Def && code === 'Numpad9')) {
           e.preventDefault();
           this.observationQteTimingTap();
         }
@@ -2695,34 +2749,34 @@ export class GameEngine {
     }
 
     // Allow skipping Ultimate Cinematic camera sequence in Training Mode via Space!
-    if (e.code === 'Space' && this.mode === 'training' && this.cinematic?.active) {
+    if (code === 'Space' && this.mode === 'training' && this.cinematic?.active) {
       e.preventDefault();
       this.skipCinematicUltimate();
       return;
     }
 
     if (this.mode === 'training') {
-      if (e.code === 'Backspace') {
+      if (code === 'Backspace') {
         e.preventDefault();
         this.resetTrainingState();
         return;
       }
-      if (e.code === 'KeyB') {
+      if (code === 'KeyB') {
         this.toggleFreeCamera();
         return;
       }
     }
 
-    this.heldKeys.add(e.code);
+    this.heldKeys.add(code);
     const nowMs = performance.now();
 
     if (this.hakiClash.active) {
-      if (e.code === 'KeyJ') {
+      if (code === 'KeyJ') {
         this.hakiClash.p1Score += 1;
         this.sound.playPunchLight();
         this.cameraRig.addTrauma(0.15);
       }
-      if (e.code === 'Numpad1' && this.mode === '2p_local') {
+      if (code === 'Numpad1' && this.mode === '2p_local') {
         this.hakiClash.p2Score += 1;
         this.sound.playPunchLight();
         this.cameraRig.addTrauma(0.15);
@@ -2734,15 +2788,15 @@ export class GameEngine {
     const p1Fwd = this.heldKeys.has('KeyW');
     const p1Back = this.heldKeys.has('KeyS');
 
-    if (e.code.startsWith('Digit')) {
-      const num = parseInt(e.code.replace('Digit', ''), 10);
+    if (code.startsWith('Digit')) {
+      const num = parseInt(code.replace('Digit', ''), 10);
       if (num >= 1 && num <= 5) {
         this.p1.tryTransform(num - 1, this.p2, this.mode === 'training');
         this.emitHud();
         return;
       }
     }
-    if (e.code === 'KeyT') {
+    if (code === 'KeyT') {
       if (this.heldKeys.has('ShiftLeft') || this.heldKeys.has('ShiftRight')) {
         this.p1.tryTransform(0, this.p2, this.mode === 'training');
       } else {
@@ -2752,7 +2806,7 @@ export class GameEngine {
       this.emitHud();
       return;
     }
-    if (e.code === 'KeyR') {
+    if (code === 'KeyR') {
       this.p1.tryToggleGear4SubMode();
       this.emitHud();
       return;
@@ -2760,15 +2814,15 @@ export class GameEngine {
 
     // Simultaneous U + I => Conqueror's Haki Burst!
     if (
-      (e.code === 'KeyU' && this.heldKeys.has('KeyI')) ||
-      (e.code === 'KeyI' && this.heldKeys.has('KeyU'))
+      (code === 'KeyU' && this.heldKeys.has('KeyI')) ||
+      (code === 'KeyI' && this.heldKeys.has('KeyU'))
     ) {
       this.p1.tryConquerorBurst(this.p2);
       return;
     }
 
     // K + J => Guard Counter!
-    if (e.code === 'KeyJ' && this.heldKeys.has('KeyK')) {
+    if (code === 'KeyJ' && this.heldKeys.has('KeyK')) {
       if (this.p1.stamina >= 20) {
         this.p1.stamina -= 20;
         this.p1.stopGuard();
@@ -2778,7 +2832,7 @@ export class GameEngine {
     }
 
     // Jump Force Dedicated Awakening [E] (Hold 0.6s to De-Transform to Base), Assist [C], Tag Switch [V]/[Q], High-Speed Chase [G]
-    if (e.code === 'KeyE') {
+    if (code === 'KeyE') {
       this.p1AwakenHold = 0.001;
       this.p1AwakenDeTransformed = false;
       if (this.p1.formIndex === 0) {
@@ -2788,20 +2842,20 @@ export class GameEngine {
       }
       return;
     }
-    if (e.code === 'KeyC') {
+    if (code === 'KeyC') {
       this.tryCallAssist(1);
       return;
     }
-    if (e.code === 'KeyV' || e.code === 'KeyQ') {
+    if (code === 'KeyV' || code === 'KeyQ') {
       this.tryTagSwitch(1, this.heldKeys.has('ShiftLeft') ? 2 : 1);
       return;
     }
-    if (e.code === 'KeyG') {
+    if (code === 'KeyG') {
       this.tryHighSpeedChase(1);
       return;
     }
 
-    if (e.code === 'Space') {
+    if (code === 'Space') {
       e.preventDefault();
       this.p1Buffer.push({
         action: 'jump',
@@ -2810,7 +2864,7 @@ export class GameEngine {
         backHeld: p1Back,
         airborne: !this.p1.isGrounded,
       });
-    } else if (e.code === 'ShiftLeft') {
+    } else if (code === 'ShiftLeft') {
       // If opponent is airborne/launched, Shift automatically triggers Jump Force High-Speed Aerial Chase!
       if (this.tryHighSpeedChase(1)) {
         return;
@@ -2822,7 +2876,7 @@ export class GameEngine {
         backHeld: p1Back,
         airborne: !this.p1.isGrounded,
       });
-    } else if (e.code === 'KeyJ') {
+    } else if (code === 'KeyJ') {
       this.p1Buffer.push({
         action: 'light',
         timestampMs: nowMs,
@@ -2830,7 +2884,7 @@ export class GameEngine {
         backHeld: p1Back,
         airborne: !this.p1.isGrounded,
       });
-    } else if (e.code === 'KeyL') {
+    } else if (code === 'KeyL') {
       this.p1HeavyHold = 0.001;
       this.p1Buffer.push({
         action: 'heavy',
@@ -2839,7 +2893,7 @@ export class GameEngine {
         backHeld: p1Back,
         airborne: !this.p1.isGrounded,
       });
-    } else if (e.code === 'KeyU') {
+    } else if (code === 'KeyU') {
       this.p1Buffer.push({
         action: 'skill1',
         timestampMs: nowMs,
@@ -2847,7 +2901,7 @@ export class GameEngine {
         backHeld: p1Back,
         airborne: !this.p1.isGrounded,
       });
-    } else if (e.code === 'KeyI') {
+    } else if (code === 'KeyI') {
       this.p1Buffer.push({
         action: 'skill2',
         timestampMs: nowMs,
@@ -2855,7 +2909,7 @@ export class GameEngine {
         backHeld: p1Back,
         airborne: !this.p1.isGrounded,
       });
-    } else if (e.code === 'KeyO') {
+    } else if (code === 'KeyO') {
       this.p1Buffer.push({
         action: 'ult',
         timestampMs: nowMs,
@@ -2863,7 +2917,7 @@ export class GameEngine {
         backHeld: p1Back,
         airborne: !this.p1.isGrounded,
       });
-    } else if (e.code === 'KeyY') {
+    } else if (code === 'KeyY') {
       this.p1Buffer.push({
         action: 'awakened_super',
         timestampMs: nowMs,
@@ -2871,7 +2925,7 @@ export class GameEngine {
         backHeld: p1Back,
         airborne: !this.p1.isGrounded,
       });
-    } else if (e.code === 'KeyP') {
+    } else if (code === 'KeyP') {
       this.p1Buffer.push({
         action: 'desperation',
         timestampMs: nowMs,
@@ -2879,7 +2933,7 @@ export class GameEngine {
         backHeld: p1Back,
         airborne: !this.p1.isGrounded,
       });
-    } else if (e.code === 'KeyF') {
+    } else if (code === 'KeyF') {
       this.p1Buffer.push({
         action: 'combo_finisher',
         timestampMs: nowMs,
@@ -2887,7 +2941,7 @@ export class GameEngine {
         backHeld: p1Back,
         airborne: !this.p1.isGrounded,
       });
-    } else if (e.code === 'KeyK') {
+    } else if (code === 'KeyK') {
       this.p1.startGuard(nowMs);
     }
 
@@ -2896,37 +2950,37 @@ export class GameEngine {
       const p2Fwd = this.heldKeys.has('ArrowUp');
       const p2Back = this.heldKeys.has('ArrowDown');
       const p2Direct = ['Numpad7', 'Numpad8', 'Numpad9', 'NumpadDivide', 'NumpadMultiply'];
-      const directIdx = p2Direct.indexOf(e.code);
+      const directIdx = p2Direct.indexOf(code);
       if (directIdx !== -1) {
         this.p2.tryTransform(directIdx, this.p1, false);
         return;
       }
-      if (e.code === 'NumpadAdd') {
+      if (code === 'NumpadAdd') {
         const nextTier = Math.min(this.p2.spec.forms.length - 1, this.p2.formIndex + 1);
         this.p2.tryTransform(nextTier, this.p1, false);
         return;
       }
-      if (e.code === 'NumpadSubtract') {
+      if (code === 'NumpadSubtract') {
         this.p2.tryToggleGear4SubMode();
         return;
       }
-      if (e.code === 'NumpadEnter') {
+      if (code === 'NumpadEnter') {
         this.triggerAwakenButton(2);
         return;
       }
-      if (e.code === 'Slash') {
+      if (code === 'Slash') {
         this.tryCallAssist(2);
         return;
       }
-      if (e.code === 'Backslash') {
+      if (code === 'Backslash') {
         this.tryTagSwitch(2, 1);
         return;
       }
-      if (e.code === 'ControlRight') {
+      if (code === 'ControlRight') {
         this.tryHighSpeedChase(2);
         return;
       }
-      if (e.code === 'Numpad0') {
+      if (code === 'Numpad0') {
         this.p2Buffer.push({
           action: 'jump',
           timestampMs: nowMs,
@@ -2934,7 +2988,7 @@ export class GameEngine {
           backHeld: p2Back,
           airborne: !this.p2.isGrounded,
         });
-      } else if (e.code === 'ShiftRight') {
+      } else if (code === 'ShiftRight') {
         this.p2Buffer.push({
           action: 'dash',
           timestampMs: nowMs,
@@ -2942,7 +2996,7 @@ export class GameEngine {
           backHeld: p2Back,
           airborne: !this.p2.isGrounded,
         });
-      } else if (e.code === 'Numpad1') {
+      } else if (code === 'Numpad1') {
         this.p2Buffer.push({
           action: 'light',
           timestampMs: nowMs,
@@ -2950,7 +3004,7 @@ export class GameEngine {
           backHeld: p2Back,
           airborne: !this.p2.isGrounded,
         });
-      } else if (e.code === 'Numpad3') {
+      } else if (code === 'Numpad3') {
         this.p2HeavyHold = 0.001;
         this.p2Buffer.push({
           action: 'heavy',
@@ -2959,7 +3013,7 @@ export class GameEngine {
           backHeld: p2Back,
           airborne: !this.p2.isGrounded,
         });
-      } else if (e.code === 'Numpad4') {
+      } else if (code === 'Numpad4') {
         this.p2Buffer.push({
           action: 'skill1',
           timestampMs: nowMs,
@@ -2967,7 +3021,7 @@ export class GameEngine {
           backHeld: p2Back,
           airborne: !this.p2.isGrounded,
         });
-      } else if (e.code === 'Numpad5') {
+      } else if (code === 'Numpad5') {
         this.p2Buffer.push({
           action: 'skill2',
           timestampMs: nowMs,
@@ -2975,7 +3029,7 @@ export class GameEngine {
           backHeld: p2Back,
           airborne: !this.p2.isGrounded,
         });
-      } else if (e.code === 'Numpad6') {
+      } else if (code === 'Numpad6') {
         this.p2Buffer.push({
           action: 'ult',
           timestampMs: nowMs,
@@ -2983,7 +3037,7 @@ export class GameEngine {
           backHeld: p2Back,
           airborne: !this.p2.isGrounded,
         });
-      } else if (e.code === 'BracketLeft') {
+      } else if (code === 'BracketLeft') {
         this.p2Buffer.push({
           action: 'awakened_super',
           timestampMs: nowMs,
@@ -2991,7 +3045,7 @@ export class GameEngine {
           backHeld: p2Back,
           airborne: !this.p2.isGrounded,
         });
-      } else if (e.code === 'BracketRight') {
+      } else if (code === 'BracketRight') {
         this.p2Buffer.push({
           action: 'desperation',
           timestampMs: nowMs,
@@ -2999,7 +3053,7 @@ export class GameEngine {
           backHeld: p2Back,
           airborne: !this.p2.isGrounded,
         });
-      } else if (e.code === 'NumpadDecimal') {
+      } else if (code === 'NumpadDecimal') {
         this.p2Buffer.push({
           action: 'combo_finisher',
           timestampMs: nowMs,
@@ -3007,24 +3061,27 @@ export class GameEngine {
           backHeld: p2Back,
           airborne: !this.p2.isGrounded,
         });
-      } else if (e.code === 'Numpad2') {
+      } else if (code === 'Numpad2') {
         this.p2.startGuard(nowMs);
       }
     }
   };
 
   private handleKeyUp = (e: KeyboardEvent): void => {
-    this.heldKeys.delete(e.code);
+    const code = this.keyRemapper.toCanonical(e.code);
+    if (!code) return;
+    this.heldKeys.delete(code);
+    if (isKeyCaptureActive()) return;
     if (this.observationQte?.active) {
       if (this.observationQte.phase === 'drag') {
         const isP1Def = this.observationQte.defenderSlot === 1;
-        if ((isP1Def && e.code === 'Space') || (!isP1Def && e.code === 'Numpad8')) {
+        if ((isP1Def && code === 'Space') || (!isP1Def && code === 'Numpad8')) {
           this.observationQteDragEnd();
         }
       }
       return;
     }
-    if (e.code === 'KeyE') {
+    if (code === 'KeyE') {
       if (
         this.p1AwakenHold > 0 &&
         this.p1AwakenHold < 0.58 &&
@@ -3036,18 +3093,18 @@ export class GameEngine {
       this.p1AwakenHold = 0;
       this.p1AwakenDeTransformed = false;
     }
-    if (e.code === 'KeyK') {
+    if (code === 'KeyK') {
       this.p1.stopGuard();
     }
-    if (e.code === 'KeyL') {
+    if (code === 'KeyL') {
       if (this.p1HeavyHold >= 0.45 && this.phase === 'playing') {
         this.p1.startComboMove('haki_charged_unblockable', null, this.p2.position);
       }
       this.p1HeavyHold = 0;
     }
     if (this.mode === '2p_local') {
-      if (e.code === 'Numpad2') this.p2.stopGuard();
-      if (e.code === 'Numpad3') {
+      if (code === 'Numpad2') this.p2.stopGuard();
+      if (code === 'Numpad3') {
         if (this.p2HeavyHold >= 0.45 && this.phase === 'playing') {
           this.p2.startComboMove('haki_charged_unblockable', null, this.p1.position);
         }
@@ -3570,15 +3627,19 @@ export class GameEngine {
     const accentCss = '#' + accentHex.toString(16).padStart(6, '0');
 
     if (isFinisherBlow || hit.unblockable || res.causedGuardBreak) {
-      this.impactFrameMode = isFinisherBlow ? 'invert' : 'bw';
-      this.impactFrameTimer = 0.075;
-      this.triggerChromaticPunch(0.008, 0.25);
-      this.spawnRadialImpactBurst(hit.hitPos, accentCss, 0.075);
+      if (this.screenFlashesEnabled) {
+        this.impactFrameMode = isFinisherBlow ? 'invert' : 'bw';
+        this.impactFrameTimer = 0.075;
+        this.triggerChromaticPunch(0.008, 0.25);
+        this.spawnRadialImpactBurst(hit.hitPos, accentCss, 0.075);
+      }
       this.arena.spawnGroundCrack(defender.position, 4.6, accentHex);
       this.rapierWorld.spawnPhysicalDebrisBurst(defender.position, 8, 0x94a3b8, accentHex, 13);
     } else if (isHeavyOrSkill && !isGatlingMicro) {
-      this.triggerChromaticPunch(0.005, 0.2);
-      this.spawnRadialImpactBurst(hit.hitPos, accentCss, 0.05);
+      if (this.screenFlashesEnabled) {
+        this.triggerChromaticPunch(0.005, 0.2);
+        this.spawnRadialImpactBurst(hit.hitPos, accentCss, 0.05);
+      }
     }
 
     // Procedural Combat Audio
@@ -3720,9 +3781,11 @@ export class GameEngine {
     this.sound.playHakiClash();
     this.vfx.spawnHakiLightningBurst(mid, 14, 0xdc2626);
     this.arena.spawnGroundCrack(mid, 5.5, 0xdc2626);
-    this.impactFrameMode = 'invert';
-    this.impactFrameTimer = 0.08;
-    this.triggerChromaticPunch(0.0085, 0.28);
+    if (this.screenFlashesEnabled) {
+      this.impactFrameMode = 'invert';
+      this.impactFrameTimer = 0.08;
+      this.triggerChromaticPunch(0.0085, 0.28);
+    }
     this.cameraRig.addTrauma(0.85);
     this.showBanner('HAKI CLASH!', 'MASH J TO OVERPOWER!', '#ef4444');
   }
@@ -3751,8 +3814,10 @@ export class GameEngine {
       this.sound.playHakiClash();
       this.vfx.spawnHakiLightningBurst(mid, 16, 0xfef08a);
       this.cameraRig.addTrauma(0.95);
-      this.impactFrameMode = 'invert';
-      this.impactFrameTimer = 0.085;
+      if (this.screenFlashesEnabled) {
+        this.impactFrameMode = 'invert';
+        this.impactFrameTimer = 0.085;
+      }
 
       if (winner === 1) {
         this.resolveClashBlow(this.p1, this.p2);
@@ -3834,9 +3899,11 @@ export class GameEngine {
     this.sound.setLowHpHeartbeat(false);
     this.sound.playFinisherBoom();
     this.slowMoTimer = 0.65;
-    this.impactFrameMode = 'invert';
-    this.impactFrameTimer = 0.11;
-    this.triggerChromaticPunch(0.009, 0.32);
+    if (this.screenFlashesEnabled) {
+      this.impactFrameMode = 'invert';
+      this.impactFrameTimer = 0.11;
+      this.triggerChromaticPunch(0.009, 0.32);
+    }
     this.cameraRig.addTrauma(1.0);
     winner.roundsWon++;
 
@@ -4346,6 +4413,8 @@ export class GameEngine {
 
   public dispose(): void {
     this.disposed = true;
+    this.unsubscribeSettings?.();
+    this.unsubscribeSettings = null;
     this.chromaTween?.kill();
     if (this.mediaRecorder && this.isRecordingVideo) {
       try {

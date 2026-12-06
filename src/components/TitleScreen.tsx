@@ -9,6 +9,7 @@ import {
   FolderOpen,
   Gem,
   Lock,
+  Settings,
   Share2,
   ShieldCheck,
   Sparkles,
@@ -75,6 +76,7 @@ interface TitleScreenProps {
   onClearVrm: () => void;
   onStart: () => void;
   onOpenMoveList: () => void;
+  onOpenSettings?: () => void;
   onToggleMute: () => void;
   onToggleVideoRecord: () => void;
   onTestShowcaseAwaken: () => void;
@@ -117,6 +119,7 @@ export function TitleScreen({
   onClearVrm,
   onStart,
   onOpenMoveList,
+  onOpenSettings,
   onToggleMute,
   onToggleVideoRecord,
   onTestShowcaseAwaken,
@@ -339,6 +342,19 @@ export function TitleScreen({
             </button>
           </div>
 
+          {onOpenSettings && (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              aria-label="Cài đặt hệ thống và phím tắt"
+              title="Cài Đặt & Phím Tắt"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/90 hover:border-amber-400 text-slate-200 hover:text-amber-300 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Settings className="w-3.5 h-3.5" />
+              <span className="hidden xl:inline">Cài Đặt</span>
+            </button>
+          )}
+
           {profile?.isGuest !== false ? (
             <button
               type="button"
@@ -397,6 +413,16 @@ export function TitleScreen({
         >
           Sự Kiện
         </button>
+        {onOpenSettings && (
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-bold bg-slate-900 border border-slate-700 text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Settings className="w-3.5 h-3.5" />
+            <span>Cài Đặt</span>
+          </button>
+        )}
       </div>
 
       {/* ===================================================================== */}
@@ -544,6 +570,17 @@ export function TitleScreen({
               >
                 {muted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-amber-300" />}
               </button>
+              {onOpenSettings && (
+                <button
+                  type="button"
+                  onClick={onOpenSettings}
+                  aria-label="Mở Cài Đặt"
+                  title="Cài Đặt Hệ Thống & Phím Tắt"
+                  className="p-2 rounded-lg border border-slate-700 bg-[#0b101d]/92 text-slate-200 hover:text-amber-300 hover:border-amber-400 cursor-pointer"
+                >
+                  <Settings className="w-4 h-4" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setZenHidden((v) => !v)}

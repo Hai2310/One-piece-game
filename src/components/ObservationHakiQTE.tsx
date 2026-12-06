@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Eye } from 'lucide-react';
 import type { ObservationQteHud } from '../game/types';
+import { formatKeyCode, useGameSettings } from '../game/GameSettings';
 
 interface ObservationHakiQTEProps {
   qte: ObservationQteHud;
@@ -21,10 +22,28 @@ export const ObservationHakiQTE: React.FC<ObservationHakiQTEProps> = ({
 }) => {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [dragging, setDragging] = useState(false);
+  const settings = useGameSettings();
+  const b = settings.bindings;
+  const k = formatKeyCode;
 
   if (!qte.active) return null;
 
   const isP1 = qte.defenderSlot === 1;
+  const commitKey = isP1 ? k(b.p1_kenbunshoku) : k(b.p2_kenbunshoku);
+  const dragKey = isP1 ? k(b.p1_jump) : k(b.p2_qte_drag);
+  const timingKey = isP1 ? k(b.p1_light) : k(b.p2_qte_timing);
+  const dirLabel = (ch: 'W' | 'A' | 'S' | 'D') => {
+    if (isP1) {
+      if (ch === 'W') return k(b.p1_up);
+      if (ch === 'A') return k(b.p1_left);
+      if (ch === 'S') return k(b.p1_down);
+      return k(b.p1_right);
+    }
+    if (ch === 'W') return k(b.p2_up);
+    if (ch === 'A') return k(b.p2_left);
+    if (ch === 'S') return k(b.p2_down);
+    return k(b.p2_right);
+  };
   const pct = Math.max(
     0,
     Math.min(100, (qte.stageTimeLeft / Math.max(0.01, qte.stageDuration)) * 100)
@@ -32,9 +51,7 @@ export const ObservationHakiQTE: React.FC<ObservationHakiQTEProps> = ({
 
   const heading =
     qte.phase === 'prompt'
-      ? isP1
-        ? 'NHẤN [X] KÍCH HOẠT HAKI QUAN SÁT'
-        : 'NHẤN [NUM 7] KÍCH HOẠT HAKI QUAN SÁT'
+      ? `NHẤN [${commitKey}] KÍCH HOẠT HAKI QUAN SÁT`
       : qte.phase === 'sequence'
         ? 'ẤN THEO THỨ TỰ'
         : qte.phase === 'drag'
@@ -135,7 +152,7 @@ export const ObservationHakiQTE: React.FC<ObservationHakiQTEProps> = ({
                 onClick={onCommit}
                 className="w-full py-2.5 rounded-xl border border-cyan-300/80 bg-gradient-to-r from-indigo-600/90 to-cyan-600/90 hover:from-indigo-500 hover:to-cyan-500 font-impact text-sm tracking-widest text-white uppercase cursor-pointer"
               >
-                {isP1 ? 'NHẤN [X] HOẶC CLICK ĐỂ NÉ!' : 'NHẤN [NUM 7] HOẶC CLICK ĐỂ NÉ!'}
+                {`NHẤN [${commitKey}] HOẶC CLICK ĐỂ NÉ!`}
               </button>
             </div>
           )}
@@ -157,13 +174,13 @@ export const ObservationHakiQTE: React.FC<ObservationHakiQTEProps> = ({
                             : 'border-slate-700 bg-slate-900/90 text-slate-500'
                       }`}
                     >
-                      {keyChar}
+                      {dirLabel(keyChar)}
                     </div>
                   );
                 })}
               </div>
               <div className="text-[11px] font-mono-num text-slate-400">
-                {isP1 ? 'Dùng phím W / A / S / D' : 'Dùng phím mũi tên ↑ / ← / ↓ / →'}
+                {`Dùng phím ${k(isP1 ? b.p1_up : b.p2_up)} / ${k(isP1 ? b.p1_left : b.p2_left)} / ${k(isP1 ? b.p1_down : b.p2_down)} / ${k(isP1 ? b.p1_right : b.p2_right)}`}
               </div>
             </div>
           )}
@@ -217,9 +234,7 @@ export const ObservationHakiQTE: React.FC<ObservationHakiQTEProps> = ({
               </div>
               <div className="flex items-center justify-between text-[11px] font-mono-num text-slate-300">
                 <span>
-                  {isP1
-                    ? 'Kéo thanh trượt hoặc giữ [SPACE] rồi thả trong vùng xanh'
-                    : 'Kéo thanh trượt hoặc giữ [NUM 8] rồi thả trong vùng xanh'}
+                  {`Kéo thanh trượt hoặc giữ [${dragKey}] rồi thả trong vùng xanh`}
                 </span>
                 <span className="text-emerald-300 font-bold">
                   {Math.round(qte.dragValue * 100)}%
@@ -280,11 +295,11 @@ export const ObservationHakiQTE: React.FC<ObservationHakiQTEProps> = ({
                     inTimingTarget ? 'text-emerald-300' : 'text-cyan-200'
                   }`}
                 >
-                  {isP1 ? 'NHẤN [J]' : 'NHẤN [NUM 9]'}
+                  {`NHẤN [${timingKey}]`}
                 </span>
               </button>
               <div className="text-[11px] font-mono-num text-slate-300">
-                Nhấn {isP1 ? '[J]' : '[NUM 9]'} hoặc click vòng tròn khi vòng sáng vào vùng xanh!
+                Nhấn [{timingKey}] hoặc click vòng tròn khi vòng sáng vào vùng xanh!
               </div>
             </div>
           )}

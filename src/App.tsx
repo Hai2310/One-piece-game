@@ -10,6 +10,7 @@ import { OnlineDraftOverlay } from './components/OnlineDraftOverlay';
 import { WantedPosterModal } from './components/WantedPosterModal';
 import { ModelStudioModal } from './components/ModelStudioModal';
 import { HeroShowcaseModal } from './components/HeroShowcaseModal';
+import { SettingsModal } from './components/SettingsModal';
 import {
   liveOpsClient,
   type ClientUserProfile,
@@ -88,6 +89,7 @@ export default function App() {
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [initError, setInitError] = useState<string | null>(null);
   const [showMoveList, setShowMoveList] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [showWantedPoster, setShowWantedPoster] = useState(false);
   const [showModelStudio, setShowModelStudio] = useState(false);
   const [inspectedHeroId, setInspectedHeroId] = useState<FighterId | null>(null);
@@ -398,6 +400,7 @@ export default function App() {
             onClearVrm={() => engineRef.current?.clearCustomVrmForP1()}
             onStart={handleStartOfflineMatch}
             onOpenMoveList={() => setShowMoveList(true)}
+            onOpenSettings={() => setShowSettings(true)}
             onToggleMute={() => engineRef.current?.toggleMute()}
             onToggleVideoRecord={() => engineRef.current?.toggleVideoRecording()}
             onTestShowcaseAwaken={() => engineRef.current?.triggerShowcaseTestAwaken()}
@@ -473,6 +476,7 @@ export default function App() {
             onSetWeather={(w) => engineRef.current?.setWeather(w)}
             onUploadVrm={(file) => void engineRef.current?.loadCustomVrmForP1(file)}
             onOpenMoveList={() => setShowMoveList(true)}
+            onOpenSettings={() => setShowSettings(true)}
             onPause={() => engineRef.current?.setPhase('paused')}
             onToggleMute={() => engineRef.current?.toggleMute()}
             onToggleVideoRecord={() => engineRef.current?.toggleVideoRecording()}
@@ -480,7 +484,7 @@ export default function App() {
         )}
 
         {/* Pause Modal */}
-        {hud && hud.phase === 'paused' && !showMoveList && (
+        {hud && hud.phase === 'paused' && !showMoveList && !showSettings && (
           <PauseModal
             stage={hud.stage}
             weather={hud.weather}
@@ -491,6 +495,7 @@ export default function App() {
             onResume={() => engineRef.current?.setPhase('playing')}
             onRestart={handleStartOfflineMatch}
             onMoveList={() => setShowMoveList(true)}
+            onOpenSettings={() => setShowSettings(true)}
             onTitle={handleReturnToLobby}
           />
         )}
@@ -605,6 +610,13 @@ export default function App() {
           onAssetsUpdated={() => {
             void engineRef.current?.refreshStudioModelOverrides();
           }}
+        />
+
+        {/* Full Game Settings & Rebindable Controls Modal */}
+        <SettingsModal
+          open={showSettings}
+          onClose={() => setShowSettings(false)}
+          onPlayClick={() => engineRef.current?.playUiSound()}
         />
       </main>
     </AppErrorBoundary>

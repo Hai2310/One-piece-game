@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { X, Play, RotateCcw, Home, BookOpen, Trophy, Coins, Share2 } from 'lucide-react';
+import { X, Play, RotateCcw, Home, BookOpen, Trophy, Coins, Share2, Settings } from 'lucide-react';
 import {
   STAGE_LABELS,
   STAGE_ORDER,
   getActiveFormSkills,
   getSkillRageCost,
 } from '../game/combatRules';
+import { formatKeyCode, useGameSettings } from '../game/GameSettings';
 import { formatBountyCompact, getBountyTierMeta } from '../../shared/combatConstants';
 import type { MatchSettlementPayload } from '../../shared/protocol';
 import { getCharacterSpec, getCombosData } from '../game/specsLoader';
@@ -32,6 +33,9 @@ export function MoveListModal({
   onClose: () => void;
 }) {
   const spec = getCharacterSpec(charId);
+  const settings = useGameSettings();
+  const b = settings.bindings;
+  const k = formatKeyCode;
   const [previewTier, setPreviewTier] = useState(formIndex);
   const [previewSub, setPreviewSub] = useState<Gear4SubMode>(subMode);
 
@@ -41,13 +45,13 @@ export function MoveListModal({
   const combos = getCombosData();
 
   const skillRows: Array<{ key: string; slot: SkillSlot }> = [
-    { key: 'W + U (Chiêu thường)', slot: 'W_U' },
-    { key: 'S + U (Chiêu thường)', slot: 'S_U' },
-    { key: 'S + I (Chiêu thường)', slot: 'S_I' },
-    { key: 'U (EX · 1 Nấc Nộ)', slot: 'U_neutral' },
-    { key: 'I (Siêu chiêu · 2 Nấc)', slot: 'I_neutral' },
-    { key: 'W + I (Siêu chiêu · 2 Nấc)', slot: 'W_I' },
-    { key: 'O (Ultimate · 3 Nấc Nộ)', slot: 'O_ult' },
+    { key: `${k(b.p1_up)} + ${k(b.p1_skill1)} (Chiêu thường)`, slot: 'W_U' },
+    { key: `${k(b.p1_down)} + ${k(b.p1_skill1)} (Chiêu thường)`, slot: 'S_U' },
+    { key: `${k(b.p1_down)} + ${k(b.p1_skill2)} (Chiêu thường)`, slot: 'S_I' },
+    { key: `${k(b.p1_skill1)} (EX · 1 Nấc Nộ)`, slot: 'U_neutral' },
+    { key: `${k(b.p1_skill2)} (Siêu chiêu · 2 Nấc)`, slot: 'I_neutral' },
+    { key: `${k(b.p1_up)} + ${k(b.p1_skill2)} (Siêu chiêu · 2 Nấc)`, slot: 'W_I' },
+    { key: `${k(b.p1_ult)} (Ultimate · 3 Nấc Nộ)`, slot: 'O_ult' },
   ];
 
   return (
@@ -171,7 +175,7 @@ export function MoveListModal({
                       </div>
                     </div>
                     <span className="font-mono-num text-xs font-bold text-amber-300 shrink-0">
-                      Y
+                      {k(b.p1_awakened_super)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-3 bg-red-950/50 border border-red-500/70 rounded-lg px-3 py-2">
@@ -184,7 +188,7 @@ export function MoveListModal({
                       </div>
                     </div>
                     <span className="font-mono-num text-xs font-bold text-red-300 shrink-0">
-                      P
+                      {k(b.p1_desperation)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-3 bg-yellow-950/40 border border-yellow-400/60 rounded-lg px-3 py-2">
@@ -197,7 +201,7 @@ export function MoveListModal({
                       </div>
                     </div>
                     <span className="font-mono-num text-xs font-bold text-yellow-300 shrink-0">
-                      F
+                      {k(b.p1_finisher)}
                     </span>
                   </div>
                 </>
@@ -212,19 +216,19 @@ export function MoveListModal({
             </h3>
             <div className="bg-[#131a2c] border border-stone-700/80 rounded-lg px-3 py-2.5 mb-3 text-xs text-stone-200 space-y-1.5">
               <div className="font-bold text-amber-300">
-                [E] Thức Tỉnh Jump Force &amp; Thanh Nộ 3 Nấc (0 – 300):
+                [{k(b.p1_awaken)}] Thức Tỉnh Jump Force &amp; Thanh Nộ 3 Nấc (0 – 300):
               </div>
               <div>
-                Đủ 50% Nộ nhấn <span className="text-amber-300 font-bold">[E]</span> để lên cấp biến hình · Đầy 100% Nộ nhấn <span className="text-amber-300 font-bold">[E]</span> lên thẳng Dạng Tối Thượng (Gear 5 / Vua Địa Ngục / Ifrit / Hỏa Long). Giữ <span className="text-amber-300 font-bold">[E]</span> 0.6s để hạ về Base giữ nguyên Nộ (P2: NumpadEnter).
+                Đủ 50% Nộ nhấn <span className="text-amber-300 font-bold">[{k(b.p1_awaken)}]</span> để lên cấp biến hình · Đầy 100% Nộ nhấn <span className="text-amber-300 font-bold">[{k(b.p1_awaken)}]</span> lên thẳng Dạng Tối Thượng (Gear 5 / Vua Địa Ngục / Ifrit / Hỏa Long). Giữ <span className="text-amber-300 font-bold">[{k(b.p1_awaken)}]</span> 0.6s để hạ về Base giữ nguyên Nộ (P2: {k(b.p2_awaken)}).
               </div>
               <div>
-                <span className="text-cyan-300 font-bold">Đấu Đội 3v3:</span> Chung thanh Máu &amp; Nộ, mỗi đồng đội nhớ riêng Dạng Biến Hình. Nhấn <span className="text-amber-300 font-bold">[C]</span> gọi Assist · Nhấn <span className="text-cyan-300 font-bold">[V] / [Q]</span> đổi người nối combo tốc biến!
+                <span className="text-cyan-300 font-bold">Đấu Đội 3v3:</span> Chung thanh Máu &amp; Nộ, mỗi đồng đội nhớ riêng Dạng Biến Hình. Nhấn <span className="text-amber-300 font-bold">[{k(b.p1_assist)}]</span> gọi Assist · Nhấn <span className="text-cyan-300 font-bold">[{k(b.p1_tag)}] / [{k(b.p1_tag_alt)}]</span> đổi người nối combo tốc biến!
               </div>
               <div>
-                <span className="text-sky-300 font-bold">Truy Kích &amp; Area Change:</span> Nhấn <span className="text-sky-300 font-bold">[G] / [Shift]</span> lướt không trung truy kích khi đối thủ bị hất tung. Khi đối thủ ≤ 50% HP trúng đòn mạnh / Ultimate sát rìa sàn sẽ phá vỡ tường bay sang Map mới!
+                <span className="text-sky-300 font-bold">Truy Kích &amp; Area Change:</span> Nhấn <span className="text-sky-300 font-bold">[{k(b.p1_chase)}] / [{k(b.p1_dash)}]</span> lướt không trung truy kích khi đối thủ bị hất tung. Khi đối thủ ≤ 50% HP trúng đòn mạnh / Ultimate sát rìa sàn sẽ phá vỡ tường bay sang Map mới!
               </div>
               <div className="text-stone-400">
-                Đánh trúng: +6 Nộ · Bị trúng: +9 Nộ · Đỡ: +3 Nộ · Perfect Guard: +15 Nộ · HP ≤ 35%: +15% DMG, hồi Nộ ×1.5 · Tạm dừng: Esc · Bảng chiêu: Tab
+                Đánh trúng: +6 Nộ · Bị trúng: +9 Nộ · Đỡ: +3 Nộ · Perfect Guard: +15 Nộ · HP ≤ 35%: +15% DMG, hồi Nộ ×1.5 · Tạm dừng: {k(b.sys_pause)} · Bảng chiêu: Tab
               </div>
             </div>
             <div className="flex flex-col gap-2">
@@ -260,6 +264,7 @@ export function PauseModal({
   onResume,
   onRestart,
   onMoveList,
+  onOpenSettings,
   onTitle,
 }: {
   stage: StageId;
@@ -271,6 +276,7 @@ export function PauseModal({
   onResume: () => void;
   onRestart: () => void;
   onMoveList: () => void;
+  onOpenSettings?: () => void;
   onTitle: () => void;
 }) {
   return (
@@ -387,6 +393,17 @@ export function PauseModal({
           <BookOpen className="w-4 h-4 text-amber-300" />
           <span>Move List &amp; Combos</span>
         </button>
+
+        {onOpenSettings && (
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="flex items-center justify-center gap-2 py-2.5 px-4 bg-stone-800 hover:bg-stone-700 text-white font-impact text-sm uppercase tracking-wider rounded-lg cursor-pointer"
+          >
+            <Settings className="w-4 h-4 text-cyan-300" />
+            <span>Cài Đặt &amp; Phím Tắt</span>
+          </button>
+        )}
 
         <button
           type="button"

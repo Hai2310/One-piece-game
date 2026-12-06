@@ -8,6 +8,7 @@ import {
   Film,
   Pause,
   RotateCcw,
+  Settings,
   Upload,
   Volume2,
   VolumeX,
@@ -21,6 +22,7 @@ import {
   getSkillRageCost,
 } from '../game/combatRules';
 import { getCharacterSpec, getCharactersData } from '../game/specsLoader';
+import { formatKeyCode, useGameSettings } from '../game/GameSettings';
 import { CharacterPortrait } from './FighterEmblem';
 import { ObservationHakiQTE } from './ObservationHakiQTE';
 import { UltimateSakugaCinema } from './UltimateSakugaCinema';
@@ -70,6 +72,7 @@ interface CombatHUDProps {
   onSetWeather: (weather: WeatherId) => void;
   onUploadVrm: (file: File) => void;
   onOpenMoveList: () => void;
+  onOpenSettings?: () => void;
   onPause: () => void;
   onToggleMute: () => void;
   onToggleVideoRecord?: () => void;
@@ -155,6 +158,9 @@ function FighterStatusCluster({
   onHighSpeedChase?: () => void;
   onToggleSubMode?: () => void;
 }) {
+  const settings = useGameSettings();
+  const b = settings.bindings;
+  const k = formatKeyCode;
   const spec = getCharacterSpec(f.characterId);
   const catalogEntry = FIGHTER_CATALOG[f.characterId] ?? FIGHTER_CATALOG.luffy;
   const accentColor = catalogEntry.accentColor;
@@ -429,10 +435,10 @@ function FighterStatusCluster({
                   strokeLinecap="round"
                 />
               </svg>
-              <span>[E]</span>
+              <span>[{k(b.p1_awaken)}]</span>
               <span>
                 {atApexForm
-                  ? 'GIỮ [E] HẠ'
+                  ? `GIỮ [${k(b.p1_awaken)}] HẠ`
                   : effectiveAwakenReady === 'max'
                     ? 'MAX AWAKEN!'
                     : effectiveAwakenReady === 'half'
@@ -446,6 +452,8 @@ function FighterStatusCluster({
             const unlocked = isTraining || form.tier === 0 || f.haki >= form.hakiCost;
             const active = f.formIndex === form.tier;
             const iconUrl = resolveSpecAssetPath(form.iconAsset);
+            const formKeys = [b.p1_form1, b.p1_form2, b.p1_form3, b.p1_form4, b.p1_form5] as const;
+            const hotkeyLabel = k(formKeys[form.tier] ?? `Digit${form.hotkey}`);
             return (
               <button
                 key={form.id}
@@ -455,7 +463,7 @@ function FighterStatusCluster({
                   e.currentTarget.blur();
                   onTransform(form.tier);
                 }}
-                aria-label={`Transform to ${form.name} (Key ${form.hotkey})`}
+                aria-label={`Transform to ${form.name} (Key ${hotkeyLabel})`}
                 className={`flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-impact uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   active
                     ? 'bg-[#162038] border-amber-400 text-amber-300 font-bold'
@@ -472,7 +480,7 @@ function FighterStatusCluster({
                     className="w-3.5 h-3.5 rounded-full object-cover"
                   />
                 )}
-                <span>[{form.hotkey}]</span>
+                <span>[{hotkeyLabel}]</span>
                 <span>
                   {form.tier === 0
                     ? 'Base'
@@ -492,10 +500,10 @@ function FighterStatusCluster({
                 e.currentTarget.blur();
                 onToggleSubMode();
               }}
-              aria-label="Toggle Gear 4 Boundman or Snakeman (Key R)"
+              aria-label={`Toggle Gear 4 Boundman or Snakeman (Key ${k(b.p1_gear4_toggle)})`}
               className="px-2 py-0.5 rounded-md border border-rose-400/70 bg-[#0d1323]/85 hover:border-rose-300 text-rose-200 text-[10px] font-impact uppercase tracking-wider cursor-pointer whitespace-nowrap shrink-0"
             >
-              [R] {f.subMode === 'boundman' ? 'Snakeman' : 'Boundman'}
+              [{k(b.p1_gear4_toggle)}] {f.subMode === 'boundman' ? 'Snakeman' : 'Boundman'}
             </button>
           )}
 
@@ -510,7 +518,7 @@ function FighterStatusCluster({
               }}
               className="px-2 py-0.5 rounded-md border border-cyan-400/85 bg-[#0d1323]/90 hover:border-cyan-300 text-cyan-300 text-[10px] font-impact font-bold uppercase tracking-wider cursor-pointer whitespace-nowrap shrink-0"
             >
-              [G / Shift] TRUY KÍCH!
+              [{k(b.p1_chase)} / {k(b.p1_dash)}] TRUY KÍCH!
             </button>
           )}
         </div>
@@ -569,7 +577,7 @@ function FighterStatusCluster({
                             : 'bg-[#0d1323]/90 hover:border-amber-300 border-amber-400/70 text-amber-300'
                         }`}
                       >
-                        {assistOnCd && !freeMeter ? `${assistCd.toFixed(1)}s` : '[C] Assist'}
+                        {assistOnCd && !freeMeter ? `${assistCd.toFixed(1)}s` : `[${k(b.p1_assist)}] Assist`}
                       </button>
                     )}
                     {onTagSwitch && (
@@ -591,8 +599,8 @@ function FighterStatusCluster({
                         {switchOnCd && !freeMeter
                           ? `${switchCd.toFixed(1)}s`
                           : member.benchOrder === 1
-                            ? '[V] Đổi'
-                            : '[⇧V]'}
+                            ? `[${k(b.p1_tag)}] Đổi`
+                            : `[⇧${k(b.p1_tag)}]`}
                       </button>
                     )}
                   </div>
@@ -643,10 +651,14 @@ export function CombatHUD({
   onSetWeather,
   onUploadVrm,
   onOpenMoveList,
+  onOpenSettings,
   onPause,
   onToggleMute,
   onToggleVideoRecord,
 }: CombatHUDProps) {
+  const settings = useGameSettings();
+  const b = settings.bindings;
+  const k = formatKeyCode;
   const [labExpanded, setLabExpanded] = useState(true);
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [dummyPickerOpen, setDummyPickerOpen] = useState(false);
@@ -715,7 +727,7 @@ export function CombatHUD({
       )}
 
       {/* CINEMATIC ULTIMATE LETTERBOX BARS + 60 FPS SAKUGA ANIME MOVIE PUNCH CUTSCENE */}
-      {hud.cinematic?.active && (
+      {hud.cinematic?.active && settings.gameplay.sakugaCutscenes && (
         <UltimateSakugaCinema
           cinematic={hud.cinematic}
           isTraining={isTraining}
@@ -769,8 +781,12 @@ export function CombatHUD({
               <span data-testid="active-stage-label">{STAGE_LABELS[hud.stage]}</span>
               <span aria-hidden="true" className="text-slate-500">·</span>
               <span>{hud.teamFormat.toUpperCase()}</span>
-              <span aria-hidden="true" className="text-slate-500">·</span>
-              <span data-testid="fps-counter">{hud.fps} FPS</span>
+              {settings.graphics.showFps && (
+                <>
+                  <span aria-hidden="true" className="text-slate-500">·</span>
+                  <span data-testid="fps-counter">{hud.fps} FPS</span>
+                </>
+              )}
             </div>
 
             <div className="pointer-events-auto flex items-center gap-1.5 mt-1">
@@ -815,7 +831,22 @@ export function CombatHUD({
                   }`}
                 >
                   <Film className="w-3 h-3" />
-                  <span>{hud.isRecordingVideo ? 'REC [F9]' : '[F9]'}</span>
+                  <span>{hud.isRecordingVideo ? `REC [${k(b.sys_record)}]` : `[${k(b.sys_record)}]`}</span>
+                </button>
+              )}
+              {onOpenSettings && (
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    onOpenSettings();
+                  }}
+                  aria-label="Cài Đặt Hệ Thống"
+                  title="Cài Đặt & Phím Tắt"
+                  className="p-1.5 bg-[#0d1323]/85 border border-stone-700 hover:border-amber-400 text-slate-200 hover:text-amber-300 rounded-md cursor-pointer"
+                >
+                  <Settings className="w-3.5 h-3.5" />
                 </button>
               )}
               <button
@@ -1423,7 +1454,21 @@ export function CombatHUD({
                 data-testid="skill-dock"
                 className="flex items-start gap-2 bg-[#070a14]/84 backdrop-blur-md border border-stone-700/80 px-2.5 py-2 rounded-2xl shadow-2xl overflow-x-auto"
               >
-                {SKILL_SLOTS.map(({ slot, keyLabel, icon }) => {
+                {SKILL_SLOTS.map(({ slot, icon }) => {
+                  const keyLabel =
+                    slot === 'W_U'
+                      ? `${k(b.p1_up)}+${k(b.p1_skill1)}`
+                      : slot === 'S_U'
+                        ? `${k(b.p1_down)}+${k(b.p1_skill1)}`
+                        : slot === 'S_I'
+                          ? `${k(b.p1_down)}+${k(b.p1_skill2)}`
+                          : slot === 'U_neutral'
+                            ? k(b.p1_skill1)
+                            : slot === 'I_neutral'
+                              ? k(b.p1_skill2)
+                              : slot === 'W_I'
+                                ? `${k(b.p1_up)}+${k(b.p1_skill2)}`
+                                : k(b.p1_ult);
                   const skill = activeSkills[slot];
                   const cd = hud.p1.cooldowns[slot] ?? 0;
                   const maxCd = hud.p1.maxCooldowns[slot] ?? 4;
@@ -1524,9 +1569,11 @@ export function CombatHUD({
                       </span>
 
                       {/* Short caption */}
-                      <span className="w-full truncate text-center text-[9px] font-medium text-slate-300 leading-tight">
-                        {skill?.name ?? 'Skill'}
-                      </span>
+                      {settings.gameplay.skillDockCaptions && (
+                        <span className="w-full truncate text-center text-[9px] font-medium text-slate-300 leading-tight">
+                          {skill?.name ?? 'Skill'}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -1554,7 +1601,9 @@ export function CombatHUD({
                           : 'bg-[#0d1323]/80 border-stone-800 text-slate-400 opacity-65'
                       }`}
                     >
-                      <span className="text-[10px] font-mono-num font-bold text-amber-300">[Y]</span>
+                      <span className="text-[10px] font-mono-num font-bold text-amber-300">
+                        [{k(b.p1_awakened_super)}]
+                      </span>
                       <span className="text-[9px] font-semibold truncate flex-1">
                         {conditionalSkills.Y_awakened.name}
                       </span>
@@ -1578,7 +1627,9 @@ export function CombatHUD({
                           : 'bg-[#0d1323]/80 border-stone-800 text-slate-400 opacity-65'
                       }`}
                     >
-                      <span className="text-[10px] font-mono-num font-bold text-rose-400">[P]</span>
+                      <span className="text-[10px] font-mono-num font-bold text-rose-400">
+                        [{k(b.p1_desperation)}]
+                      </span>
                       <span className="text-[9px] font-semibold truncate flex-1">
                         {hud.p1.desperationUsed
                           ? 'ĐÃ DÙNG'
@@ -1604,7 +1655,9 @@ export function CombatHUD({
                           : 'bg-[#0d1323]/80 border-stone-800 text-slate-400 opacity-65'
                       }`}
                     >
-                      <span className="text-[10px] font-mono-num font-bold text-yellow-300">[F]</span>
+                      <span className="text-[10px] font-mono-num font-bold text-yellow-300">
+                        [{k(b.p1_finisher)}]
+                      </span>
                       <span className="text-[9px] font-semibold truncate flex-1">
                         {conditionalSkills.F_finisher.name}
                       </span>

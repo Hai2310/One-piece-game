@@ -2,6 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getCharactersData, getCharacterSpec, getCombosData } from './specsLoader';
 import {
+  ACTION_META,
+  DEFAULT_SETTINGS,
+  KeyRemapper,
+  bindKey,
+  formatKeyCode,
+} from './GameSettings';
+import {
   InputBufferQueue,
   resolveDirectionalSkillSlot,
   resolveNextComboMove,
@@ -674,6 +681,38 @@ test('SKILL_SCROLL_CATALOG covers all 23 fighters with 46 unique valid scrolls',
     const scrolls = getScrollsForFighter(fid);
     assert.equal(scrolls.length, 2, `Expected 2 scrolls for fighter ${fid}, got ${scrolls.length}`);
   }
+});
+
+test('GameSettings: 55 default bindings are unique, bindKey swaps on conflict, KeyRemapper translates, and formatKeyCode formats cleanly', () => {
+  assert.equal(ACTION_META.length, 55);
+  const seenCodes = new Set<string>();
+  for (const meta of ACTION_META) {
+    const code = DEFAULT_SETTINGS.bindings[meta.action];
+    assert.ok(code && !seenCodes.has(code), `Duplicate or empty default binding for ${meta.action}: ${code}`);
+    seenCodes.add(code);
+  }
+
+  // Conflict swap test: bind p1_light to KeyL -> p1_heavy should get KeyJ
+  const swapRes = bindKey(DEFAULT_SETTINGS, 'p1_light', 'KeyL');
+  assert.equal(swapRes.settings.bindings.p1_light, 'KeyL');
+  assert.equal(swapRes.settings.bindings.p1_heavy, 'KeyJ');
+  assert.equal(swapRes.swappedWith?.action, 'p1_heavy');
+
+  // KeyRemapper test: rebind p1_light to KeyZ leaving KeyJ unbound
+  const customBindings = {
+    ...DEFAULT_SETTINGS.bindings,
+    p1_light: 'KeyZ',
+  };
+  const remapper = new KeyRemapper(customBindings);
+  assert.equal(remapper.toCanonical('KeyZ'), 'KeyJ');
+  assert.equal(remapper.toCanonical('KeyJ'), null);
+  assert.equal(remapper.toCanonical('F1'), 'F1');
+
+  // formatKeyCode formatting
+  assert.equal(formatKeyCode('KeyA'), 'A');
+  assert.equal(formatKeyCode('Numpad7'), 'NUM 7');
+  assert.equal(formatKeyCode('ArrowUp'), '↑');
+  assert.equal(formatKeyCode('Space'), 'SPACE');
 });
 
 
