@@ -1,0 +1,144 @@
+{
+  "version": "2.0.0",
+  "featuredSketchfab": {
+    "luffy": {
+      "uid": "338ea5a381a34210b13d89cfe049c410",
+      "name": "Luffy (One Piece)",
+      "viewerUrl": "https://sketchfab.com/3d-models/luffy-338ea5a381a34210b13d89cfe049c410",
+      "downloadFormatHint": "Autoconverted format (glTF -> .glb)"
+    }
+  },
+  "forms": {
+    "luffy_base": {
+      "characterId": "luffy",
+      "label": "Luffy · Base",
+      "modelPath": null,
+      "ultimateVideoPath": null,
+      "sketchfabUid": "338ea5a381a34210b13d89cfe049c410",
+      "targetHeight": 2.45,
+      "rimHex": "#ef4444"
+    },
+    "luffy_gear2": {
+      "characterId": "luffy",
+      "label": "Luffy · Gear 2",
+      "modelPath": null,
+      "ultimateVideoPath": null,
+      "sketchfabUid": "338ea5a381a34210b13d89cfe049c410",
+      "targetHeight": 2.45,
+      "rimHex": "#fb7185"
+    },
+    "luffy_gear3": {
+      "characterId": "luffy",
+      "label": "Luffy · Gear 3",
+      "modelPath": null,
+      "ultimateVideoPath": null,
+      "sketchfabUid": "338ea5a381a34210b13d89cfe049c410",
+      "targetHeight": 2.5,
+      "rimHex": "#f43f5e"
+    },
+    "luffy_gear4_boundman": {
+      "characterId": "luffy",
+      "label": "Luffy · Gear 4 Boundman",
+      "modelPath": null,
+      "ultimateVideoPath": null,
+      "targetHeight": 2.95,
+      "rimHex": "#dc2626"
+    },
+    "luffy_gear4_snakeman": {
+      "characterId": "luffy",
+      "label": "Luffy · Gear 4 Snakeman",
+      "modelPath": null,
+      "ultimateVideoPath": null,
+      "targetHeight": 2.65,
+      "rimHex": "#e11d48"
+    },
+    "luffy_gear5": {
+      "characterId": "luffy",
+      "label": "Luffy · Gear 5 Sun God Nika",
+      "modelPath": null,
+      "ultimateVideoPath": null,
+      "targetHeight": 2.5,
+      "rimHex": "#fef08a"
+    },
+    "zoro_base": {
+      "characterId": "zoro",
+      "label": "Zoro · Santoryu Base",
+      "modelPath": null,
+      "ultimateVideoPath": null,
+      "targetHeight": 2.52,
+      "rimHex": "#10b981"
+    },
+    "zoro_asura": {
+      "characterId": "zoro",
+      "label": "Zoro · Kyutoryu Asura",
+      "modelPath": null,
+      "ultimateVideoPath": null,
+      "targetHeight": 2.55,
+      "rimHex": "#a855f7"
+    },
+    "zoro_koh": {
+      "characterId": "zoro",
+      "label": "Zoro · King of Hell",
+      "modelPath": null,
+      "ultimateVideoPath": null,
+      "targetHeight": 2.55,
+      "rimHex": "#22c55e"
+    },
+    "sanji_base": {
+      "characterId": "sanji",
+      "label": "Sanji · Black Leg Base",
+      "modelPath": null,
+      "ultimateVideoPath": null,
+      "targetHeight": 2.5,
+      "rimHex": "#f59e0b"
+    },
+    "sanji_diable": {
+      "characterId": "sanji",
+      "label": "Sanji · Diable Jambe",
+      "modelPath": null,
+      "ultimateVideoPath": null,
+      "targetHeight": 2.5,
+      "rimHex": "#f97316"
+    },
+    "sanji_ifrit": {
+      "characterId": "sanji",
+      "label": "Sanji · Ifrit Jambe",
+      "modelPath": null,
+      "ultimateVideoPath": null,
+      "targetHeight": 2.52,
+      "rimHex": "#38bdf8"
+    },
+    "kaido_base": {
+      "characterId": "kaido",
+      "label": "Kaido · Emperor Base",
+      "modelPath": null,
+      "ultimateVideoPath": null,
+      "targetHeight": 3.45,
+      "rimHex": "#9333ea"
+    },
+    "kaido_hybrid": {
+      "characterId": "kaido",
+      "label": "Kaido · Azure Dragon Hybrid",
+      "modelPath": null,
+      "ultimateVideoPath": null,
+      "targetHeight": 3.65,
+      "rimHex": "#a855f7"
+    },
+    "kaido_dragon": {
+      "characterId": "kaido",
+      "label": "Kaido · Full 3D Azure Dragon",
+      "modelPath": null,
+      "ultimateVideoPath": null,
+      "targetHeight": 6.5,
+      "rimHex": "#38bdf8"
+    },
+    "kaido_flamedragon": {
+      "characterId": "kaido",
+      "label": "Kaido · Flame Dragon Torch",
+      "modelPath": null,
+      "ultimateVideoPath": null,
+      "targetHeight": 7.2,
+      "rimHex": "#f97316"
+    }
+  }
+}

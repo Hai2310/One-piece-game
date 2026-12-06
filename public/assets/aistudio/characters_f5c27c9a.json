@@ -1,0 +1,923 @@
+{
+  "version": "1.0.0",
+  "gameTitle": "GRAND LINE DUEL 3D",
+  "characters": [
+    {
+      "id": "luffy",
+      "name": "Monkey D. Luffy",
+      "title": "Emperor of the Sea",
+      "bounty": 3000000000,
+      "posterAsset": "./assets/ui/wanted_luffy.png",
+      "baseStats": {
+        "hp": 1200,
+        "stamina": 100,
+        "speed": 10.5,
+        "jump": 14.0,
+        "weight": 1.0
+      },
+      "devilFruitWeakness": true,
+      "forms": [
+        {
+          "tier": 0,
+          "id": "luffy_base",
+          "name": "Base (Straw Hat)",
+          "hotkey": "1",
+          "hakiCost": 0,
+          "drainPerSec": 0,
+          "multipliers": {
+            "damage": 1.0,
+            "speed": 1.0,
+            "armor": 0.0,
+            "scale": 1.0
+          },
+          "visual": {
+            "skinColor": "#F2C6A0",
+            "vestColor": "#D62828",
+            "shortsColor": "#1D4ED8",
+            "sashColor": "#F59E0B",
+            "hat": true,
+            "auraVfx": null,
+            "emissive": "#000000"
+          },
+          "skills": {
+            "U_neutral": {
+              "name": "Gomu Gomu no Pistol",
+              "damage": 75,
+              "range": 11.5,
+              "cd": 2.5,
+              "type": "stretch_punch"
+            },
+            "W_U": {
+              "name": "Gomu Gomu no Rocket",
+              "damage": 85,
+              "range": 13.0,
+              "cd": 4.0,
+              "type": "gap_closer"
+            },
+            "S_U": {
+              "name": "Gomu Gomu no Whip",
+              "damage": 70,
+              "range": 8.0,
+              "cd": 3.5,
+              "type": "wide_sweep"
+            },
+            "I_neutral": {
+              "name": "Gomu Gomu no Gatling",
+              "damage": 120,
+              "hits": 8,
+              "cd": 5.5,
+              "type": "flurry"
+            },
+            "W_I": {
+              "name": "Gomu Gomu no Bazooka",
+              "damage": 135,
+              "knockback": 22.0,
+              "cd": 6.5,
+              "type": "heavy_knockback"
+            },
+            "O_ult": {
+              "name": "Gum-Gum Red Roc",
+              "damage": 260,
+              "cost": 100,
+              "type": "cinematic_ult"
+            }
+          }
+        },
+        {
+          "tier": 1,
+          "id": "luffy_gear2",
+          "name": "Gear 2 (Second)",
+          "hotkey": "2",
+          "iconAsset": "./assets/ui/icon_gear2.png",
+          "hakiCost": 25,
+          "drainPerSec": 3.5,
+          "multipliers": {
+            "damage": 1.22,
+            "speed": 1.48,
+            "armor": 0.0,
+            "scale": 1.0
+          },
+          "visual": {
+            "skinColor": "#FF8C94",
+            "vestColor": "#D62828",
+            "shortsColor": "#1D4ED8",
+            "auraVfx": "white_steam_burst",
+            "afterimage": true,
+            "emissive": "#FF4D6D"
+          },
+          "skills": {
+            "U_neutral": {
+              "name": "Jet Pistol",
+              "damage": 95,
+              "range": 13.0,
+              "cd": 2.0,
+              "type": "instant_stretch"
+            },
+            "W_U": {
+              "name": "Soru Jet Bullet",
+              "damage": 110,
+              "range": 15.0,
+              "cd": 3.5,
+              "type": "teleport_strike"
+            },
+            "S_U": {
+              "name": "Jet Stamp",
+              "damage": 90,
+              "range": 9.0,
+              "cd": 3.0,
+              "type": "anti_air"
+            },
+            "I_neutral": {
+              "name": "Jet Gatling",
+              "damage": 165,
+              "hits": 14,
+              "cd": 5.0,
+              "type": "hyper_flurry"
+            },
+            "W_I": {
+              "name": "Red Hawk",
+              "damage": 180,
+              "burn": true,
+              "cd": 6.0,
+              "type": "fire_dash_punch"
+            },
+            "O_ult": {
+              "name": "Jet Shell & Red Hawk Overdrive",
+              "damage": 310,
+              "cost": 100,
+              "type": "cinematic_ult"
+            }
+          }
+        },
+        {
+          "tier": 2,
+          "id": "luffy_gear3",
+          "name": "Gear 3 (Third - Bone Balloon)",
+          "hotkey": "3",
+          "iconAsset": "./assets/ui/icon_gear3.png",
+          "hakiCost": 45,
+          "drainPerSec": 5.0,
+          "multipliers": {
+            "damage": 1.55,
+            "speed": 0.88,
+            "armor": 0.35,
+            "scale": 1.08,
+            "giantLimbScale": 3.2
+          },
+          "visual": {
+            "skinColor": "#E5B28B",
+            "armamentHakiLimb": "#1B1224",
+            "auraVfx": "haki_smoke",
+            "emissive": "#4A154B"
+          },
+          "skills": {
+            "U_neutral": {
+              "name": "Elephant Gun",
+              "damage": 155,
+              "guardBreak": true,
+              "cd": 3.5,
+              "type": "giant_punch"
+            },
+            "W_U": {
+              "name": "Grizzly Magnum",
+              "damage": 190,
+              "knockback": 30.0,
+              "cd": 5.5,
+              "type": "double_giant_palm"
+            },
+            "S_U": {
+              "name": "Gigant Axe",
+              "damage": 170,
+              "aoeRadius": 7.5,
+              "cd": 5.0,
+              "type": "ground_slam"
+            },
+            "I_neutral": {
+              "name": "Elephant Gatling",
+              "damage": 230,
+              "hits": 10,
+              "cd": 7.0,
+              "type": "giant_flurry"
+            },
+            "W_I": {
+              "name": "Thor Elephant Gun",
+              "damage": 210,
+              "lightning": true,
+              "cd": 6.5,
+              "type": "aerial_slam"
+            },
+            "O_ult": {
+              "name": "Gomu Gomu no Roc Gatling",
+              "damage": 350,
+              "cost": 100,
+              "type": "cinematic_ult"
+            }
+          }
+        },
+        {
+          "tier": 3,
+          "id": "luffy_gear4",
+          "name": "Gear 4 (Boundman / Snakeman Toggle)",
+          "hotkey": "4",
+          "iconAsset": "./assets/ui/icon_gear4.png",
+          "hakiCost": 70,
+          "drainPerSec": 7.5,
+          "subModes": [
+            "boundman",
+            "snakeman"
+          ],
+          "multipliers": {
+            "damage": 1.75,
+            "speed": 1.38,
+            "armor": 0.45,
+            "scale": 1.35
+          },
+          "visual": {
+            "torsoScale": [
+              1.65,
+              1.35,
+              1.55
+            ],
+            "armamentGloss": "#2B0B1E",
+            "tribalMarkings": "#991B1B",
+            "floatingBounce": true,
+            "auraVfx": "gear4_steam_ring"
+          },
+          "skills": {
+            "U_neutral": {
+              "name": "Kong Gun / Jet Culverin",
+              "damage": 185,
+              "homing": true,
+              "cd": 3.0,
+              "type": "compressed_blast"
+            },
+            "W_U": {
+              "name": "Rhino Schneider",
+              "damage": 175,
+              "knockback": 28.0,
+              "cd": 4.5,
+              "type": "elastic_dropkick"
+            },
+            "S_U": {
+              "name": "Leo Bazooka / Black Mamba",
+              "damage": 210,
+              "cd": 5.5,
+              "type": "combo_ender"
+            },
+            "I_neutral": {
+              "name": "Kong Organ / Hydra",
+              "damage": 265,
+              "hits": 16,
+              "cd": 6.5,
+              "type": "multi_arm_barrage"
+            },
+            "W_I": {
+              "name": "Over Kong Gun",
+              "damage": 245,
+              "hakiLightning": true,
+              "cd": 7.5,
+              "type": "conqueror_slam"
+            },
+            "O_ult": {
+              "name": "King Kong Gun (Boundman) / King Cobra (Snakeman)",
+              "damage": 410,
+              "cost": 100,
+              "type": "cinematic_ult"
+            }
+          }
+        },
+        {
+          "tier": 4,
+          "id": "luffy_gear5",
+          "name": "Gear 5 (Sun God Nika)",
+          "hotkey": "5",
+          "iconAsset": "./assets/ui/icon_gear5.png",
+          "hakiCost": 100,
+          "drainPerSec": 9.0,
+          "multipliers": {
+            "damage": 2.05,
+            "speed": 1.55,
+            "armor": 0.4,
+            "scale": 1.06
+          },
+          "visual": {
+            "hairColor": "#FFFFFF",
+            "clothesColor": "#F8FAFC",
+            "eyeColor": "#F43F5E",
+            "hagoromoCloudScarf": true,
+            "cartoonSquashStretch": true,
+            "drumsOfLiberationAudio": true,
+            "auraVfx": "nika_clouds_and_haki"
+          },
+          "skills": {
+            "U_neutral": {
+              "name": "Gomu Gomu no Mogura Pistol",
+              "damage": 195,
+              "range": 16.0,
+              "cd": 2.8,
+              "type": "ground_rubber_punch"
+            },
+            "W_U": {
+              "name": "Gomu Gomu no Dawn Whip",
+              "damage": 210,
+              "spin": true,
+              "cd": 4.0,
+              "type": "cartoon_spin_dash"
+            },
+            "S_U": {
+              "name": "Rubberized Terrain Reflect",
+              "damage": 160,
+              "reflectsProjectiles": true,
+              "cd": 5.0,
+              "type": "ground_bounce_wall"
+            },
+            "I_neutral": {
+              "name": "Gomu Gomu no Dawn Gatling",
+              "damage": 295,
+              "hits": 20,
+              "cd": 6.0,
+              "type": "white_haki_barrage"
+            },
+            "W_I": {
+              "name": "Gomu Gomu no Kaminari",
+              "damage": 260,
+              "range": 20.0,
+              "cd": 7.0,
+              "type": "throw_lightning_bolt"
+            },
+            "O_ult": {
+              "name": "Gomu Gomu no Bajrang Gun",
+              "damage": 520,
+              "cost": 100,
+              "type": "island_scale_ult"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "zoro",
+      "name": "Roronoa Zoro",
+      "title": "King of Hell",
+      "bounty": 1111000000,
+      "posterAsset": "./assets/ui/wanted_zoro.png",
+      "baseStats": {
+        "hp": 1220,
+        "stamina": 105,
+        "speed": 10.2,
+        "jump": 13.5,
+        "weight": 1.05
+      },
+      "devilFruitWeakness": false,
+      "forms": [
+        {
+          "tier": 0,
+          "id": "zoro_base",
+          "name": "Santoryu (Three-Sword Style)",
+          "hotkey": "1",
+          "hakiCost": 0,
+          "drainPerSec": 0,
+          "multipliers": {
+            "damage": 1.05,
+            "speed": 1.0,
+            "armor": 0.0,
+            "scale": 1.0
+          },
+          "skills": {
+            "U_neutral": {
+              "name": "360 Pound Phoenix",
+              "damage": 85,
+              "range": 15.0,
+              "cd": 3.0,
+              "type": "crescent_wave"
+            },
+            "W_U": {
+              "name": "Oni Giri",
+              "damage": 115,
+              "range": 11.0,
+              "cd": 4.5,
+              "type": "cross_dash_slash"
+            },
+            "S_U": {
+              "name": "Tatsumaki (Dragon Twister)",
+              "damage": 105,
+              "aoeRadius": 6.5,
+              "cd": 5.0,
+              "type": "tornado_launcher"
+            },
+            "I_neutral": {
+              "name": "Ul-Tora Gari",
+              "damage": 135,
+              "cd": 5.5,
+              "type": "heavy_double_cleave"
+            },
+            "W_I": {
+              "name": "Shi Shishi Sonson",
+              "damage": 150,
+              "cd": 6.5,
+              "type": "iaijutsu_blink"
+            },
+            "O_ult": {
+              "name": "Sanzen Sekai (Three Thousand Worlds)",
+              "damage": 290,
+              "cost": 100,
+              "type": "cinematic_ult"
+            }
+          }
+        },
+        {
+          "tier": 1,
+          "id": "zoro_asura",
+          "name": "Kyutoryu: Asura (Nine-Sword)",
+          "hotkey": "2",
+          "hakiCost": 50,
+          "drainPerSec": 6.0,
+          "multipliers": {
+            "damage": 1.55,
+            "speed": 1.25,
+            "armor": 0.25,
+            "scale": 1.05
+          },
+          "visual": {
+            "spectralArms": 6,
+            "spectralHeads": 2,
+            "auraColor": "#9333EA",
+            "bandana": true
+          },
+          "skills": {
+            "U_neutral": {
+              "name": "Asura Ichibugin",
+              "damage": 150,
+              "cd": 3.0,
+              "type": "triple_mist_wave"
+            },
+            "W_U": {
+              "name": "Asura Bakkei: Moja no Tawamure",
+              "damage": 210,
+              "cd": 5.0,
+              "type": "dead_mans_game_dash"
+            },
+            "S_U": {
+              "name": "Nine-Blade Cyclone",
+              "damage": 180,
+              "cd": 5.5,
+              "type": "purple_vortex"
+            },
+            "I_neutral": {
+              "name": "Asura Makyusen",
+              "damage": 240,
+              "hits": 9,
+              "cd": 6.5,
+              "type": "nine_slash_flurry"
+            },
+            "W_I": {
+              "name": "Rengoku Oni Giri",
+              "damage": 225,
+              "cd": 6.5,
+              "type": "flame_cross_slash"
+            },
+            "O_ult": {
+              "name": "Asura: Dead Man's Game",
+              "damage": 390,
+              "cost": 100,
+              "type": "cinematic_ult"
+            }
+          }
+        },
+        {
+          "tier": 2,
+          "id": "zoro_koh",
+          "name": "King of Hell (Enma Conqueror)",
+          "hotkey": "3",
+          "hakiCost": 90,
+          "drainPerSec": 8.5,
+          "multipliers": {
+            "damage": 1.95,
+            "speed": 1.38,
+            "armor": 0.35,
+            "scale": 1.08
+          },
+          "visual": {
+            "emeraldFlames": true,
+            "hakiLightning": "#DC2626",
+            "bandana": true,
+            "glowingBlades": "#22C55E"
+          },
+          "skills": {
+            "U_neutral": {
+              "name": "1080 Pound King Phoenix",
+              "damage": 190,
+              "cd": 3.0,
+              "type": "giant_haki_crescent"
+            },
+            "W_U": {
+              "name": "Bird Dance (Yakkodori)",
+              "damage": 195,
+              "cd": 4.2,
+              "type": "triple_green_arc"
+            },
+            "S_U": {
+              "name": "Black Rope Dragon Twister",
+              "damage": 215,
+              "cd": 5.5,
+              "type": "haki_tornado"
+            },
+            "I_neutral": {
+              "name": "Clear Lance (Koku-jo)",
+              "damage": 250,
+              "cd": 6.0,
+              "type": "air_pressure_thrust"
+            },
+            "W_I": {
+              "name": "Dragon Damnation",
+              "damage": 285,
+              "cd": 7.0,
+              "type": "conqueror_dragon_slash"
+            },
+            "O_ult": {
+              "name": "King of Hell: Hundred-Three Mercies Dragon Damnation",
+              "damage": 480,
+              "cost": 100,
+              "type": "cinematic_ult"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "sanji",
+      "name": "Vinsmoke Sanji",
+      "title": "Black Leg",
+      "bounty": 1032000000,
+      "posterAsset": "./assets/ui/wanted_sanji.png",
+      "baseStats": {
+        "hp": 1150,
+        "stamina": 120,
+        "speed": 12.2,
+        "jump": 15.8,
+        "weight": 0.95
+      },
+      "devilFruitWeakness": false,
+      "forms": [
+        {
+          "tier": 0,
+          "id": "sanji_base",
+          "name": "Black Leg Style",
+          "hotkey": "1",
+          "hakiCost": 0,
+          "drainPerSec": 0,
+          "multipliers": {
+            "damage": 0.95,
+            "speed": 1.15,
+            "armor": 0.0,
+            "scale": 1.0
+          },
+          "skills": {
+            "U_neutral": {
+              "name": "Mouton Shot",
+              "damage": 80,
+              "cd": 2.5,
+              "type": "spinning_kick"
+            },
+            "W_U": {
+              "name": "Sky Walk Dive",
+              "damage": 95,
+              "cd": 3.5,
+              "type": "aerial_gap_closer"
+            },
+            "S_U": {
+              "name": "Party Table Kick Course",
+              "damage": 90,
+              "cd": 4.0,
+              "type": "handstand_aoe"
+            },
+            "I_neutral": {
+              "name": "Anti-Manner Kick Course",
+              "damage": 125,
+              "cd": 5.0,
+              "type": "vertical_launcher"
+            },
+            "W_I": {
+              "name": "Concasse",
+              "damage": 140,
+              "cd": 5.5,
+              "type": "meteor_heel_drop"
+            },
+            "O_ult": {
+              "name": "Spectre Full Course",
+              "damage": 270,
+              "cost": 100,
+              "type": "cinematic_ult"
+            }
+          }
+        },
+        {
+          "tier": 1,
+          "id": "sanji_diable",
+          "name": "Diable Jambe",
+          "hotkey": "2",
+          "hakiCost": 45,
+          "drainPerSec": 5.0,
+          "multipliers": {
+            "damage": 1.45,
+            "speed": 1.38,
+            "armor": 0.15,
+            "scale": 1.0
+          },
+          "visual": {
+            "legFlameColor": "#F97316",
+            "burnDoT": true
+          },
+          "skills": {
+            "U_neutral": {
+              "name": "Poêle à Frire: Spectre",
+              "damage": 145,
+              "cd": 3.0,
+              "type": "fire_kick_rain"
+            },
+            "W_U": {
+              "name": "Flambage Shot",
+              "damage": 155,
+              "cd": 4.0,
+              "type": "blazing_dash_kick"
+            },
+            "S_U": {
+              "name": "Bien Cuit: Grill Shot",
+              "damage": 165,
+              "cd": 5.0,
+              "type": "grill_cross_blast"
+            },
+            "I_neutral": {
+              "name": "Hell Memories",
+              "damage": 215,
+              "aoeRadius": 8.0,
+              "cd": 6.5,
+              "type": "inferno_burst"
+            },
+            "W_I": {
+              "name": "Diable Concasse",
+              "damage": 195,
+              "cd": 6.0,
+              "type": "flame_meteor"
+            },
+            "O_ult": {
+              "name": "Diable Jambe: Hell Memories Finale",
+              "damage": 370,
+              "cost": 100,
+              "type": "cinematic_ult"
+            }
+          }
+        },
+        {
+          "tier": 2,
+          "id": "sanji_ifrit",
+          "name": "Ifrit Jambe (Exoskeleton Awakening)",
+          "hotkey": "3",
+          "hakiCost": 85,
+          "drainPerSec": 8.0,
+          "multipliers": {
+            "damage": 1.88,
+            "speed": 1.65,
+            "armor": 0.4,
+            "scale": 1.02
+          },
+          "visual": {
+            "legFlameColor": "#38BDF8",
+            "plasmaLightning": true,
+            "invisibilityDash": true
+          },
+          "skills": {
+            "U_neutral": {
+              "name": "Collier -> Epaule Combo",
+              "damage": 185,
+              "cd": 2.5,
+              "type": "blue_flash_combo"
+            },
+            "W_U": {
+              "name": "Phantom Speed Blitz",
+              "damage": 195,
+              "cd": 3.5,
+              "type": "invisible_teleport_kick"
+            },
+            "S_U": {
+              "name": "Cotelette Cyclone",
+              "damage": 190,
+              "cd": 4.5,
+              "type": "blue_fire_vortex"
+            },
+            "I_neutral": {
+              "name": "Boeuf Burst Barrage",
+              "damage": 265,
+              "hits": 12,
+              "cd": 6.0,
+              "type": "plasma_flurry"
+            },
+            "W_I": {
+              "name": "Ifrit Hell Memories",
+              "damage": 270,
+              "cd": 6.8,
+              "type": "blue_inferno"
+            },
+            "O_ult": {
+              "name": "Ifrit Jambe: Boeuf Burst",
+              "damage": 460,
+              "cost": 100,
+              "type": "cinematic_ult"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "kaido",
+      "name": "Kaido of the Beasts",
+      "title": "World's Strongest Creature",
+      "bounty": 4611100000,
+      "posterAsset": "./assets/ui/wanted_kaido.png",
+      "baseStats": {
+        "hp": 1450,
+        "stamina": 100,
+        "speed": 8.8,
+        "jump": 12.2,
+        "weight": 1.45
+      },
+      "devilFruitWeakness": true,
+      "forms": [
+        {
+          "tier": 0,
+          "id": "kaido_base",
+          "name": "Emperor Base (Hassaikai Kanabo)",
+          "hotkey": "1",
+          "hakiCost": 0,
+          "drainPerSec": 0,
+          "multipliers": {
+            "damage": 1.18,
+            "speed": 0.95,
+            "armor": 0.25,
+            "scale": 1.28
+          },
+          "skills": {
+            "U_neutral": {
+              "name": "Thunder Bagua",
+              "damage": 130,
+              "range": 14.0,
+              "cd": 3.8,
+              "type": "lightning_dash_club"
+            },
+            "W_U": {
+              "name": "Kongo Kabura",
+              "damage": 115,
+              "range": 16.0,
+              "cd": 4.0,
+              "type": "shockwave_cannon"
+            },
+            "S_U": {
+              "name": "Oni Quake Smash",
+              "damage": 120,
+              "aoeRadius": 7.0,
+              "cd": 4.5,
+              "type": "ground_tremor"
+            },
+            "I_neutral": {
+              "name": "Bolo Breath (Partial)",
+              "damage": 155,
+              "range": 22.0,
+              "cd": 6.0,
+              "type": "fire_beam"
+            },
+            "W_I": {
+              "name": "Ragnaraku",
+              "damage": 175,
+              "cd": 6.5,
+              "type": "aerial_kanabo_slam"
+            },
+            "O_ult": {
+              "name": "Conqueror of Three Worlds: Ragnaraku",
+              "damage": 310,
+              "cost": 100,
+              "type": "cinematic_ult"
+            }
+          }
+        },
+        {
+          "tier": 1,
+          "id": "kaido_hybrid",
+          "name": "Azure Dragon Hybrid Form",
+          "hotkey": "2",
+          "hakiCost": 55,
+          "drainPerSec": 6.0,
+          "multipliers": {
+            "damage": 1.65,
+            "speed": 1.28,
+            "armor": 0.45,
+            "scale": 1.42
+          },
+          "visual": {
+            "scaleColor": "#0EA5E9",
+            "dragonTail": true,
+            "hornsScale": 1.5,
+            "hakiLightning": "#EF4444"
+          },
+          "skills": {
+            "U_neutral": {
+              "name": "Death Destroyer Thunder Bagua",
+              "damage": 195,
+              "cd": 3.5,
+              "type": "hyper_lightning_dash"
+            },
+            "W_U": {
+              "name": "Kundali Dragon Swarm",
+              "damage": 210,
+              "hits": 8,
+              "cd": 5.0,
+              "type": "haki_kanabo_flurry"
+            },
+            "S_U": {
+              "name": "Demolition Gust (Kaifu)",
+              "damage": 180,
+              "cd": 4.8,
+              "type": "wind_blades"
+            },
+            "I_neutral": {
+              "name": "Dragon Twister (Tatsumaki)",
+              "damage": 230,
+              "cd": 6.2,
+              "type": "giant_tornado"
+            },
+            "W_I": {
+              "name": "Roaring Thunder Bagua",
+              "damage": 250,
+              "cd": 6.8,
+              "type": "conqueror_crush"
+            },
+            "O_ult": {
+              "name": "Death Destroyer: Ragnaraku Overdrive",
+              "damage": 420,
+              "cost": 100,
+              "type": "cinematic_ult"
+            }
+          }
+        },
+        {
+          "tier": 2,
+          "id": "kaido_flamedragon",
+          "name": "Flame Dragon Torch (Kaen Daiko)",
+          "hotkey": "3",
+          "hakiCost": 95,
+          "drainPerSec": 9.5,
+          "multipliers": {
+            "damage": 2.1,
+            "speed": 1.18,
+            "armor": 0.65,
+            "scale": 1.75
+          },
+          "visual": {
+            "magmaCloak": true,
+            "emissive": "#EA580C",
+            "dragonAuraMesh": true
+          },
+          "skills": {
+            "U_neutral": {
+              "name": "Magma Bolo Breath",
+              "damage": 225,
+              "range": 26.0,
+              "cd": 3.5,
+              "type": "giant_magma_beam"
+            },
+            "W_U": {
+              "name": "Scorching Dragon Charge",
+              "damage": 240,
+              "cd": 4.5,
+              "type": "magma_ram"
+            },
+            "S_U": {
+              "name": "Volcanic Ring Eruption",
+              "damage": 220,
+              "aoeRadius": 10.0,
+              "cd": 5.5,
+              "type": "lava_shockwave"
+            },
+            "I_neutral": {
+              "name": "Flame Bagua Sweep",
+              "damage": 280,
+              "cd": 6.5,
+              "type": "colossal_fire_arc"
+            },
+            "W_I": {
+              "name": "Meteor Dragon Fall",
+              "damage": 290,
+              "cd": 7.2,
+              "type": "sky_magma_crash"
+            },
+            "O_ult": {
+              "name": "Shoryu: Kaen Hakke (Rising Dragon Flame Bagua)",
+              "damage": 510,
+              "cost": 100,
+              "type": "island_scale_ult"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

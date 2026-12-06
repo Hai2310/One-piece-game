@@ -1,0 +1,263 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Default-Deny Safety Net (Pillar 4.1)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives (Phase 3)
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Validation Blueprint: PublicFighterProfile (Zero PII)
+    function isValidPublicProfile(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == request.auth.uid
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 32
+        && data.bountyElo is number && data.bountyElo >= 0 && data.bountyElo <= 50000000000
+        && data.highestBounty is number && data.highestBounty >= 0 && data.highestBounty <= 50000000000
+        && data.rankTier is string && data.rankTier.size() >= 2 && data.rankTier.size() <= 32
+        && data.rankTier in ['ROOKIE', 'SUPERNOVA', 'WARLORD', 'COMMANDER', 'EMPEROR', 'PIRATE_KING']
+        && data.wins is number && data.wins >= 0 && data.wins <= 1000000
+        && data.matchesPlayed is number && data.matchesPlayed >= 0 && data.matchesPlayed <= 1000000
+        && data.showcaseFighterId is string && data.showcaseFighterId.size() >= 2 && data.showcaseFighterId.size() <= 40 && data.showcaseFighterId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.showcaseSkinId is string && data.showcaseSkinId.size() >= 2 && data.showcaseSkinId.size() <= 64 && data.showcaseSkinId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.posterFrameId is string && data.posterFrameId.size() >= 2 && data.posterFrameId.size() <= 64 && data.posterFrameId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.isVip is bool
+        && data.isPublicLeaderboard is bool
+        && data.referralCode is string && data.referralCode.size() >= 6 && data.referralCode.size() <= 12 && data.referralCode.matches('^[A-Z0-9]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: PrivateAccountVault (PII Isolated)
+    function isValidPrivateVault(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.gold is number && data.gold >= 0 && data.gold <= 1000000000
+        && data.diamonds is number && data.diamonds >= 0 && data.diamonds <= 100000000
+        && data.vipLevel is number && data.vipLevel >= 0 && data.vipLevel <= 10
+        && data.passXp is number && data.passXp >= 0 && data.passXp <= 10000000
+        && data.isPremiumPass is bool
+        && data.loginStreak is number && data.loginStreak >= 0 && data.loginStreak <= 3650
+        && data.lastLoginDate is string && data.lastLoginDate.size() >= 8 && data.lastLoginDate.size() <= 16
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: FighterLoadoutDoc
+    function isValidLoadout(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == request.auth.uid
+        && data.fighterId is string && data.fighterId.size() >= 2 && data.fighterId.size() <= 40 && data.fighterId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.equippedSkinId is string && data.equippedSkinId.size() >= 2 && data.equippedSkinId.size() <= 64 && data.equippedSkinId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.equippedSkill1Id is string && data.equippedSkill1Id.size() >= 2 && data.equippedSkill1Id.size() <= 64 && data.equippedSkill1Id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.equippedSkill2Id is string && data.equippedSkill2Id.size() >= 2 && data.equippedSkill2Id.size() <= 64 && data.equippedSkill2Id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.equippedKoEffectId is string && data.equippedKoEffectId.size() >= 2 && data.equippedKoEffectId.size() <= 64 && data.equippedKoEffectId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.unlockedMaxAwakenTier is number && data.unlockedMaxAwakenTier >= 1 && data.unlockedMaxAwakenTier <= 6
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: MatchHistoryDoc (Immutable Completed Record)
+    function isValidMatchHistory(data) {
+      return data.matchId is string && data.matchId.size() >= 4 && data.matchId.size() <= 128 && data.matchId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.player1Uid is string && data.player1Uid.size() >= 1 && data.player1Uid.size() <= 128 && data.player1Uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.player2Uid is string && data.player2Uid.size() >= 1 && data.player2Uid.size() <= 128 && data.player2Uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && (data.player1Uid == request.auth.uid || data.player2Uid == request.auth.uid)
+        && data.mode is string && data.mode.size() >= 3 && data.mode.size() <= 32
+        && data.mode in ['RANKED_1V1', 'RANKED_TAG_3V3', 'COOP_BOSS_RAID', 'TREASURE_RUSH_2V2']
+        && data.winnerUid is string && data.winnerUid.size() >= 1 && data.winnerUid.size() <= 128 && data.winnerUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.bountyDelta is number && data.bountyDelta >= -500000000 && data.bountyDelta <= 500000000
+        && data.maxCombo is number && data.maxCombo >= 0 && data.maxCombo <= 999
+        && data.damageDealt is number && data.damageDealt >= 0 && data.damageDealt <= 10000000
+        && data.status is string && data.status.size() == 9 && data.status == 'completed'
+        && data.createdAt is timestamp;
+    }
+
+    // 1. Public Fighter Profiles & Bounty Leaderboard (/users_public/{userId})
+    match /users_public/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && existing().isPublicLeaderboard == true;
+
+      allow create: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && incoming().keys().hasAll([
+          'uid', 'username', 'bountyElo', 'highestBounty', 'rankTier',
+          'wins', 'matchesPlayed', 'showcaseFighterId', 'showcaseSkinId',
+          'posterFrameId', 'isVip', 'isPublicLeaderboard', 'referralCode',
+          'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'uid', 'username', 'bountyElo', 'highestBounty', 'rankTier',
+          'wins', 'matchesPlayed', 'showcaseFighterId', 'showcaseSkinId',
+          'posterFrameId', 'isVip', 'isPublicLeaderboard', 'referralCode',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidPublicProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidPublicProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().referralCode == existing().referralCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Showcase & Cosmetics Sync
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'username', 'showcaseFighterId', 'showcaseSkinId', 'posterFrameId', 'isPublicLeaderboard', 'updatedAt'
+          ]) ||
+          // Action 2: Verified Match & VIP Sync
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'bountyElo', 'highestBounty', 'rankTier', 'wins', 'matchesPlayed', 'isVip', 'showcaseFighterId', 'showcaseSkinId', 'posterFrameId', 'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+    }
+
+    // 2. Private Account Vault (/users_private/{userId}) — Strictly Owner-Only PII Isolation
+    match /users_private/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && incoming().keys().hasAll([
+          'uid', 'email', 'gold', 'diamonds', 'vipLevel', 'passXp',
+          'isPremiumPass', 'loginStreak', 'lastLoginDate', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'uid', 'email', 'gold', 'diamonds', 'vipLevel', 'passXp',
+          'isPremiumPass', 'loginStreak', 'lastLoginDate', 'createdAt', 'updatedAt'
+        ])
+        && isValidPrivateVault(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidPrivateVault(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email', 'gold', 'diamonds', 'vipLevel', 'passXp',
+          'isPremiumPass', 'loginStreak', 'lastLoginDate', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      // 3. Per-Fighter Loadout Subcollection (Master Gate checks parent vault!)
+      match /loadouts/{fighterId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(fighterId)
+          && exists(/databases/$(database)/documents/users_private/$(userId));
+
+        allow list: if isOwner(userId)
+          && isValidId(userId)
+          && existing().uid == request.auth.uid
+          && exists(/databases/$(database)/documents/users_private/$(userId));
+
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(fighterId)
+          && incoming().keys().hasAll([
+            'uid', 'fighterId', 'equippedSkinId', 'equippedSkill1Id',
+            'equippedSkill2Id', 'equippedKoEffectId', 'unlockedMaxAwakenTier',
+            'createdAt', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'uid', 'fighterId', 'equippedSkinId', 'equippedSkill1Id',
+            'equippedSkill2Id', 'equippedKoEffectId', 'unlockedMaxAwakenTier',
+            'createdAt', 'updatedAt'
+          ])
+          && isValidLoadout(incoming())
+          && incoming().uid == userId
+          && incoming().fighterId == fighterId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users_private/$(userId));
+
+        allow update: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(fighterId)
+          && isValidLoadout(incoming())
+          && incoming().uid == existing().uid
+          && incoming().fighterId == existing().fighterId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'equippedSkinId', 'equippedSkill1Id', 'equippedSkill2Id',
+            'equippedKoEffectId', 'unlockedMaxAwakenTier', 'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/users_private/$(userId));
+
+        allow delete: if false;
+      }
+    }
+
+    // 4. Immutable Match History (/matches/{matchId}) — Terminal State Locked on Create
+    match /matches/{matchId} {
+      allow get: if isSignedIn()
+        && isValidId(matchId)
+        && (existing().player1Uid == request.auth.uid || existing().player2Uid == request.auth.uid);
+
+      allow list: if isSignedIn()
+        && (existing().player1Uid == request.auth.uid || existing().player2Uid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(matchId)
+        && incoming().keys().hasAll([
+          'matchId', 'player1Uid', 'player2Uid', 'mode', 'winnerUid',
+          'bountyDelta', 'maxCombo', 'damageDealt', 'status', 'createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'matchId', 'player1Uid', 'player2Uid', 'mode', 'winnerUid',
+          'bountyDelta', 'maxCombo', 'damageDealt', 'status', 'createdAt'
+        ])
+        && isValidMatchHistory(incoming())
+        && incoming().matchId == matchId
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/users_public/$(request.auth.uid));
+
+      allow update, delete: if false;
+    }
+  }
+}

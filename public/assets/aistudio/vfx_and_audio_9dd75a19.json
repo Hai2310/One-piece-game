@@ -1,0 +1,27 @@
+{
+  "textures": {
+    "toonGradient3": "./assets/textures/toon_gradient_3.png",
+    "toonGradient5": "./assets/textures/toon_gradient_5.png",
+    "arenaStone": "./assets/textures/arena_stone_diffuse.png",
+    "oceanWater": "./assets/textures/ocean_water_diffuse.png",
+    "woodCrate": "./assets/textures/wood_crate_diffuse.png",
+    "skyGrandLine": "./assets/textures/sky_grandline.png"
+  },
+  "vfxSprites": {
+    "slashArc": "./assets/vfx/vfx_slash_arc.png",
+    "hakiLightning": "./assets/vfx/vfx_haki_lightning.png",
+    "fireBurst": "./assets/vfx/vfx_fire_burst.png",
+    "nikaCloud": "./assets/vfx/vfx_nika_cloud.png",
+    "impactStar": "./assets/vfx/vfx_impact_star.png",
+    "shockwaveRing": "./assets/vfx/vfx_shockwave_ring.png"
+  },
+  "webAudioSynths": {
+    "punchHeavy": "Low-pass white noise burst (180Hz) + sine sweep 140Hz -> 38Hz (0.18s)",
+    "swordSlash": "High-pass filtered noise (2400Hz -> 600Hz) + metallic FM ring (0.16s)",
+    "hakiClash": "Sub-bass drop 90Hz->22Hz + distorted sawtooth crackle + reverberant shockwave (0.65s)",
+    "gear2Steam": "Bandpass noise hiss 1800Hz with fast attack & heartbeat thump (0.5s)",
+    "gear5Drums": "Rhythmic taiko drum pattern 'Doom-Dut-Da-Da' (95Hz & 145Hz tom synth loop at 128 BPM)",
+    "waterSplash": "Bandpass noise sweep 1200Hz->300Hz with bubble pitch pops (0.7s)",
+    "perfectParry": "Crystal bell harmonic (1046Hz + 1568Hz) with sharp transient (0.3s)"
+  }
+}

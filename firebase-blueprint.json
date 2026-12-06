@@ -1,0 +1,322 @@
+{
+  "entities": {
+    "PublicFighterProfile": {
+      "title": "PublicFighterProfile",
+      "description": "Public Wanted Poster and Ranked Leaderboard entry without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "bountyElo": {
+          "type": "number",
+          "description": "Current Bounty ELO in Berry (starts at 30,000,000)"
+        },
+        "highestBounty": {
+          "type": "number"
+        },
+        "rankTier": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "enum": [
+            "ROOKIE",
+            "SUPERNOVA",
+            "WARLORD",
+            "COMMANDER",
+            "EMPEROR",
+            "PIRATE_KING"
+          ]
+        },
+        "wins": {
+          "type": "number"
+        },
+        "matchesPlayed": {
+          "type": "number"
+        },
+        "showcaseFighterId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "showcaseSkinId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "posterFrameId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isVip": {
+          "type": "boolean"
+        },
+        "isPublicLeaderboard": {
+          "type": "boolean"
+        },
+        "referralCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "username",
+        "bountyElo",
+        "highestBounty",
+        "rankTier",
+        "wins",
+        "matchesPlayed",
+        "showcaseFighterId",
+        "showcaseSkinId",
+        "posterFrameId",
+        "isVip",
+        "isPublicLeaderboard",
+        "referralCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrivateAccountVault": {
+      "title": "PrivateAccountVault",
+      "description": "Isolated owner-only account profile containing email PII and mirrored progression summary.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "format": "email"
+        },
+        "gold": {
+          "type": "number"
+        },
+        "diamonds": {
+          "type": "number"
+        },
+        "vipLevel": {
+          "type": "number"
+        },
+        "passXp": {
+          "type": "number"
+        },
+        "isPremiumPass": {
+          "type": "boolean"
+        },
+        "loginStreak": {
+          "type": "number"
+        },
+        "lastLoginDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "gold",
+        "diamonds",
+        "vipLevel",
+        "passXp",
+        "isPremiumPass",
+        "loginStreak",
+        "lastLoginDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FighterLoadoutDoc": {
+      "title": "FighterLoadoutDoc",
+      "description": "Equipped skin, skill variants, K.O. effect, and unlocked awakening tier for a fighter.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fighterId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "equippedSkinId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "equippedSkill1Id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "equippedSkill2Id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "equippedKoEffectId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "unlockedMaxAwakenTier": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "fighterId",
+        "equippedSkinId",
+        "equippedSkill1Id",
+        "equippedSkill2Id",
+        "equippedKoEffectId",
+        "unlockedMaxAwakenTier",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MatchHistoryDoc": {
+      "title": "MatchHistoryDoc",
+      "description": "Completed Ranked, Boss Raid, or Treasure Rush match summary.",
+      "type": "object",
+      "properties": {
+        "matchId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "player1Uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "player2Uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "enum": [
+            "RANKED_1V1",
+            "RANKED_TAG_3V3",
+            "COOP_BOSS_RAID",
+            "TREASURE_RUSH_2V2"
+          ]
+        },
+        "winnerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bountyDelta": {
+          "type": "number"
+        },
+        "maxCombo": {
+          "type": "number"
+        },
+        "damageDealt": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16,
+          "enum": ["completed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "matchId",
+        "player1Uid",
+        "player2Uid",
+        "mode",
+        "winnerUid",
+        "bountyDelta",
+        "maxCombo",
+        "damageDealt",
+        "status",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users_public/{userId}": {
+      "schema": "PublicFighterProfile",
+      "description": "Public Wanted Poster and Ranked Leaderboard profile."
+    },
+    "/users_private/{userId}": {
+      "schema": "PrivateAccountVault",
+      "description": "Owner-only private account vault containing email PII."
+    },
+    "/users_private/{userId}/loadouts/{fighterId}": {
+      "schema": "FighterLoadoutDoc",
+      "description": "Per-fighter equipped loadout subcollection under owner vault."
+    },
+    "/matches/{matchId}": {
+      "schema": "MatchHistoryDoc",
+      "description": "Immutable completed match history records."
+    }
+  }
+}

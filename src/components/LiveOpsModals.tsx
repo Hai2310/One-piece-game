@@ -1,0 +1,1916 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Award,
+  Coins,
+  Copy,
+  CreditCard,
+  Crown,
+  Gem,
+  Gift,
+  Lock,
+  Play,
+  QrCode,
+  ShieldCheck,
+  Sparkles,
+  Trophy,
+  Users,
+  X,
+} from 'lucide-react';
+import {
+  ACTIVITY_CHEST_THRESHOLDS,
+  ALL_FIGHTER_IDS,
+  AWAKEN_TIER_COSTS,
+  BOUNTY_PASS_CONFIG,
+  BOUNTY_PASS_TIERS,
+  COSMETIC_ITEMS,
+  EXCITEMENT_TIER_ORDER,
+  FIGHTER_CATALOG,
+  QUEST_TEMPLATES,
+  REFERRAL_CONFIG,
+  RUNE_CATALOG,
+  SEVEN_DAY_LOGIN_REWARDS,
+  SKILL_VARIANTS,
+  SKIN_CATALOG,
+  TOPUP_PACKAGES,
+  VIP_MONTHLY_CONFIG,
+  getRuneById,
+  type ExcitementTier,
+  type FighterId,
+  type RuneColor,
+} from '../../shared/economyCatalog';
+import { formatBountyCompact, getBountyTierMeta } from '../../shared/combatConstants';
+import {
+  liveOpsClient,
+  type ClientUserProfile,
+  type CreatedPaymentOrderResponse,
+  type CreatedPayPalOrderResponse,
+  type LeaderboardEntry,
+  type PayPalConfigResponse,
+} from '../network/LiveOpsClient';
+import { CharacterPortrait } from './FighterEmblem';
+
+export type ActiveLiveOpsModal =
+  | null
+  | 'ROSTER'
+  | 'SHOP_VIP'
+  | 'BOUNTY_PASS'
+  | 'QUESTS_LOGIN'
+  | 'LEADERBOARD';
+
+interface PayPalButtonsInstance {
+  render: (container: HTMLElement) => Promise<void>;
+  close?: () => Promise<void> | void;
+}
+
+interface PayPalButtonsNamespace {
+  Buttons: (options: {
+    style?: {
+      layout?: 'vertical' | 'horizontal';
+      color?: 'gold' | 'blue' | 'silver' | 'white' | 'black';
+      shape?: 'rect' | 'pill';
+      label?: 'paypal' | 'checkout' | 'buynow' | 'pay';
+      height?: number;
+    };
+    createOrder: () => Promise<string>;
+    onApprove: (data: { orderID?: string }) => Promise<void>;
+    onCancel?: () => void;
+    onError?: (err: unknown) => void;
+  }) => PayPalButtonsInstance;
+}
+
+function getWindowPayPal(): PayPalButtonsNamespace | undefined {
+  if (typeof window === 'undefined') return undefined;
+  return (window as unknown as { paypal?: PayPalButtonsNamespace }).paypal;
+}
+
+let paypalScriptPromise: Promise<boolean> | null = null;
+let loadedPayPalClientId: string | null = null;
+
+function ensurePayPalJsSdk(clientId: string): Promise<boolean> {
+  if (typeof window === 'undefined' || !clientId) {
+    return Promise.resolve(false);
+  }
+  if (getWindowPayPal() && loadedPayPalClientId === clientId) {
+    return Promise.resolve(true);
+  }
+  if (paypalScriptPromise && loadedPayPalClientId === clientId) {
+    return paypalScriptPromise;
+  }
+
+  loadedPayPalClientId = clientId;
+  paypalScriptPromise = new Promise<boolean>((resolve) => {
+    const existing = document.getElementById('paypal-js-sdk-script') as HTMLScriptElement | null;
+    if (existing) {
+      existing.remove();
+    }
+    const script = document.createElement('script');
+    script.id = 'paypal-js-sdk-script';
+    script.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(clientId)}&currency=USD&intent=capture`;
+    script.async = true;
+    script.onload = () => resolve(Boolean(getWindowPayPal()));
+    script.onerror = () => {
+      paypalScriptPromise = null;
+      resolve(false);
+    };
+    document.head.appendChild(script);
+  });
+
+  return paypalScriptPromise;
+}
+
+interface LiveOpsModalsProps {
+  activeModal: ActiveLiveOpsModal;
+  onClose: () => void;
+  onSwitchModal?: (modal: ActiveLiveOpsModal) => void;
+  profile: ClientUserProfile | null;
+  selectedFighter: FighterId;
+  onSelectShowcaseFighter: (id: FighterId, skinId?: string) => void;
+  onInspectHero?: (id: FighterId) => void;
+  onTestShowcaseAwaken?: () => void;
+}
+
+const MODAL_NAV_ITEMS: Array<{ id: Exclude<ActiveLiveOpsModal, null>; label: string }> = [
+  { id: 'ROSTER', label: 'Kho Tướng & Skin' },
+  { id: 'SHOP_VIP', label: 'Cửa Hàng & PayPal' },
+  { id: 'BOUNTY_PASS', label: 'Bounty Pass' },
+  { id: 'QUESTS_LOGIN', label: 'Nhiệm Vụ & 7 Ngày' },
+  { id: 'LEADERBOARD', label: 'Top 100 Truy Nã' },
+];
+
+export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
+  activeModal,
+  onClose,
+  onSwitchModal,
+  profile,
+  selectedFighter,
+  onSelectShowcaseFighter,
+  onInspectHero,
+  onTestShowcaseAwaken,
+}) => {
+  const [tierFilter, setTierFilter] = useState<ExcitementTier | 'ALL'>('ALL');
+  const [focusedFighter, setFocusedFighter] = useState<FighterId>(selectedFighter);
+  const [shopTab, setShopTab] = useState<'TOPUP' | 'RUNES' | 'COSMETICS' | 'WHEEL'>('TOPUP');
+  const [runeColorFilter, setRuneColorFilter] = useState<RuneColor | 'ALL'>('ALL');
+  const [questTab, setQuestTab] = useState<'QUESTS' | 'LOGIN7' | 'REFERRAL'>('QUESTS');
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [activeOrder, setActiveOrder] = useState<CreatedPaymentOrderResponse | null>(null);
+  const [activePayPalOrder, setActivePayPalOrder] = useState<CreatedPayPalOrderResponse | null>(null);
+  const [paypalConfig, setPaypalConfig] = useState<PayPalConfigResponse | null>(null);
+  const [paypalSdkReady, setPaypalSdkReady] = useState(false);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [copiedRef, setCopiedRef] = useState(false);
+
+  const paypalButtonsContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setFocusedFighter(selectedFighter);
+  }, [selectedFighter]);
+
+  useEffect(() => {
+    setFeedback(null);
+    if (activeModal === 'LEADERBOARD') {
+      void liveOpsClient
+        .fetchLeaderboard()
+        .then(setLeaderboard)
+        .catch(() => setLeaderboard([]));
+    }
+    if (activeModal === 'SHOP_VIP') {
+      void liveOpsClient
+        .fetchPayPalConfig()
+        .then((cfg) => {
+          setPaypalConfig(cfg);
+          if (cfg.configured && cfg.clientId) {
+            void ensurePayPalJsSdk(cfg.clientId).then(setPaypalSdkReady);
+          } else {
+            setPaypalSdkReady(false);
+          }
+        })
+        .catch(() => setPaypalConfig(null));
+    }
+  }, [activeModal]);
+
+  // Mount Official PayPal Smart Buttons whenever a live PayPal order is created
+  useEffect(() => {
+    const container = paypalButtonsContainerRef.current;
+    if (
+      !container ||
+      !activePayPalOrder ||
+      !activePayPalOrder.livePayPalConfigured ||
+      !activePayPalOrder.paypalOrderId ||
+      !paypalSdkReady
+    ) {
+      if (container) {
+        container.replaceChildren();
+      }
+      return;
+    }
+
+    const paypalNs = getWindowPayPal();
+    if (!paypalNs) return;
+
+    container.replaceChildren();
+    const remoteOrderId = activePayPalOrder.paypalOrderId;
+    const internalOrderId = activePayPalOrder.order.orderId;
+
+    const buttons = paypalNs.Buttons({
+      style: {
+        layout: 'horizontal',
+        color: 'gold',
+        shape: 'rect',
+        label: 'paypal',
+        height: 42,
+      },
+      createOrder: async () => remoteOrderId,
+      onApprove: async (data) => {
+        setBusy(true);
+        setFeedback(null);
+        try {
+          await liveOpsClient.capturePayPalOrder(internalOrderId, data.orderID ?? remoteOrderId);
+          setActivePayPalOrder(null);
+          setFeedback(
+            'Thanh toán PayPal thành công! Đã cộng Kim Cương / Đặc quyền VIP vào tài khoản!'
+          );
+        } catch (err) {
+          setFeedback(
+            err instanceof Error ? err.message : 'Không thể xác nhận giao dịch PayPal lúc này.'
+          );
+        } finally {
+          setBusy(false);
+        }
+      },
+      onCancel: () => {
+        setFeedback('Bạn đã hủy cửa sổ thanh toán PayPal. Đơn hàng vẫn có thể thanh toán lại.');
+      },
+      onError: () => {
+        setFeedback('Không thể khởi tạo phiên thanh toán PayPal trực tiếp.');
+      },
+    });
+
+    void buttons.render(container);
+
+    return () => {
+      if (buttons.close) {
+        void buttons.close();
+      }
+      container.replaceChildren();
+    };
+  }, [activePayPalOrder, paypalSdkReady]);
+
+  if (!activeModal) return null;
+
+  const runAction = async (fn: () => Promise<void>, successMessage?: string) => {
+    if (busy) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      await fn();
+      if (successMessage) setFeedback(successMessage);
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'Thao tác chưa hoàn tất.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleStartPayPalCheckout = (packageId: string) => {
+    void runAction(async () => {
+      setActiveOrder(null);
+      const created = await liveOpsClient.createPayPalOrder(packageId);
+      setActivePayPalOrder(created);
+    });
+  };
+
+  const handleStartVietQrCheckout = (packageId: string) => {
+    void runAction(async () => {
+      setActivePayPalOrder(null);
+      const ord = await liveOpsClient.createTopUpOrder(packageId, 'VIETQR');
+      setActiveOrder(ord);
+    });
+  };
+
+  const ownedFighters = new Set<FighterId>(['luffy', ...(profile?.ownedFighters ?? [])]);
+  const weeklyFree = new Set<FighterId>(profile?.weeklyFreeFighters ?? []);
+  const fMeta = FIGHTER_CATALOG[focusedFighter] ?? FIGHTER_CATALOG.luffy;
+  const fLoadout = profile?.loadouts?.[focusedFighter] ?? {
+    fighterId: focusedFighter,
+    equippedSkinId: 'skin_default',
+    equippedSkill1Id: 'skill1_default',
+    equippedSkill2Id: 'skill2_default',
+    equippedKoEffectId: 'ko_default',
+    unlockedMaxAwakenTier: focusedFighter === 'luffy' ? 1 : 0,
+    equippedRuneIds: [
+      'rune_red_starter',
+      null,
+      'rune_purple_starter',
+      null,
+      'rune_green_starter',
+      null,
+    ],
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 sm:p-5 pointer-events-auto">
+      <div className="relative flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-white/15 bg-[#0b101d] text-slate-100 shadow-2xl">
+        {/* Top Modal Header + Multi-Page Navigation Tabs */}
+        <div className="border-b border-white/10 bg-[#0e1628] px-5 py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h2 className="font-display text-xl font-bold text-white whitespace-nowrap">
+              {activeModal === 'ROSTER' && `Kho Tướng ${ALL_FIGHTER_IDS.length} Đấu Sĩ · Chân Dung, Trang Phục & Kỹ Năng`}
+              {activeModal === 'SHOP_VIP' && 'Cửa Hàng Hải Tặc · Ngọc Bổ Trợ, PayPal & Thẻ Tháng VIP'}
+              {activeModal === 'BOUNTY_PASS' && `Bounty Pass · ${BOUNTY_PASS_CONFIG.seasonName}`}
+              {activeModal === 'QUESTS_LOGIN' && 'Nhiệm Vụ · Điểm Danh 7 Ngày & Chiêu Mộ Hạm Đội'}
+              {activeModal === 'LEADERBOARD' && 'Bảng Xếp Hạng Truy Nã Top 100 Đại Hải Trình'}
+            </h2>
+
+            <div className="flex items-center gap-4">
+              {profile && (
+                <div className="hidden sm:flex items-center gap-4 font-mono text-sm font-bold tabular-nums">
+                  <span className="inline-flex items-center gap-1.5 text-amber-300 whitespace-nowrap">
+                    <Coins className="h-4 w-4" />
+                    {profile.gold.toLocaleString('en-US')} Vàng
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-cyan-300 whitespace-nowrap">
+                    <Gem className="h-4 w-4" />
+                    {profile.diamonds.toLocaleString('en-US')} KC
+                  </span>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Đóng cửa sổ"
+                className="rounded-lg border border-white/15 bg-slate-900 p-2 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {onSwitchModal && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              {MODAL_NAV_ITEMS.map((nav) => {
+                const isCurrent = activeModal === nav.id;
+                return (
+                  <button
+                    key={nav.id}
+                    type="button"
+                    onClick={() => onSwitchModal(nav.id)}
+                    className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                      isCurrent
+                        ? 'bg-amber-500 text-slate-950 font-bold'
+                        : 'bg-slate-900/90 text-slate-300 hover:bg-slate-800 hover:text-white'
+                    }`}
+                  >
+                    {nav.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Action Feedback Toast Bar */}
+        {feedback && (
+          <div className="border-b border-amber-500/30 bg-amber-500/15 px-5 py-2.5 text-xs font-semibold text-amber-200">
+            {feedback}
+          </div>
+        )}
+
+        {/* Modal Body */}
+        <div className="flex-1 overflow-y-auto p-5">
+          {/* ==================== 1. 20-FIGHTER ROSTER & CUSTOMIZATION ==================== */}
+          {activeModal === 'ROSTER' && (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              {/* Left 7 cols: Tier Filter + 20 Fighter Portrait Gallery */}
+              <div className="lg:col-span-7">
+                <div className="mb-3.5 flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setTierFilter('ALL')}
+                    className={`rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                      tierFilter === 'ALL'
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                    }`}
+                  >
+                    Tất Cả ({ALL_FIGHTER_IDS.length})
+                  </button>
+                  {EXCITEMENT_TIER_ORDER.map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setTierFilter(t)}
+                      className={`rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                        tierFilter === t
+                          ? 'bg-amber-500 text-slate-950'
+                          : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                      }`}
+                    >
+                      Bậc {t}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {ALL_FIGHTER_IDS.filter(
+                    (fid) => tierFilter === 'ALL' || FIGHTER_CATALOG[fid].tier === tierFilter
+                  ).map((fid) => {
+                    const entry = FIGHTER_CATALOG[fid];
+                    const isOwned = ownedFighters.has(fid);
+                    const isFreeRot = weeklyFree.has(fid) && !isOwned;
+                    const active = focusedFighter === fid;
+
+                    return (
+                      <button
+                        key={fid}
+                        type="button"
+                        onClick={() => {
+                          setFocusedFighter(fid);
+                          if (isOwned || isFreeRot) {
+                            onSelectShowcaseFighter(
+                              fid,
+                              profile?.loadouts?.[fid]?.equippedSkinId ?? 'skin_default'
+                            );
+                          }
+                        }}
+                        className={`group relative aspect-[3/4] w-full overflow-hidden rounded-xl border text-left transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer ${
+                          active
+                            ? 'border-amber-400 ring-2 ring-amber-400/50'
+                            : 'border-white/15 bg-[#10182b] hover:border-white/35'
+                        }`}
+                      >
+                        <CharacterPortrait id={fid} className="h-full w-full" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-transparent" />
+                        <div className="absolute inset-x-0 top-0 flex items-center justify-between px-2.5 pt-2 text-[11px] font-bold">
+                          <span className="font-mono text-amber-300 drop-shadow">
+                            {entry.tier}
+                          </span>
+                          {!isOwned && !isFreeRot && (
+                            <Lock className="h-3.5 w-3.5 text-slate-300 drop-shadow" />
+                          )}
+                        </div>
+                        <div className="absolute inset-x-0 bottom-0 p-2.5">
+                          <div className="truncate text-sm font-bold text-white">
+                            {entry.commercialName}
+                          </div>
+                          <div className="truncate text-[11px] text-slate-300">
+                            {isOwned
+                              ? 'Đã sở hữu'
+                              : isFreeRot
+                                ? 'Miễn phí tuần'
+                                : `${entry.goldPrice.toLocaleString('en-US')} Vàng · ${entry.diamondPrice} KC`}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Right 5 cols: Selected Fighter Inspector, Fair Unlock, Sidegrade Skills & 3D Skins */}
+              <div className="flex flex-col gap-4 rounded-xl border border-white/10 bg-[#10182b] p-4 lg:col-span-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="h-24 w-20 shrink-0 overflow-hidden rounded-lg border border-amber-400/40 bg-slate-950">
+                      <CharacterPortrait id={focusedFighter} className="h-full w-full" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-amber-400">
+                        Bậc {fMeta.tier} · {fMeta.archetypeLabel}
+                      </div>
+                      <h3 className="truncate font-display text-2xl font-bold text-white">
+                        {fMeta.commercialName}
+                      </h3>
+                      <p className="truncate text-xs text-slate-400">{fMeta.epithet}</p>
+                    </div>
+                  </div>
+                  {onTestShowcaseAwaken && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectShowcaseFighter(focusedFighter, fLoadout.equippedSkinId);
+                        onTestShowcaseAwaken();
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Biến Hình 3D
+                    </button>
+                  )}
+                </div>
+
+                {/* Unlock Fighter CTA (Gold OR Diamonds — Zero Pay-to-Win) */}
+                {!ownedFighters.has(focusedFighter) ? (
+                  <div className="rounded-lg border border-amber-500/30 bg-slate-950/80 p-3.5">
+                    <div className="text-xs text-slate-300">
+                      Mở khóa vĩnh viễn bằng Vàng cày nhiệm vụ hoặc mở nhanh bằng Kim Cương (chỉ số Đấu Hạng cân bằng 100%):
+                    </div>
+                    <div className="mt-2.5 flex flex-wrap gap-2.5">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          void runAction(
+                            async () => {
+                              await liveOpsClient.purchaseItem({
+                                itemType: 'FIGHTER',
+                                itemId: focusedFighter,
+                                currency: 'GOLD',
+                              });
+                              onSelectShowcaseFighter(focusedFighter, 'skin_default');
+                            },
+                            `Đã mở khóa ${fMeta.commercialName} bằng Vàng!`
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                      >
+                        <Coins className="h-3.5 w-3.5" />
+                        Mở bằng {fMeta.goldPrice.toLocaleString('en-US')} Vàng
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          void runAction(
+                            async () => {
+                              await liveOpsClient.purchaseItem({
+                                itemType: 'FIGHTER',
+                                itemId: focusedFighter,
+                                currency: 'DIAMONDS',
+                              });
+                              onSelectShowcaseFighter(focusedFighter, 'skin_default');
+                            },
+                            `Đã mở nhanh ${fMeta.commercialName} bằng Kim Cương!`
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-400 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                      >
+                        <Gem className="h-3.5 w-3.5" />
+                        Mở nhanh {fMeta.diamondPrice} KC
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-950/30 px-3.5 py-2 text-xs text-emerald-200">
+                    <span>Đã sở hữu vĩnh viễn · Sẵn sàng đặt làm tướng đại diện Sảnh 3D</span>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        void runAction(async () => {
+                          await liveOpsClient.equipLoadout({ showcaseFighterId: focusedFighter });
+                          onSelectShowcaseFighter(focusedFighter, fLoadout.equippedSkinId);
+                        }, `Đã chọn ${fMeta.commercialName} đứng Sảnh 3D!`)
+                      }
+                      className="rounded-md bg-emerald-500 px-3 py-1 font-bold text-slate-950 hover:bg-emerald-400 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      Đặt Đại Diện
+                    </button>
+                  </div>
+                )}
+
+                {/* Signature Moves & Crit Passive Preview + Open Dedicated Showcase */}
+                <div className="rounded-lg border border-amber-400/25 bg-slate-950/75 p-3 text-xs space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-amber-300">
+                      HP {fMeta.combatStats.baseHp} · Công {fMeta.combatStats.attackPower} · Chí Mạng {fMeta.combatStats.critRatePct}%
+                    </span>
+                    <span className="text-cyan-300 font-mono">
+                      {(fLoadout.equippedRuneIds ?? []).filter(Boolean).length}/6 Ngọc
+                    </span>
+                  </div>
+                  <div className="text-slate-300">
+                    <strong className="text-white">{fMeta.combatStats.critPassive.name}:</strong>{' '}
+                    {fMeta.combatStats.critPassive.description}
+                  </div>
+                  {onInspectHero && (
+                    <button
+                      type="button"
+                      onClick={() => onInspectHero(focusedFighter)}
+                      className="mt-1.5 w-full rounded-lg bg-amber-400 hover:bg-amber-300 py-2 px-3 text-xs font-black text-stone-950 cursor-pointer"
+                    >
+                      Mở Giao Diện Riêng · Xem Từng Dạng &amp; Lắp Bảng Ngọc
+                    </button>
+                  )}
+                </div>
+
+                {/* Signature Moves Preview */}
+                <div className="rounded-lg border border-white/10 bg-slate-950/60 p-3 text-xs space-y-1">
+                  <div className="font-semibold text-slate-200">Bộ Tuyệt Kỹ Đặc Trưng:</div>
+                  <div className="text-slate-300">· EX: {fMeta.signatureMoves.ex}</div>
+                  <div className="text-slate-300">· Kỹ năng U: {fMeta.signatureMoves.super1}</div>
+                  <div className="text-slate-300">· Kỹ năng I: {fMeta.signatureMoves.super2}</div>
+                  <div className="text-amber-300 font-semibold">
+                    · Chiêu Cuối [O]: {fMeta.signatureMoves.ultimate}
+                  </div>
+                  <div className="text-purple-300">
+                    · Thức Tỉnh [R]: {fMeta.signatureMoves.awakenName}
+                  </div>
+                </div>
+
+                {/* Awakening Tier Progression (Gold OR Diamonds) */}
+                {(() => {
+                  const nextTier = fLoadout.unlockedMaxAwakenTier + 1;
+                  const nextCost = AWAKEN_TIER_COSTS[nextTier];
+                  return (
+                    <div className="rounded-lg border border-white/10 bg-slate-950/60 p-3">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-white">
+                          Bậc Thức Tỉnh Đã Mở: Cấp {Math.max(1, fLoadout.unlockedMaxAwakenTier)}
+                        </span>
+                        {!nextCost && (
+                          <span className="text-emerald-300 font-semibold">Đã Mở Tối Đa</span>
+                        )}
+                      </div>
+                      {nextCost && (
+                        <div className="mt-2">
+                          <div className="text-[11px] text-slate-400">{nextCost.label}</div>
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                void runAction(
+                                  async () => {
+                                    await liveOpsClient.purchaseItem({
+                                      itemType: 'AWAKEN_TIER',
+                                      itemId: `tier_${nextTier}`,
+                                      fighterId: focusedFighter,
+                                      currency: 'GOLD',
+                                    });
+                                  },
+                                  `Đã mở khóa Bậc Thức Tỉnh ${nextTier}!`
+                                )
+                              }
+                              className="rounded-md bg-amber-500/20 border border-amber-400/40 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/30 whitespace-nowrap shrink-0 cursor-pointer"
+                            >
+                              Mở {nextCost.gold.toLocaleString('en-US')} Vàng
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                void runAction(
+                                  async () => {
+                                    await liveOpsClient.purchaseItem({
+                                      itemType: 'AWAKEN_TIER',
+                                      itemId: `tier_${nextTier}`,
+                                      fighterId: focusedFighter,
+                                      currency: 'DIAMONDS',
+                                    });
+                                  },
+                                  `Đã mở nhanh Bậc Thức Tỉnh ${nextTier}!`
+                                )
+                              }
+                              className="rounded-md bg-cyan-500/20 border border-cyan-400/40 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/30 whitespace-nowrap shrink-0 cursor-pointer"
+                            >
+                              Mở {nextCost.diamonds} KC
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {/* 5 Real 3D Shader & VFX Skins */}
+                <div>
+                  <div className="mb-1.5 text-xs font-semibold text-slate-200">
+                    Trang Phục 3D & Đổi Màu Hiệu Ứng VFX (0% Tăng Máu/Sát Thương):
+                  </div>
+                  <div className="space-y-1.5">
+                    {SKIN_CATALOG.map((sk) => {
+                      const owned = profile?.ownedSkins.includes(sk.id) || sk.id === 'skin_default';
+                      const equipped = fLoadout.equippedSkinId === sk.id;
+
+                      return (
+                        <div
+                          key={sk.id}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate font-semibold text-white">
+                              {sk.name} · <span className="text-amber-300">{sk.rarity}</span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {owned ? (
+                              <button
+                                type="button"
+                                disabled={busy || equipped}
+                                onClick={() =>
+                                  void runAction(async () => {
+                                    await liveOpsClient.equipLoadout({
+                                      fighterLoadout: {
+                                        fighterId: focusedFighter,
+                                        equippedSkinId: sk.id,
+                                      },
+                                    });
+                                    onSelectShowcaseFighter(focusedFighter, sk.id);
+                                  }, `Đã trang bị ${sk.name}!`)
+                                }
+                                className={`rounded px-2.5 py-1 font-semibold whitespace-nowrap cursor-pointer ${
+                                  equipped
+                                    ? 'bg-emerald-500/25 text-emerald-300'
+                                    : 'bg-slate-800 text-white hover:bg-slate-700'
+                                }`}
+                              >
+                                {equipped ? 'Đang Dùng' : 'Trang Bị'}
+                              </button>
+                            ) : (
+                              <>
+                                {sk.goldPrice !== null && (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void runAction(async () => {
+                                        await liveOpsClient.purchaseItem({
+                                          itemType: 'SKIN',
+                                          itemId: sk.id,
+                                          currency: 'GOLD',
+                                        });
+                                        onSelectShowcaseFighter(focusedFighter, sk.id);
+                                      }, `Đã sở hữu ${sk.name}!`)
+                                    }
+                                    className="rounded bg-amber-500 px-2.5 py-1 font-bold text-slate-950 hover:bg-amber-400 whitespace-nowrap cursor-pointer"
+                                  >
+                                    {sk.goldPrice.toLocaleString('en-US')} Vàng
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void runAction(async () => {
+                                      await liveOpsClient.purchaseItem({
+                                        itemType: 'SKIN',
+                                        itemId: sk.id,
+                                        currency: 'DIAMONDS',
+                                      });
+                                      onSelectShowcaseFighter(focusedFighter, sk.id);
+                                    }, `Đã sở hữu ${sk.name}!`)
+                                  }
+                                  className="rounded bg-cyan-500 px-2.5 py-1 font-bold text-slate-950 hover:bg-cyan-400 whitespace-nowrap cursor-pointer"
+                                >
+                                  {sk.diamondPrice} KC
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Sidegrade Skill Variants (Alternative Playstyles) */}
+                <div>
+                  <div className="mb-1.5 text-xs font-semibold text-slate-200">
+                    Biến Thể Lối Đánh Kỹ Năng U / I (Tổng Sức Mạnh Ngang Nhau):
+                  </div>
+                  <div className="grid grid-cols-1 gap-1.5">
+                    {SKILL_VARIANTS.map((sv) => {
+                      const owned =
+                        profile?.ownedSkillVariants.includes(sv.id) || sv.goldPrice === 0;
+                      const equipped =
+                        sv.slot === 1
+                          ? fLoadout.equippedSkill1Id === sv.id
+                          : fLoadout.equippedSkill2Id === sv.id;
+
+                      return (
+                        <div
+                          key={sv.id}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-semibold text-white">
+                              Chiêu {sv.slot === 1 ? 'U' : 'I'} · {sv.name}
+                            </div>
+                            <div className="text-[11px] text-slate-400">{sv.description}</div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {owned ? (
+                              <button
+                                type="button"
+                                disabled={busy || equipped}
+                                onClick={() =>
+                                  void runAction(async () => {
+                                    await liveOpsClient.equipLoadout({
+                                      fighterLoadout: {
+                                        fighterId: focusedFighter,
+                                        ...(sv.slot === 1
+                                          ? { equippedSkill1Id: sv.id }
+                                          : { equippedSkill2Id: sv.id }),
+                                      },
+                                    });
+                                  }, `Đã đổi lối đánh ${sv.name}!`)
+                                }
+                                className={`rounded px-2.5 py-1 font-semibold whitespace-nowrap cursor-pointer ${
+                                  equipped
+                                    ? 'bg-emerald-500/25 text-emerald-300'
+                                    : 'bg-slate-800 text-white hover:bg-slate-700'
+                                }`}
+                              >
+                                {equipped ? 'Đang Dùng' : 'Chọn'}
+                              </button>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void runAction(async () => {
+                                      await liveOpsClient.purchaseItem({
+                                        itemType: 'SKILL_VARIANT',
+                                        itemId: sv.id,
+                                        currency: 'GOLD',
+                                      });
+                                    }, `Đã mở khóa ${sv.name}!`)
+                                  }
+                                  className="rounded bg-amber-500/25 px-2.5 py-1 font-semibold text-amber-200 hover:bg-amber-500/35 whitespace-nowrap cursor-pointer"
+                                >
+                                  {sv.goldPrice.toLocaleString('en-US')} Vàng
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void runAction(async () => {
+                                      await liveOpsClient.purchaseItem({
+                                        itemType: 'SKILL_VARIANT',
+                                        itemId: sv.id,
+                                        currency: 'DIAMONDS',
+                                      });
+                                    }, `Đã mở khóa ${sv.name}!`)
+                                  }
+                                  className="rounded bg-cyan-500/25 px-2.5 py-1 font-semibold text-cyan-200 hover:bg-cyan-500/35 whitespace-nowrap cursor-pointer"
+                                >
+                                  {sv.diamondPrice} KC
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ==================== 2. SHOP, PAYPAL CHECKOUT & PIRATE VIP ==================== */}
+          {activeModal === 'SHOP_VIP' && (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShopTab('TOPUP')}
+                    className={`rounded-lg px-4 py-2 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+                      shopTab === 'TOPUP'
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                    }`}
+                  >
+                    Thanh Toán PayPal, VIP & Nạp KC
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShopTab('RUNES')}
+                    className={`rounded-lg px-4 py-2 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+                      shopTab === 'RUNES'
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                    }`}
+                  >
+                    Cửa Hàng Ngọc ({RUNE_CATALOG.length} Viên)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShopTab('COSMETICS')}
+                    className={`rounded-lg px-4 py-2 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+                      shopTab === 'COSMETICS'
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                    }`}
+                  >
+                    Hiệu Ứng K.O. & Khung Truy Nã
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShopTab('WHEEL')}
+                    className={`rounded-lg px-4 py-2 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+                      shopTab === 'WHEEL'
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                    }`}
+                  >
+                    Vòng Quay Hải Tặc Miễn Phí
+                  </button>
+                </div>
+
+                <div className="text-xs text-slate-400">
+                  Cổng thanh toán hỗ trợ:{' '}
+                  <span className="font-semibold text-sky-300">
+                    PayPal ({paypalConfig?.configured ? `Trực tiếp · ${paypalConfig.env.toUpperCase()}` : 'Chế độ xem trước Sandbox'})
+                  </span>{' '}
+                  · <span className="font-semibold text-cyan-300">VietQR 24/7</span>
+                </div>
+              </div>
+
+              {shopTab === 'TOPUP' && (
+                <>
+                  {/* Active PayPal Checkout Sheet */}
+                  {activePayPalOrder && (
+                    <div className="rounded-xl border border-sky-400/45 bg-[#0c182c] p-5">
+                      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+                        <div className="space-y-1">
+                          <div className="inline-flex items-center gap-2 text-xs font-bold text-sky-300">
+                            <CreditCard className="h-4 w-4" />
+                            THANH TOÁN PAYPAL AN TOÀN · ĐƠN #{activePayPalOrder.order.orderId}
+                          </div>
+                          <h4 className="font-display text-lg font-bold text-white">
+                            {activePayPalOrder.packageName} ·{' '}
+                            <span className="font-mono text-amber-300 tabular-nums">
+                              ${activePayPalOrder.order.amountUsd.toFixed(2)} USD
+                            </span>
+                          </h4>
+                          <p className="text-xs text-slate-300">
+                            {activePayPalOrder.livePayPalConfigured
+                              ? 'Bấm nút PayPal bên phải để đăng nhập và xác nhận thanh toán trực tiếp qua PayPal Orders API v2.'
+                              : 'Máy chủ đang ở chế độ xem trước (chưa cài PAYPAL_CLIENT_ID & PAYPAL_CLIENT_SECRET trong Settings -> Secrets). Bạn có thể bấm nút xác nhận thử nghiệm bên phải để kiểm tra luồng cộng Kim Cương / VIP tức thì.'}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-col items-stretch gap-2.5 sm:min-w-[280px]">
+                          {activePayPalOrder.livePayPalConfigured &&
+                          activePayPalOrder.paypalOrderId ? (
+                            <div
+                              ref={paypalButtonsContainerRef}
+                              className="min-h-[44px] w-full rounded-lg bg-white/5 p-1.5"
+                            />
+                          ) : null}
+
+                          {!activePayPalOrder.livePayPalConfigured &&
+                            activePayPalOrder.sandboxAvailable && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  void runAction(async () => {
+                                    await liveOpsClient.capturePayPalOrder(
+                                      activePayPalOrder.order.orderId,
+                                      activePayPalOrder.paypalOrderId
+                                    );
+                                    setActivePayPalOrder(null);
+                                  }, 'Đã xác nhận thanh toán PayPal (Sandbox) thành công! Đã cộng Kim Cương / Đặc quyền VIP vào tài khoản!')
+                                }
+                                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#ffc439] px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-[#f4b728] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                              >
+                                <CreditCard className="h-4 w-4" />
+                                Xác Nhận Thanh Toán PayPal (${activePayPalOrder.order.amountUsd.toFixed(2)})
+                              </button>
+                            )}
+
+                          <button
+                            type="button"
+                            onClick={() => setActivePayPalOrder(null)}
+                            className="rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer"
+                          >
+                            Đóng Đơn PayPal
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Active VietQR Checkout Panel */}
+                  {activeOrder && (
+                    <div className="rounded-xl border border-cyan-400/40 bg-[#0e192d] p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <div className="text-xs font-bold text-cyan-300">
+                            ĐƠN THANH TOÁN #{activeOrder.order.orderId} · CHUYỂN KHOẢN VIETQR 24/7
+                          </div>
+                          <div className="mt-1 text-sm text-slate-200">
+                            Ngân hàng: <strong>{activeOrder.vietQrInstructions.bankName}</strong> · STK:{' '}
+                            <strong className="font-mono">{activeOrder.vietQrInstructions.accountNumber}</strong> ·
+                            Số tiền:{' '}
+                            <strong className="font-mono text-amber-300 tabular-nums">
+                              {activeOrder.vietQrInstructions.amountVnd.toLocaleString('en-US')}đ
+                            </strong>
+                          </div>
+                          <div className="mt-1 text-xs text-slate-300">
+                            Nội dung chuyển khoản chính xác:{' '}
+                            <strong className="font-mono text-amber-300">
+                              {activeOrder.vietQrInstructions.transferContent}
+                            </strong>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          {activeOrder.sandboxAvailable && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                void runAction(async () => {
+                                  await liveOpsClient.completeSandboxOrder(
+                                    activeOrder.order.orderId
+                                  );
+                                  setActiveOrder(null);
+                                }, 'Thanh toán thử nghiệm (Sandbox) thành công! Đã cộng Kim Cương / VIP vào tài khoản!')
+                              }
+                              className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 whitespace-nowrap shrink-0 cursor-pointer"
+                            >
+                              <ShieldCheck className="h-4 w-4" />
+                              Xác Nhận Đã Chuyển Khoản (Sandbox)
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setActiveOrder(null)}
+                            className="rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 cursor-pointer"
+                          >
+                            Đóng Đơn
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* VIP Status Card with PayPal + VietQR */}
+                  <div className="flex flex-col justify-between gap-4 rounded-xl border border-amber-400/40 bg-[#131b2e] p-5 lg:flex-row lg:items-center">
+                    <div>
+                      <div className="inline-flex items-center gap-2 text-xs font-bold text-amber-300">
+                        <Crown className="h-4 w-4" />
+                        THẺ THÁNG HẢI TẶC VIP · CAM KẾT 0% PAY-TO-WIN
+                      </div>
+                      <h3 className="mt-1 font-display text-xl font-bold text-white">
+                        Nhận ngay {VIP_MONTHLY_CONFIG.instantDiamonds} KC +{' '}
+                        {VIP_MONTHLY_CONFIG.dailyDiamonds} KC mỗi ngày · +30% Vàng sau trận · Khung Truy Nã Hoàng Kim
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-300">
+                        Không cộng bất kỳ điểm Máu hay Sát Thương nào trong PvP để giữ môi trường thi đấu công bằng tuyệt đối.
+                      </p>
+                    </div>
+
+                    {profile?.vipActive ? (
+                      <button
+                        type="button"
+                        disabled={busy || !profile.vipCanClaimDaily}
+                        onClick={() =>
+                          void runAction(
+                            async () => {
+                              await liveOpsClient.claimVipDaily();
+                            },
+                            `Đã nhận +${VIP_MONTHLY_CONFIG.dailyDiamonds} Kim Cương đặc quyền VIP hôm nay!`
+                          )
+                        }
+                        className="rounded-lg bg-amber-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        {profile.vipCanClaimDaily
+                          ? `Nhận +${VIP_MONTHLY_CONFIG.dailyDiamonds} KC Hàng Ngày`
+                          : 'Đã Nhận Quà VIP Hôm Nay'}
+                      </button>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleStartPayPalCheckout('pack_vip_monthly')}
+                          className="inline-flex items-center gap-2 rounded-lg bg-[#ffc439] px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-[#f4b728] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                        >
+                          <CreditCard className="h-4 w-4" />
+                          PayPal · ${VIP_MONTHLY_CONFIG.priceUsd.toFixed(2)}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleStartVietQrCheckout('pack_vip_monthly')}
+                          className="inline-flex items-center gap-2 rounded-lg border border-amber-400/50 bg-amber-500/15 px-4 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-500/25 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                        >
+                          <QrCode className="h-4 w-4" />
+                          VietQR · {VIP_MONTHLY_CONFIG.priceVnd.toLocaleString('en-US')}đ
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Top-up Packages Grid with PayPal ($ USD) + VietQR (VND) */}
+                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+                    {TOPUP_PACKAGES.map((pkg) => {
+                      const firstTimeAvailable =
+                        pkg.bonusDiamondsFirstTime > 0 &&
+                        !profile?.firstTopUpPackagesUsed.includes(pkg.id);
+
+                      return (
+                        <div
+                          key={pkg.id}
+                          className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#10182b] p-4"
+                        >
+                          <div>
+                            {pkg.badge && (
+                              <div className="text-[11px] font-bold text-amber-400">
+                                {firstTimeAvailable ? 'X2 NẠP ĐẦU' : pkg.badge}
+                              </div>
+                            )}
+                            <h4 className="mt-1 font-bold text-white">{pkg.name}</h4>
+                            <div className="mt-2 font-mono text-xl font-black text-cyan-300 tabular-nums">
+                              +{pkg.diamonds.toLocaleString('en-US')} KC
+                            </div>
+                            {firstTimeAvailable && (
+                              <div className="mt-0.5 text-xs font-semibold text-emerald-300">
+                                Tặng thêm +{pkg.bonusDiamondsFirstTime.toLocaleString('en-US')} KC lần đầu
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="mt-4 space-y-2">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleStartPayPalCheckout(pkg.id)}
+                              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#ffc439] px-3 py-2 text-xs font-bold text-slate-950 hover:bg-[#f4b728] whitespace-nowrap transition-colors cursor-pointer"
+                            >
+                              <CreditCard className="h-3.5 w-3.5" />
+                              PayPal · ${pkg.priceUsd.toFixed(2)}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleStartVietQrCheckout(pkg.id)}
+                              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-cyan-400/35 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 whitespace-nowrap transition-colors cursor-pointer"
+                            >
+                              <QrCode className="h-3.5 w-3.5" />
+                              VietQR · {pkg.priceVnd.toLocaleString('en-US')}đ
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+
+              {shopTab === 'RUNES' && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { id: 'ALL', label: `Tất Cả (${RUNE_CATALOG.length})` },
+                          { id: 'RED', label: 'Ngọc Đỏ (Công / Chí Mạng)' },
+                          { id: 'PURPLE', label: 'Ngọc Tím (Tốc / ST CM / Nộ)' },
+                          { id: 'GREEN', label: 'Ngọc Xanh (Máu / Giáp / Hồi Chiêu)' },
+                        ] as const
+                      ).map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => setRuneColorFilter(f.id)}
+                          className={`rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                            runeColorFilter === f.id
+                              ? 'bg-amber-500 text-slate-950'
+                              : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                    {onInspectHero && (
+                      <button
+                        type="button"
+                        onClick={() => onInspectHero(focusedFighter)}
+                        className="rounded-lg bg-purple-600 hover:bg-purple-500 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer"
+                      >
+                        Mở Bảng Ngọc Tướng
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                    {RUNE_CATALOG.filter(
+                      (r) => runeColorFilter === 'ALL' || r.color === runeColorFilter
+                    ).map((rune) => {
+                      const owned = profile?.ownedRunes?.includes(rune.id) ?? false;
+                      return (
+                        <div
+                          key={rune.id}
+                          className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#10182b] p-4"
+                        >
+                          <div>
+                            <div className="flex items-center justify-between text-[11px] font-bold">
+                              <span style={{ color: rune.accentHex }}>
+                                {rune.color} · {rune.rarity === 'MYTHIC_QUEST' ? 'THẦN THOẠI (NHIỆM VỤ)' : rune.rarity}
+                              </span>
+                              <span className="text-slate-400">Bậc {rune.tierLevel}</span>
+                            </div>
+                            <h4 className="mt-1 text-sm font-bold text-white">{rune.name}</h4>
+                            <p className="mt-1 text-xs text-slate-400">{rune.description}</p>
+                            <div className="mt-2 text-[11px] font-mono text-amber-200">
+                              {[
+                                rune.bonuses.attackPct ? `+${rune.bonuses.attackPct}% Công` : null,
+                                rune.bonuses.critRatePct ? `+${rune.bonuses.critRatePct}% CM` : null,
+                                rune.bonuses.critDamagePct ? `+${rune.bonuses.critDamagePct}% ST CM` : null,
+                                rune.bonuses.hpBonus ? `+${rune.bonuses.hpBonus} HP` : null,
+                                rune.bonuses.defensePct ? `+${rune.bonuses.defensePct}% Giáp` : null,
+                                rune.bonuses.moveSpeedPct ? `+${rune.bonuses.moveSpeedPct}% Tốc` : null,
+                                rune.bonuses.rageGainPct ? `+${rune.bonuses.rageGainPct}% Nộ` : null,
+                                rune.bonuses.cooldownHastePct ? `+${rune.bonuses.cooldownHastePct}% Hồi Chiêu` : null,
+                                rune.bonuses.lifestealPct ? `+${rune.bonuses.lifestealPct}% Hút Máu` : null,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </div>
+                          </div>
+
+                          <div className="mt-3 pt-2.5 border-t border-white/10 flex flex-wrap gap-2">
+                            {owned ? (
+                              <span className="rounded-md bg-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-300">
+                                Đã Sở Hữu
+                              </span>
+                            ) : rune.questUnlockId ? (
+                              <button
+                                type="button"
+                                onClick={() => onSwitchModal?.('QUESTS_LOGIN')}
+                                className="w-full rounded-lg bg-purple-600 hover:bg-purple-500 px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
+                              >
+                                Nhận Qua Nhiệm Vụ →
+                              </button>
+                            ) : (
+                              <>
+                                {rune.goldPrice !== null && (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void runAction(async () => {
+                                        await liveOpsClient.purchaseItem({
+                                          itemType: 'RUNE',
+                                          itemId: rune.id,
+                                          currency: 'GOLD',
+                                        });
+                                      }, `Đã mua ${rune.name}!`)
+                                    }
+                                    className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 cursor-pointer"
+                                  >
+                                    {rune.goldPrice.toLocaleString('en-US')} Vàng
+                                  </button>
+                                )}
+                                {rune.diamondPrice !== null && (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void runAction(async () => {
+                                        await liveOpsClient.purchaseItem({
+                                          itemType: 'RUNE',
+                                          itemId: rune.id,
+                                          currency: 'DIAMONDS',
+                                        });
+                                      }, `Đã mua ${rune.name}!`)
+                                    }
+                                    className="rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-400 cursor-pointer"
+                                  >
+                                    {rune.diamondPrice} KC
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {shopTab === 'COSMETICS' && (
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                  {COSMETIC_ITEMS.map((item) => {
+                    const owned =
+                      profile?.ownedCosmetics.includes(item.id) || item.diamondPrice === 0;
+                    const equipped =
+                      item.category === 'POSTER_FRAME'
+                        ? profile?.posterFrameId === item.id
+                        : profile?.loadouts[focusedFighter]?.equippedKoEffectId === item.id;
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#10182b] p-4"
+                      >
+                        <div>
+                          <div className="text-xs font-semibold text-amber-300">
+                            {item.category === 'KO_EFFECT'
+                              ? 'HIỆU ỨNG K.O. FINISHER'
+                              : 'KHUNG TRUY NÃ CÁ NHÂN'}
+                          </div>
+                          <h4 className="mt-1 text-base font-bold text-white">{item.name}</h4>
+                          <p className="mt-1 text-xs text-slate-400">{item.description}</p>
+                        </div>
+
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          {owned ? (
+                            <button
+                              type="button"
+                              disabled={busy || equipped}
+                              onClick={() =>
+                                void runAction(async () => {
+                                  if (item.category === 'POSTER_FRAME') {
+                                    await liveOpsClient.equipLoadout({ posterFrameId: item.id });
+                                  } else {
+                                    await liveOpsClient.equipLoadout({
+                                      fighterLoadout: {
+                                        fighterId: focusedFighter,
+                                        equippedKoEffectId: item.id,
+                                      },
+                                    });
+                                  }
+                                }, `Đã trang bị ${item.name}!`)
+                              }
+                              className={`rounded-lg px-4 py-2 text-xs font-bold cursor-pointer ${
+                                equipped
+                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  : 'bg-slate-800 text-white hover:bg-slate-700'
+                              }`}
+                            >
+                              {equipped ? 'Đang Sử Dụng' : 'Trang Bị Ngay'}
+                            </button>
+                          ) : (
+                            <>
+                              {item.goldPrice !== null && (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void runAction(async () => {
+                                      await liveOpsClient.purchaseItem({
+                                        itemType: 'COSMETIC',
+                                        itemId: item.id,
+                                        currency: 'GOLD',
+                                      });
+                                    }, `Đã mở khóa ${item.name}!`)
+                                  }
+                                  className="rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 cursor-pointer"
+                                >
+                                  {item.goldPrice.toLocaleString('en-US')} Vàng
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  void runAction(async () => {
+                                    await liveOpsClient.purchaseItem({
+                                      itemType: 'COSMETIC',
+                                      itemId: item.id,
+                                      currency: 'DIAMONDS',
+                                    });
+                                  }, `Đã mở khóa ${item.name}!`)
+                                }
+                                className="rounded-lg bg-cyan-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-400 cursor-pointer"
+                              >
+                                {item.diamondPrice} KC
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {shopTab === 'WHEEL' && (
+                <div className="mx-auto max-w-xl rounded-xl border border-amber-500/30 bg-[#10182b] p-6 text-center">
+                  <Gift className="mx-auto h-10 w-10 text-amber-400" />
+                  <h3 className="mt-2 font-display text-2xl font-bold text-white">
+                    Vòng Quay Kho Báu Hải Tặc Mỗi Ngày
+                  </h3>
+                  <p className="mt-2 text-sm text-slate-300">
+                    Mỗi ngày quay 1 lần hoàn toàn miễn phí để nhận ngẫu nhiên từ 500 – 1,200 Vàng kèm 15 – 40 Kim Cương!
+                  </p>
+                  <button
+                    type="button"
+                    disabled={busy || !profile?.canSpinDailyWheel}
+                    onClick={() =>
+                      void runAction(async () => {
+                        const prize = await liveOpsClient.claimRewardedAd('DAILY_PIRATE_WHEEL');
+                        setFeedback(`Chúc mừng! Bạn quay trúng: ${prize.label}`);
+                      })
+                    }
+                    className="mt-5 inline-flex items-center gap-2 rounded-lg bg-amber-500 px-6 py-3 text-sm font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-50 cursor-pointer"
+                  >
+                    <Play className="h-4 w-4" />
+                    {profile?.canSpinDailyWheel
+                      ? 'Quay Thưởng Miễn Phí Hôm Nay'
+                      : 'Đã Nhận Thưởng Hôm Nay (Quay Lại Ngày Mai)'}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ==================== 3. 30-TIER BOUNTY PASS ==================== */}
+          {activeModal === 'BOUNTY_PASS' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-500/35 bg-[#10182b] p-4">
+                <div>
+                  <div className="text-xs font-semibold text-amber-300">
+                    CẤP HIỆN TẠI: TIER {profile?.currentPassTier ?? 1} / {BOUNTY_PASS_CONFIG.maxTier} ·{' '}
+                    {profile?.passXp ?? 0} XP
+                  </div>
+                  <h3 className="font-display text-xl font-bold text-white">
+                    {BOUNTY_PASS_CONFIG.seasonName}
+                  </h3>
+                  <p className="text-xs text-slate-300">
+                    Hoàn thành trận đấu & nhiệm vụ ngày để lên cấp. Tier 30 mở khóa Skin Mythic Hoàng Kim Đế Vương!
+                  </p>
+                </div>
+
+                {!profile?.isPremiumPass ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void runAction(async () => {
+                        await liveOpsClient.unlockPremiumPass();
+                      }, 'Đã nâng cấp Bounty Pass Cao Cấp (+2 Cấp Tức Thì)!')
+                    }
+                    className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-400 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Award className="h-4 w-4" />
+                    Mở Nhánh Cao Cấp ({BOUNTY_PASS_CONFIG.premiumDiamondCost} KC · Tặng +2 Cấp)
+                  </button>
+                ) : (
+                  <span className="text-sm font-bold text-emerald-300">
+                    Đã Kích Hoạt Nhánh Cao Cấp
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+                {BOUNTY_PASS_TIERS.map((row) => {
+                  const unlocked = (profile?.currentPassTier ?? 1) >= row.tier;
+                  const freeClaimed = profile?.claimedPassFreeTiers.includes(row.tier);
+                  const premClaimed = profile?.claimedPassPremiumTiers.includes(row.tier);
+
+                  return (
+                    <div
+                      key={row.tier}
+                      className={`rounded-xl border p-3.5 ${
+                        unlocked
+                          ? 'border-amber-400/35 bg-[#111a2f]'
+                          : 'border-white/10 bg-[#0d1323] opacity-75'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-xs font-bold">
+                        <span className="text-amber-300">CẤP {row.tier}</span>
+                        {!unlocked && <Lock className="h-3.5 w-3.5 text-slate-500" />}
+                      </div>
+
+                      {/* Free Track */}
+                      <div className="mt-2 rounded-lg border border-white/10 bg-slate-950/70 p-2.5 text-xs">
+                        <div className="text-[11px] text-slate-400">Nhánh Miễn Phí</div>
+                        <div className="font-semibold text-white">
+                          +{row.freeGold} Vàng
+                          {row.freeDiamonds > 0 ? ` · +${row.freeDiamonds} KC` : ''}
+                        </div>
+                        <button
+                          type="button"
+                          disabled={busy || !unlocked || freeClaimed}
+                          onClick={() =>
+                            void runAction(async () => {
+                              await liveOpsClient.claimPassTier(row.tier, 'FREE');
+                            }, `Đã nhận quà Pass Miễn Phí Cấp ${row.tier}!`)
+                          }
+                          className="mt-1.5 w-full rounded bg-slate-800 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-45 cursor-pointer"
+                        >
+                          {freeClaimed ? 'Đã Nhận' : 'Nhận Miễn Phí'}
+                        </button>
+                      </div>
+
+                      {/* Premium Track */}
+                      <div className="mt-2 rounded-lg border border-amber-500/25 bg-amber-950/20 p-2.5 text-xs">
+                        <div className="text-[11px] text-amber-300">Nhánh Cao Cấp</div>
+                        <div className="font-semibold text-white">
+                          +{row.premiumGold} Vàng · +{row.premiumDiamonds} KC
+                        </div>
+                        {row.premiumLabel && (
+                          <div className="mt-0.5 text-[11px] font-bold text-amber-300">
+                            {row.premiumLabel}
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          disabled={busy || !unlocked || !profile?.isPremiumPass || premClaimed}
+                          onClick={() =>
+                            void runAction(async () => {
+                              await liveOpsClient.claimPassTier(row.tier, 'PREMIUM');
+                            }, `Đã nhận quà Pass Cao Cấp Cấp ${row.tier}!`)
+                          }
+                          className="mt-1.5 w-full rounded bg-amber-500 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-40 cursor-pointer"
+                        >
+                          {premClaimed ? 'Đã Nhận' : 'Nhận Cao Cấp'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* ==================== 4. QUESTS, 7-DAY LOGIN & ?ref=CODE REFERRAL ==================== */}
+          {activeModal === 'QUESTS_LOGIN' && (
+            <div className="space-y-5">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setQuestTab('QUESTS')}
+                  className={`rounded-lg px-4 py-2 text-xs font-bold whitespace-nowrap cursor-pointer ${
+                    questTab === 'QUESTS'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  Nhiệm Vụ Ngày & Rương Năng Động
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQuestTab('LOGIN7')}
+                  className={`rounded-lg px-4 py-2 text-xs font-bold whitespace-nowrap cursor-pointer ${
+                    questTab === 'LOGIN7'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  Điểm Danh 7 Ngày Tân Thế Giới
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQuestTab('REFERRAL')}
+                  className={`rounded-lg px-4 py-2 text-xs font-bold whitespace-nowrap cursor-pointer ${
+                    questTab === 'REFERRAL'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  Chiêu Mộ Đồng Đội (?ref={profile?.referralCode ?? 'GLD'})
+                </button>
+              </div>
+
+              {questTab === 'QUESTS' && (
+                <div className="space-y-4">
+                  {/* Activity Chests 25 / 50 / 75 / 100 */}
+                  <div className="rounded-xl border border-white/10 bg-[#10182b] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <div>
+                        <div className="text-xs font-semibold text-amber-300">
+                          ĐIỂM NĂNG ĐỘNG HÔM NAY: {profile?.dailyActivityPoints ?? 0} / 100
+                        </div>
+                        <div className="text-xs text-slate-400">
+                          Hoàn thành nhiệm vụ ngày để mở 4 Rương Năng Động nhận Kim Cương miễn phí
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {ACTIVITY_CHEST_THRESHOLDS.map((ch) => {
+                          const claimed = profile?.claimedActivityChests.includes(ch.threshold);
+                          const ready = (profile?.dailyActivityPoints ?? 0) >= ch.threshold;
+                          return (
+                            <button
+                              key={ch.threshold}
+                              type="button"
+                              disabled={busy || !ready || claimed}
+                              onClick={() =>
+                                void runAction(async () => {
+                                  await liveOpsClient.claimActivityChest(ch.threshold);
+                                }, `Đã mở Rương Năng Động mốc ${ch.threshold}: +${ch.gold} Vàng +${ch.diamonds} KC!`)
+                              }
+                              className={`rounded-lg border px-3.5 py-2 text-xs font-bold tabular-nums whitespace-nowrap cursor-pointer ${
+                                claimed
+                                  ? 'border-emerald-500/30 bg-emerald-950/30 text-emerald-300'
+                                  : ready
+                                    ? 'border-amber-400 bg-amber-500 text-slate-950'
+                                    : 'border-white/10 bg-slate-950 text-slate-400'
+                              }`}
+                            >
+                              Mốc {ch.threshold} · {claimed ? 'Đã Mở' : `+${ch.diamonds} KC`}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Quest List */}
+                  <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                    {QUEST_TEMPLATES.map((qt) => {
+                      const state = profile?.quests?.[qt.id] ?? {
+                        questId: qt.id,
+                        progress: 0,
+                        claimed: false,
+                      };
+                      const done = state.progress >= qt.target;
+                      return (
+                        <div
+                          key={qt.id}
+                          className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#10182b] p-4"
+                        >
+                          <div>
+                            <div className="text-[11px] font-semibold text-amber-300">
+                              {qt.period === 'DAILY' ? 'NHIỆM VỤ NGÀY' : 'NHIỆM VỤ TUẦN'} · Tiến độ{' '}
+                              {state.progress}/{qt.target}
+                            </div>
+                            <div className="mt-0.5 text-sm font-bold text-white">{qt.title}</div>
+                            <div className="mt-1 text-xs text-slate-300">
+                              Thưởng: +{qt.rewardGold} Vàng · +{qt.rewardDiamonds} KC · +{qt.rewardPassXp} Pass XP
+                            </div>
+                            {qt.rewardRuneId && (() => {
+                              const rwRune = getRuneById(qt.rewardRuneId);
+                              if (!rwRune) return null;
+                              const alreadyOwned = profile?.ownedRunes?.includes(rwRune.id);
+                              return (
+                                <div className="mt-1.5 inline-flex items-center gap-1.5 rounded bg-purple-950/60 border border-purple-400/35 px-2 py-0.5 text-[11px] font-semibold text-purple-200">
+                                  <span>Ngọc Thần Thoại: {rwRune.name}</span>
+                                  {alreadyOwned && <span className="text-emerald-300">(Đã có)</span>}
+                                </div>
+                              );
+                            })()}
+                          </div>
+                          <button
+                            type="button"
+                            disabled={busy || !done || state.claimed}
+                            onClick={() =>
+                              void runAction(async () => {
+                                const res = await liveOpsClient.claimQuest(qt.id);
+                                const unlockedRune = res.unlockedRuneId ? getRuneById(res.unlockedRuneId) : null;
+                                setFeedback(
+                                  unlockedRune
+                                    ? `Đã nhận thưởng: +${qt.rewardGold} Vàng +${qt.rewardDiamonds} KC + Mở khóa Ngọc "${unlockedRune.name}"!`
+                                    : `Đã nhận thưởng nhiệm vụ: +${qt.rewardGold} Vàng +${qt.rewardDiamonds} KC!`
+                                );
+                              })
+                            }
+                            className={`rounded-lg px-4 py-2 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+                              state.claimed
+                                ? 'bg-emerald-500/20 text-emerald-300'
+                                : done
+                                  ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+                                  : 'bg-slate-900 text-slate-500'
+                            }`}
+                          >
+                            {state.claimed ? 'Đã Nhận' : done ? 'Nhận Quà' : 'Đang Làm'}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {questTab === 'LOGIN7' && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+                    {SEVEN_DAY_LOGIN_REWARDS.map((item) => {
+                      const currentCycleDay = ((profile?.loginStreak ?? 0) % 7) + 1;
+                      const isTodayClaimable =
+                        profile?.canClaimLoginToday && item.day === currentCycleDay;
+                      const alreadyClaimedInCycle =
+                        !profile?.canClaimLoginToday &&
+                        item.day <= ((profile?.loginStreak ?? 1) % 7 || 7);
+
+                      return (
+                        <div
+                          key={item.day}
+                          className={`flex flex-col justify-between rounded-xl border p-3.5 text-center ${
+                            isTodayClaimable
+                              ? 'border-amber-400 bg-amber-500/15'
+                              : 'border-white/10 bg-[#10182b]'
+                          }`}
+                        >
+                          <div>
+                            <div className="text-xs font-bold text-amber-300">NGÀY {item.day}</div>
+                            <div className="mt-1 text-xs font-semibold text-white">{item.label}</div>
+                            <div className="mt-2 font-mono text-sm font-bold text-amber-200 tabular-nums">
+                              +{item.gold.toLocaleString('en-US')} Vàng
+                            </div>
+                            <div className="font-mono text-xs font-bold text-cyan-300 tabular-nums">
+                              +{item.diamonds} KC
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={busy || !isTodayClaimable}
+                            onClick={() =>
+                              void runAction(async () => {
+                                const r = await liveOpsClient.claimDailyLogin();
+                                setFeedback(
+                                  `Điểm danh Ngày ${r.reward.day} thành công: +${r.reward.gold} Vàng +${r.reward.diamonds} KC!`
+                                );
+                              })
+                            }
+                            className={`mt-3 rounded-lg py-1.5 text-xs font-bold cursor-pointer ${
+                              isTodayClaimable
+                                ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+                                : alreadyClaimedInCycle
+                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  : 'bg-slate-900 text-slate-500'
+                            }`}
+                          >
+                            {isTodayClaimable
+                              ? 'Nhận Ngay'
+                              : alreadyClaimedInCycle
+                                ? 'Đã Nhận'
+                                : 'Chờ Mở'}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {questTab === 'REFERRAL' && (
+                <div className="space-y-4">
+                  <div className="rounded-xl border border-amber-500/30 bg-[#10182b] p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <div>
+                        <div className="flex items-center gap-2 text-xs font-bold text-amber-300">
+                          <Users className="h-4 w-4" />
+                          HỆ THỐNG CHIÊU MỘ HẠM ĐỘI · ĐÃ ĐỦ ĐIỀU KIỆN:{' '}
+                          {profile?.qualifiedInviteesCount ?? 0} ĐỒNG ĐỘI
+                        </div>
+                        <p className="mt-1 text-xs text-slate-300">
+                          Bạn mới vào qua link của bạn nhận ngay{' '}
+                          <strong>
+                            {REFERRAL_CONFIG.inviteeWelcomeGold.toLocaleString('en-US')} Vàng +{' '}
+                            {REFERRAL_CONFIG.inviteeWelcomeDiamonds} KC
+                          </strong>
+                          . Khi người đó hoàn thành {REFERRAL_CONFIG.matchesRequiredToQualify} trận, bạn nhận{' '}
+                          <strong>
+                            +{REFERRAL_CONFIG.inviterPerQualifiedGold.toLocaleString('en-US')} Vàng +{' '}
+                            {REFERRAL_CONFIG.inviterPerQualifiedDiamonds} KC
+                          </strong>{' '}
+                          và tính mốc Skin Lửa Xanh Cyber!
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const url = `${window.location.origin}${window.location.pathname}?ref=${profile?.referralCode ?? ''}`;
+                          try {
+                            await navigator.clipboard.writeText(url);
+                            setCopiedRef(true);
+                            window.setTimeout(() => setCopiedRef(false), 2000);
+                          } catch {
+                            // Ignore
+                          }
+                        }}
+                        className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-amber-400 whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <Copy className="h-4 w-4" />
+                        {copiedRef ? 'Đã Sao Chép Link Mời' : 'Sao Chép Link Chiêu Mộ'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {REFERRAL_CONFIG.milestones.map((ms) => {
+                      const claimed = profile?.claimedReferralMilestones.includes(ms.count);
+                      const ready = (profile?.qualifiedInviteesCount ?? 0) >= ms.count;
+
+                      return (
+                        <div
+                          key={ms.count}
+                          className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#10182b] p-4"
+                        >
+                          <div>
+                            <div className="text-xs font-bold text-amber-300">
+                              MỐC {ms.count} ĐỒNG ĐỘI
+                            </div>
+                            <div className="mt-1 text-sm font-bold text-white">{ms.label}</div>
+                            <div className="mt-2 font-mono text-xs text-slate-300 tabular-nums">
+                              +{ms.gold.toLocaleString('en-US')} Vàng · +{ms.diamonds} KC
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={busy || !ready || claimed}
+                            onClick={() =>
+                              void runAction(async () => {
+                                await liveOpsClient.claimReferralMilestone(ms.count);
+                              }, `Đã nhận thưởng Mốc Chiêu Mộ ${ms.count} Đồng Đội!`)
+                            }
+                            className={`mt-4 rounded-lg py-2 text-xs font-bold cursor-pointer ${
+                              claimed
+                                ? 'bg-emerald-500/20 text-emerald-300'
+                                : ready
+                                  ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+                                  : 'bg-slate-900 text-slate-500'
+                            }`}
+                          >
+                            {claimed ? 'Đã Nhận' : ready ? 'Nhận Thưởng Mốc' : `Cần ${ms.count} người`}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ==================== 5. TOP 100 BOUNTY LEADERBOARD ==================== */}
+          {activeModal === 'LEADERBOARD' && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between text-xs text-slate-400">
+                <span>Xếp hạng cập nhật trực tiếp theo Mức Truy Nã (Bounty ELO)</span>
+                <span className="tabular-nums">
+                  Tài khoản của bạn: {formatBountyCompact(profile?.bountyElo ?? 30_000_000)}
+                </span>
+              </div>
+
+              <div className="overflow-hidden rounded-xl border border-white/10 bg-[#10182b]">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-white/10 bg-slate-950/80 text-xs text-slate-400">
+                    <tr>
+                      <th className="px-4 py-3">Hạng</th>
+                      <th className="px-4 py-3">Thuyền Trưởng</th>
+                      <th className="px-4 py-3">Danh Hiệu</th>
+                      <th className="px-4 py-3">Tướng Chủ Lực</th>
+                      <th className="px-4 py-3 text-right">Thắng / Trận</th>
+                      <th className="px-4 py-3 text-right">Mức Truy Nã</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5 tabular-nums">
+                    {leaderboard.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-4 py-8 text-center text-xs text-slate-400">
+                          Chưa có dữ liệu bảng xếp hạng. Hãy đấu 1 trận để ghi danh!
+                        </td>
+                      </tr>
+                    ) : (
+                      leaderboard.map((row) => {
+                        const rMeta = getBountyTierMeta(row.rankTier);
+                        const fEntry =
+                          FIGHTER_CATALOG[row.showcaseFighterId] ?? FIGHTER_CATALOG.luffy;
+                        const isMe = row.uid === profile?.uid;
+                        return (
+                          <tr
+                            key={row.uid}
+                            className={isMe ? 'bg-amber-500/10 font-semibold' : 'hover:bg-white/[0.02]'}
+                          >
+                            <td className="px-4 py-2.5 font-mono font-bold text-amber-300">
+                              #{row.rank}
+                            </td>
+                            <td className="px-4 py-2.5 text-white">
+                              <span className="inline-flex items-center gap-1.5">
+                                {row.rank <= 3 && <Trophy className="h-3.5 w-3.5 text-amber-400" />}
+                                {row.username}
+                                {row.isVip && (
+                                  <span className="text-[10px] font-bold text-amber-300">· VIP</span>
+                                )}
+                              </span>
+                            </td>
+                            <td className="px-4 py-2.5 text-xs text-slate-300">{rMeta.titleVi}</td>
+                            <td className="px-4 py-2.5 text-xs text-slate-300">
+                              <div className="flex items-center gap-2.5">
+                                <div className="h-10 w-8 shrink-0 overflow-hidden rounded border border-white/15 bg-slate-950">
+                                  <CharacterPortrait
+                                    id={row.showcaseFighterId}
+                                    className="h-full w-full"
+                                  />
+                                </div>
+                                <span>
+                                  {fEntry.commercialName} · {fEntry.tier}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="px-4 py-2.5 text-right font-mono text-xs text-slate-300">
+                              {row.wins}/{row.matchesPlayed}
+                            </td>
+                            <td className="px-4 py-2.5 text-right font-mono font-bold text-amber-300">
+                              {formatBountyCompact(row.bountyElo)}
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

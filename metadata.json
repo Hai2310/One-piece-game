@@ -1,0 +1,6 @@
+{
+  "name": "Grand Line Duel 3D",
+  "description": "Multi-form 3D anime arena fighter built with Three.js featuring Luffy Gear 2-5, Zoro, Sanji, and Kaido.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

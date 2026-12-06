@@ -1,0 +1,141 @@
+{
+  "inputBufferMs": 180,
+  "perfectGuardWindowMs": 200,
+  "hakiClashWindowMs": 220,
+  "hitstopFrames": {
+    "light": 3,
+    "heavy": 6,
+    "skill": 8,
+    "ultimate": 14
+  },
+  "controls": {
+    "P1": {
+      "move": [
+        "KeyW",
+        "KeyA",
+        "KeyS",
+        "KeyD"
+      ],
+      "jump": "Space",
+      "dash_soru": "ShiftLeft",
+      "light_attack": "KeyJ",
+      "heavy_attack": "KeyL",
+      "block_parry": "KeyK",
+      "skill_1": "KeyU",
+      "skill_2": "KeyI",
+      "ultimate": "KeyO",
+      "transform_step_up": "KeyT",
+      "transform_direct": [
+        "Digit1",
+        "Digit2",
+        "Digit3",
+        "Digit4",
+        "Digit5"
+      ],
+      "subform_toggle": "KeyR",
+      "lock_on_toggle": "KeyQ"
+    },
+    "P2": {
+      "move": [
+        "ArrowUp",
+        "ArrowLeft",
+        "ArrowDown",
+        "ArrowRight"
+      ],
+      "jump": "Numpad0",
+      "dash_soru": "ShiftRight",
+      "light_attack": "Numpad1",
+      "heavy_attack": "Numpad3",
+      "block_parry": "Numpad2",
+      "skill_1": "Numpad4",
+      "skill_2": "Numpad5",
+      "ultimate": "Numpad6",
+      "transform_step_up": "NumpadAdd",
+      "transform_direct": [
+        "Numpad7",
+        "Numpad8",
+        "Numpad9",
+        "NumpadDivide",
+        "NumpadMultiply"
+      ],
+      "subform_toggle": "NumpadSubtract"
+    }
+  },
+  "comboTree": [
+    {
+      "sequence": "J -> J -> J",
+      "name": "Light Rush Combo",
+      "effect": "Fast 3-hit knockback, +12 Haki"
+    },
+    {
+      "sequence": "J -> J -> L",
+      "name": "Sky Launcher",
+      "effect": "Launches enemy upward for Air Combo"
+    },
+    {
+      "sequence": "J -> L -> J",
+      "name": "Guard Crusher",
+      "effect": "High shield damage, breaks normal guard"
+    },
+    {
+      "sequence": "L -> L",
+      "name": "Heavy Smash",
+      "effect": "Super armor startup, strong knockback"
+    },
+    {
+      "sequence": "Hold L (0.5s)",
+      "name": "Haki Charged Strike",
+      "effect": "Unblockable red-black Haki blow"
+    },
+    {
+      "sequence": "Air: J -> J -> L",
+      "name": "Aerial Meteor Slam",
+      "effect": "Spikes enemy into ground creating crater VFX"
+    },
+    {
+      "sequence": "Shift + J",
+      "name": "Soru Dash Strike",
+      "effect": "Instant gap-close slash/punch with afterimages"
+    },
+    {
+      "sequence": "K (timed 0.2s)",
+      "name": "Perfect Guard / Observation Dodge",
+      "effect": "0 dmg, slow-mo 0.25s, stuns attacker +18 Haki"
+    },
+    {
+      "sequence": "K + J",
+      "name": "Haki Counter",
+      "effect": "Spends 20 Stamina to interrupt incoming rush"
+    },
+    {
+      "sequence": "U + I (Simultaneous)",
+      "name": "Conqueror's Haki Burst",
+      "effect": "Spends 35 Haki to escape hitstun & blow enemy away"
+    },
+    {
+      "sequence": "W + U / S + U / U",
+      "name": "Directional Skill 1 Variants",
+      "effect": "3 distinct form-specific moves per character"
+    },
+    {
+      "sequence": "W + I / I",
+      "name": "Directional Skill 2 Variants",
+      "effect": "2 distinct heavy signature moves per form"
+    },
+    {
+      "sequence": "T or 1-5",
+      "name": "Multi-Stage Transformation",
+      "effect": "Invulnerable burst (0.6s) + shockwave + new moveset"
+    },
+    {
+      "sequence": "Shift + T",
+      "name": "De-Transform (Conserve Haki)",
+      "effect": "Returns to Base instantly to stop Haki drain"
+    },
+    {
+      "sequence": "O (100% Haki)",
+      "name": "Form-Specific Cinematic Ultimate",
+      "effect": "Camera zoom, impact frames, massive finisher"
+    }
+  ]
+}

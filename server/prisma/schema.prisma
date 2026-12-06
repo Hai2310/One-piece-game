@@ -1,0 +1,203 @@
+// Grand Sea Clash 3D — Commercial Live-Ops Schema (SQLite Local Dev / PostgreSQL Production)
+// Switch `provider = "postgresql"` when deploying to Railway / Render / Fly.io / Cloud Run.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("PRISMA_DB_URL")
+}
+
+enum AuthProvider {
+  GUEST
+  GOOGLE
+  EMAIL
+}
+
+enum ItemType {
+  FIGHTER
+  SKIN
+  SKILL_VARIANT
+  AWAKEN_TIER
+  KO_EFFECT
+  POSTER_FRAME
+  EMOTE
+}
+
+enum QuestPeriod {
+  DAILY
+  WEEKLY
+  ACHIEVEMENT
+}
+
+enum CurrencyKind {
+  GOLD
+  DIAMOND
+}
+
+enum LedgerReason {
+  MATCH_REWARD
+  QUEST_CLAIM
+  SHOP_BUY
+  VIP_DAILY
+  TOPUP
+  REFERRAL
+  AD_BONUS
+  LOGIN_STREAK
+  PASS_REWARD
+}
+
+enum PaymentProvider {
+  SEPAY_VIETQR
+  STRIPE
+  MOCK_DEV
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+model User {
+  id               String           @id @default(uuid())
+  username         String
+  email            String?          @unique
+  authProvider     AuthProvider     @default(GUEST)
+  gold             Int              @default(2500)
+  diamonds         Int              @default(150)
+  bountyElo        Int              @default(30000000)
+  highestBounty    Int              @default(30000000)
+  rankTier         String           @default("ROOKIE")
+  vipExpireAt      DateTime?
+  vipLevel         Int              @default(0)
+  passXp           Int              @default(0)
+  isPremiumPass    Boolean          @default(false)
+  referralCode     String           @unique
+  referredByUserId String?
+  loginStreak      Int              @default(1)
+  lastLoginDate    String           @default("")
+  matchesPlayed    Int              @default(0)
+  wins             Int              @default(0)
+  createdAt        DateTime         @default(now())
+
+  inventory        UserInventory[]
+  loadouts         UserLoadout[]
+  quests           UserQuest[]
+  ledgerEntries    CurrencyLedger[]
+  paymentOrders    PaymentOrder[]
+  matchesAsP1      MatchHistory[]   @relation("MatchPlayer1")
+  matchesAsP2      MatchHistory[]   @relation("MatchPlayer2")
+  referralsSent    ReferralReward[] @relation("InviterUser")
+}
+
+model UserInventory {
+  id         String   @id @default(uuid())
+  userId     String
+  itemType   ItemType
+  itemId     String
+  unlockedAt DateTime @default(now())
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, itemType, itemId])
+  @@index([userId])
+}
+
+model UserLoadout {
+  id                    String @id @default(uuid())
+  userId                String
+  fighterId             String
+  equippedSkinId        String
+  equippedSkill1Id      String
+  equippedSkill2Id      String
+  equippedKoEffectId    String
+  unlockedMaxAwakenTier Int    @default(2)
+
+  user                  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, fighterId])
+}
+
+model UserQuest {
+  id        String      @id @default(uuid())
+  userId    String
+  questId   String
+  period    QuestPeriod
+  progress  Int         @default(0)
+  target    Int
+  claimed   Boolean     @default(false)
+  expiresAt DateTime
+
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questId, expiresAt])
+  @@index([userId, period])
+}
+
+model ReferralReward {
+  id                  String   @id @default(uuid())
+  inviterUserId       String
+  inviteeUserId       String   @unique
+  inviteeMatchesCount Int      @default(0)
+  rewardUnlocked      Boolean  @default(false)
+  ipHash              String
+  createdAt           DateTime @default(now())
+
+  inviter             User     @relation("InviterUser", fields: [inviterUserId], references: [id], onDelete: Cascade)
+
+  @@index([inviterUserId])
+}
+
+model CurrencyLedger {
+  id           String       @id @default(uuid())
+  userId       String
+  currency     CurrencyKind
+  amount       Int
+  reason       LedgerReason
+  balanceAfter Int
+  idempotencyKey String?    @unique
+  createdAt    DateTime     @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model PaymentOrder {
+  id              String          @id @default(uuid())
+  userId          String
+  provider        PaymentProvider
+  packageId       String
+  amountVnd       Int
+  amountUsd       Float
+  diamondsGranted Int
+  status          PaymentStatus   @default(PENDING)
+  externalTxId    String?         @unique
+  createdAt       DateTime        @default(now())
+
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+}
+
+model MatchHistory {
+  id          String   @id @default(uuid())
+  mode        String
+  player1Id   String
+  player2Id   String?
+  winnerId    String?
+  p1SquadJson String
+  p2SquadJson String
+  damageDealt Int
+  maxCombo    Int
+  bountyDelta Int
+  createdAt   DateTime @default(now())
+
+  player1     User     @relation("MatchPlayer1", fields: [player1Id], references: [id], onDelete: Cascade)
+  player2     User?    @relation("MatchPlayer2", fields: [player2Id], references: [id], onDelete: SetNull)
+
+  @@index([player1Id, createdAt])
+}
