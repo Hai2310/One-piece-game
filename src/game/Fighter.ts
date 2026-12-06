@@ -1700,7 +1700,7 @@ export class Fighter {
           formTier: this.formIndex,
           isAwakened: this.isAwakened,
           fistScaleMultiplier: 1.85,
-          pattern: 'sky_rain',
+          pattern: 'mamba_zigzag',
           targetDistance: targetDist,
         });
         this.sound.playRubberSnap();

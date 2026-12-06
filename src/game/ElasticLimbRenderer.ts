@@ -399,6 +399,13 @@ interface GatlingFistSlot {
   reach: number;
   scale: number;
   colorHex: number;
+  midX?: number;
+  midY?: number;
+  midZ?: number;
+  endX?: number;
+  endY?: number;
+  endZ?: number;
+  bent?: boolean;
 }
 
 interface GatlingTrailSlot {
@@ -423,6 +430,7 @@ interface GatlingTrailSlot {
 export class GatlingStormPool {
   public readonly group = new THREE.Group();
   private readonly fistMesh: THREE.InstancedMesh;
+  private readonly armSegMesh: THREE.InstancedMesh;
   private readonly trailMesh: THREE.InstancedMesh;
   private readonly speedLineMesh: THREE.InstancedMesh;
 
@@ -440,7 +448,7 @@ export class GatlingStormPool {
   private stormColorHex = 0xeeb890;
   private stormTrailHex = 0xfef08a;
   private stormFlaming = false;
-  private stormPattern: 'forward' | 'sky_rain' = 'forward';
+  private stormPattern: 'forward' | 'sky_rain' | 'mamba_zigzag' = 'forward';
   private stormTargetDist = 7.5;
 
   constructor() {
@@ -461,6 +469,26 @@ export class GatlingStormPool {
       new Float32Array(GATLING_FIST_POOL * 3),
       3
     );
+
+    const armSegGeo = new THREE.CylinderGeometry(0.11, 0.13, 1.0, 8);
+    armSegGeo.rotateX(Math.PI / 2);
+    const armSegMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.25,
+      metalness: 0.35,
+      emissive: 0x3b0712,
+      emissiveIntensity: 0.45,
+    });
+    this.armSegMesh = new THREE.InstancedMesh(armSegGeo, armSegMat, GATLING_FIST_POOL * 2);
+    this.armSegMesh.frustumCulled = false;
+    this.armSegMesh.instanceColor = new THREE.InstancedBufferAttribute(
+      new Float32Array(GATLING_FIST_POOL * 2 * 3),
+      3
+    );
+    for (let i = 0; i < GATLING_FIST_POOL * 2; i++) {
+      this.armSegMesh.setMatrixAt(i, _zeroMatrix);
+      this.armSegMesh.setColorAt(i, _color.setHex(0x1a0508));
+    }
 
     const trailMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
@@ -542,10 +570,11 @@ export class GatlingStormPool {
     }
 
     this.fistMesh.instanceMatrix.needsUpdate = true;
+    this.armSegMesh.instanceMatrix.needsUpdate = true;
     this.trailMesh.instanceMatrix.needsUpdate = true;
     this.speedLineMesh.instanceMatrix.needsUpdate = true;
 
-    this.group.add(this.trailMesh, this.speedLineMesh, this.fistMesh);
+    this.group.add(this.trailMesh, this.armSegMesh, this.speedLineMesh, this.fistMesh);
     this.group.visible = false;
   }
 
@@ -559,7 +588,7 @@ export class GatlingStormPool {
     formTier: number;
     isAwakened: boolean;
     fistScaleMultiplier?: number;
-    pattern?: 'forward' | 'sky_rain';
+    pattern?: 'forward' | 'sky_rain' | 'mamba_zigzag';
     targetDistance?: number;
   }): void {
     this.stormActive = true;
@@ -574,8 +603,8 @@ export class GatlingStormPool {
       (opts.formTier === 2 ? 3.2 : opts.formTier === 3 ? 1.7 : opts.formTier === 4 ? 1.55 : 1.0);
     this.stormFlaming = opts.isAwakened || opts.formTier === 1 || opts.formTier === 4;
 
-    if (this.stormPattern === 'sky_rain') {
-      // Snakeman Black Mamba: black-crimson Busoshoku Haki fists raining from the sky!
+    if (this.stormPattern === 'sky_rain' || this.stormPattern === 'mamba_zigzag') {
+      // Snakeman Black Mamba: black-crimson Busoshoku Haki fists with sharp zigzag arcs!
       this.stormColorHex = 0x1a0508;
       this.stormTrailHex = 0xf43f5e;
     } else if (opts.formTier === 4) {
@@ -602,6 +631,23 @@ export class GatlingStormPool {
   /** Spawns the colossal Final Finisher Fist at the end of the Gatling Storm! */
   public triggerFinisherPunch(reach: number, scaleOverride?: number): void {
     const finScale = scaleOverride ?? Math.max(2.6, this.stormScaleMult * 1.65);
+    if (this.stormPattern === 'mamba_zigzag') {
+      this.spawnBentFist(
+        0.35,
+        2.2,
+        0.35,
+        0,
+        8.4,
+        this.stormTargetDist * 0.48,
+        0,
+        0.45,
+        this.stormTargetDist,
+        finScale * 1.2,
+        0xe11d48,
+        0.34
+      );
+      return;
+    }
     if (this.stormPattern === 'sky_rain') {
       const oy = 9.0;
       const dist = Math.abs(0.2 - oy);
@@ -615,7 +661,11 @@ export class GatlingStormPool {
     this.stormActive = false;
     for (let i = 0; i < GATLING_FIST_POOL; i++) {
       this.fists[i].active = false;
+      this.fists[i].bent = false;
       this.fistMesh.setMatrixAt(i, _zeroMatrix);
+    }
+    for (let i = 0; i < GATLING_FIST_POOL * 2; i++) {
+      this.armSegMesh.setMatrixAt(i, _zeroMatrix);
     }
     for (let i = 0; i < GATLING_TRAIL_POOL; i++) {
       this.trails[i].active = false;
@@ -625,9 +675,75 @@ export class GatlingStormPool {
       this.speedLineMesh.setMatrixAt(i, _zeroMatrix);
     }
     this.fistMesh.instanceMatrix.needsUpdate = true;
+    this.armSegMesh.instanceMatrix.needsUpdate = true;
     this.trailMesh.instanceMatrix.needsUpdate = true;
     this.speedLineMesh.instanceMatrix.needsUpdate = true;
     this.group.visible = false;
+  }
+
+  private spawnBentFist(
+    ox: number,
+    oy: number,
+    oz: number,
+    mx: number,
+    my: number,
+    mz: number,
+    ex: number,
+    ey: number,
+    ez: number,
+    scale: number,
+    colorHex: number,
+    life = 0.25
+  ): void {
+    const idx = this.spawnCursor % GATLING_FIST_POOL;
+    this.spawnCursor++;
+    const slot = this.fists[idx];
+    slot.active = true;
+    slot.age = 0;
+    slot.life = life;
+    slot.originX = ox;
+    slot.originY = oy;
+    slot.originZ = oz;
+    slot.midX = mx;
+    slot.midY = my;
+    slot.midZ = mz;
+    slot.endX = ex;
+    slot.endY = ey;
+    slot.endZ = ez;
+    slot.bent = true;
+    slot.dirX = 0;
+    slot.dirY = 0;
+    slot.dirZ = 1;
+    slot.reach = Math.hypot(ex - mx, ey - my, ez - mz);
+    slot.scale = scale;
+    slot.colorHex = colorHex;
+
+    // Trail burst on apex -> target leg
+    const dx = ex - mx;
+    const dy = ey - my;
+    const dz = ez - mz;
+    const dLen = Math.max(0.5, Math.hypot(dx, dy, dz));
+    const nx = dx / dLen;
+    const ny = dy / dLen;
+    const nz = dz / dLen;
+    for (let layer = 0; layer < 2; layer++) {
+      const tIdx = this.trailCursor % GATLING_TRAIL_POOL;
+      this.trailCursor++;
+      const tr = this.trails[tIdx];
+      const frac = 0.35 + layer * 0.35;
+      tr.active = true;
+      tr.age = layer * 0.02;
+      tr.life = 0.14;
+      tr.x = mx + nx * dLen * frac;
+      tr.y = my + ny * dLen * frac;
+      tr.z = mz + nz * dLen * frac;
+      tr.dirX = nx;
+      tr.dirY = ny;
+      tr.dirZ = nz;
+      tr.len = dLen * 0.55;
+      tr.scale = Math.min(2.0, scale * 0.65);
+      tr.colorHex = this.stormTrailHex;
+    }
   }
 
   private spawnSingleFist(
@@ -646,6 +762,7 @@ export class GatlingStormPool {
     this.spawnCursor++;
     const slot = this.fists[idx];
     slot.active = true;
+    slot.bent = false;
     slot.age = 0;
     slot.life = life;
     slot.originX = ox;
@@ -690,11 +807,49 @@ export class GatlingStormPool {
       } else {
         anyAlive = true;
         this.spawnAccumulator += dt;
-        const interval = this.stormScaleMult >= 2.5 ? 0.085 : 0.06;
-        const perBurst = this.stormScaleMult >= 2.5 ? 2 : 3;
+        const interval =
+          this.stormPattern === 'mamba_zigzag' ? 0.05 : this.stormScaleMult >= 2.5 ? 0.085 : 0.06;
+        const perBurst =
+          this.stormPattern === 'mamba_zigzag' ? 4 : this.stormScaleMult >= 2.5 ? 2 : 3;
         while (this.spawnAccumulator >= interval) {
           this.spawnAccumulator -= interval;
-          if (this.stormPattern === 'sky_rain') {
+          if (this.stormPattern === 'mamba_zigzag') {
+            for (let k = 0; k < perBurst; k++) {
+              const side = (this.spawnCursor + k) % 2 === 0 ? 1 : -1;
+              const isHighTriangle = (this.spawnCursor + k) % 3 !== 2;
+              const ox = side * 0.42;
+              const oy = 2.0 + (Math.random() - 0.5) * 0.22;
+              const oz = 0.32;
+
+              const midX = side * (1.6 + Math.random() * 1.45);
+              const midY = isHighTriangle
+                ? 3.3 + Math.random() * 1.9
+                : 0.62 + Math.random() * 0.62;
+              const midZ = this.stormTargetDist * (0.4 + Math.random() * 0.2);
+
+              const endX = (Math.random() - 0.5) * 2.3;
+              const endY = 0.55 + Math.random() * 1.65;
+              const endZ = this.stormTargetDist + (Math.random() - 0.5) * 1.9;
+
+              const scale = (1.05 + (k === 1 ? 0.22 : 0)) * this.stormScaleMult;
+              const life = 0.24 + Math.random() * 0.04;
+
+              this.spawnBentFist(
+                ox,
+                oy,
+                oz,
+                midX,
+                midY,
+                midZ,
+                endX,
+                endY,
+                endZ,
+                scale,
+                this.stormColorHex,
+                life
+              );
+            }
+          } else if (this.stormPattern === 'sky_rain') {
             for (let k = 0; k < perBurst; k++) {
               const ox = (Math.random() - 0.5) * 5.2;
               const oy = 7.5 + Math.random() * 2.0;
@@ -764,6 +919,30 @@ export class GatlingStormPool {
       }
     }
 
+    let armSegIdx = 0;
+    const pushArmSegment = (
+      x0: number,
+      y0: number,
+      z0: number,
+      x1: number,
+      y1: number,
+      z1: number,
+      thickness: number,
+      hex: number
+    ) => {
+      if (armSegIdx >= GATLING_FIST_POOL * 2) return;
+      const segLen = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
+      if (segLen < 0.05) return;
+      _dummy.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5);
+      _pt.set(x1, y1, z1);
+      _dummy.lookAt(_pt);
+      _dummy.scale.set(thickness, thickness, segLen);
+      _dummy.updateMatrix();
+      this.armSegMesh.setMatrixAt(armSegIdx, _dummy.matrix);
+      this.armSegMesh.setColorAt(armSegIdx, _color.setHex(hex));
+      armSegIdx++;
+    };
+
     for (let i = 0; i < GATLING_FIST_POOL; i++) {
       const f = this.fists[i];
       if (!f.active) {
@@ -778,32 +957,87 @@ export class GatlingStormPool {
       }
       anyAlive = true;
       const u = f.age / f.life;
-      const ext =
-        u < 0.55
-          ? 1 - Math.pow(1 - u / 0.55, 3)
-          : Math.max(0, 1 - (u - 0.55) / 0.45);
-      const dist = f.reach * ext;
 
-      _dummy.position.set(
-        f.originX + f.dirX * dist,
-        f.originY + f.dirY * dist,
-        f.originZ + f.dirZ * dist
-      );
-      _pt.set(
-        _dummy.position.x + f.dirX,
-        _dummy.position.y + f.dirY,
-        _dummy.position.z + f.dirZ
-      );
-      _dummy.lookAt(_pt);
-      const impactPeak = u > 0.4 && u < 0.72 ? 1.28 : 1.0;
-      _dummy.scale.set(
-        f.scale * impactPeak,
-        f.scale * impactPeak,
-        f.scale * (1.15 + (1 - Math.abs(u - 0.45)) * 0.35)
-      );
-      _dummy.updateMatrix();
-      this.fistMesh.setMatrixAt(i, _dummy.matrix);
-      this.fistMesh.setColorAt(i, _color.setHex(f.colorHex));
+      if (
+        f.bent &&
+        f.midX !== undefined &&
+        f.midY !== undefined &&
+        f.midZ !== undefined &&
+        f.endX !== undefined &&
+        f.endY !== undefined &&
+        f.endZ !== undefined
+      ) {
+        const legSplit = 0.45;
+        let px: number;
+        let py: number;
+        let pz: number;
+        let nx: number;
+        let ny: number;
+        let nz: number;
+        const armThick = Math.max(0.65, f.scale * 0.62);
+
+        if (u <= legSplit) {
+          const t = 1 - Math.pow(1 - u / legSplit, 2);
+          px = THREE.MathUtils.lerp(f.originX, f.midX, t);
+          py = THREE.MathUtils.lerp(f.originY, f.midY, t);
+          pz = THREE.MathUtils.lerp(f.originZ, f.midZ, t);
+          nx = f.midX - f.originX;
+          ny = f.midY - f.originY;
+          nz = f.midZ - f.originZ;
+          pushArmSegment(f.originX, f.originY, f.originZ, px, py, pz, armThick, 0x1a0508);
+        } else {
+          const u2 = Math.min(1, (u - legSplit) / (1 - legSplit));
+          const t = u2 < 0.72 ? 1 - Math.pow(1 - u2 / 0.72, 2.2) : 1 - (u2 - 0.72) * 0.18;
+          px = THREE.MathUtils.lerp(f.midX, f.endX, t);
+          py = THREE.MathUtils.lerp(f.midY, f.endY, t);
+          pz = THREE.MathUtils.lerp(f.midZ, f.endZ, t);
+          nx = f.endX - f.midX;
+          ny = f.endY - f.midY;
+          nz = f.endZ - f.midZ;
+          pushArmSegment(f.originX, f.originY, f.originZ, f.midX, f.midY, f.midZ, armThick * 0.9, 0x2a0810);
+          pushArmSegment(f.midX, f.midY, f.midZ, px, py, pz, armThick, f.colorHex);
+        }
+
+        _dummy.position.set(px, py, pz);
+        _pt.set(px + nx, py + ny, pz + nz);
+        _dummy.lookAt(_pt);
+        const impactPeak = u > 0.72 && u < 0.92 ? 1.32 : 1.05;
+        _dummy.scale.set(f.scale * impactPeak, f.scale * impactPeak, f.scale * 1.22);
+        _dummy.updateMatrix();
+        this.fistMesh.setMatrixAt(i, _dummy.matrix);
+        this.fistMesh.setColorAt(i, _color.setHex(f.colorHex));
+      } else {
+        const ext =
+          u < 0.55
+            ? 1 - Math.pow(1 - u / 0.55, 3)
+            : Math.max(0, 1 - (u - 0.55) / 0.45);
+        const dist = f.reach * ext;
+
+        _dummy.position.set(
+          f.originX + f.dirX * dist,
+          f.originY + f.dirY * dist,
+          f.originZ + f.dirZ * dist
+        );
+        _pt.set(
+          _dummy.position.x + f.dirX,
+          _dummy.position.y + f.dirY,
+          _dummy.position.z + f.dirZ
+        );
+        _dummy.lookAt(_pt);
+        const impactPeak = u > 0.4 && u < 0.72 ? 1.28 : 1.0;
+        _dummy.scale.set(
+          f.scale * impactPeak,
+          f.scale * impactPeak,
+          f.scale * (1.15 + (1 - Math.abs(u - 0.45)) * 0.35)
+        );
+        _dummy.updateMatrix();
+        this.fistMesh.setMatrixAt(i, _dummy.matrix);
+        this.fistMesh.setColorAt(i, _color.setHex(f.colorHex));
+      }
+    }
+
+    for (let sIdx = armSegIdx; sIdx < GATLING_FIST_POOL * 2; sIdx++) {
+      this.armSegMesh.setMatrixAt(sIdx, _zeroMatrix);
     }
 
     for (let i = 0; i < GATLING_TRAIL_POOL; i++) {
@@ -835,14 +1069,14 @@ export class GatlingStormPool {
         continue;
       }
       const phase = (elapsed * 16 + i * 0.37) % 1;
-      if (this.stormPattern === 'sky_rain') {
+      if (this.stormPattern === 'sky_rain' || this.stormPattern === 'mamba_zigzag') {
         const ang = (i / GATLING_SPEEDLINE_POOL) * Math.PI * 2 + elapsed * 3;
         const rSpread = 0.6 + (i % 5) * 0.45;
         const x = Math.cos(ang) * rSpread;
         const z = this.stormTargetDist + Math.sin(ang) * rSpread * 0.8;
-        const y = 8.6 - phase * 8.2;
+        const y = this.stormPattern === 'mamba_zigzag' ? 5.2 - phase * 4.4 : 8.6 - phase * 8.2;
         _dummy.position.set(x, y, z);
-        _pt.set(x * 0.9, y - 2.2, z);
+        _pt.set(0, 1.4, this.stormTargetDist);
         _dummy.lookAt(_pt);
         const pulse = Math.sin(phase * Math.PI);
         _dummy.scale.set(0.9, 0.9, (0.85 + (i % 3) * 0.35) * pulse);
@@ -872,6 +1106,8 @@ export class GatlingStormPool {
 
     this.fistMesh.instanceMatrix.needsUpdate = true;
     if (this.fistMesh.instanceColor) this.fistMesh.instanceColor.needsUpdate = true;
+    this.armSegMesh.instanceMatrix.needsUpdate = true;
+    if (this.armSegMesh.instanceColor) this.armSegMesh.instanceColor.needsUpdate = true;
     this.trailMesh.instanceMatrix.needsUpdate = true;
     if (this.trailMesh.instanceColor) this.trailMesh.instanceColor.needsUpdate = true;
     this.speedLineMesh.instanceMatrix.needsUpdate = true;
