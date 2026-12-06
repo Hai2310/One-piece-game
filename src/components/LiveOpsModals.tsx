@@ -706,9 +706,34 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
                           className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 text-xs"
                         >
                           <div className="min-w-0">
-                            <div className="truncate font-semibold text-white">
-                              {sk.name} · <span className="text-amber-300">{sk.rarity}</span>
+                            <div className="flex flex-wrap items-center gap-1.5 truncate font-semibold text-white">
+                              <span className="truncate">{sk.name}</span>
+                              {sk.arcLabel && (
+                                <span
+                                  className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase border"
+                                  style={{
+                                    borderColor: `${sk.previewBadgeColor}66`,
+                                    backgroundColor: `${sk.previewBadgeColor}22`,
+                                    color: sk.previewBadgeColor,
+                                  }}
+                                >
+                                  {sk.arcLabel}
+                                </span>
+                              )}
+                              <span className="text-amber-300 text-[10px]">{sk.rarity}</span>
                             </div>
+                            {sk.kitPieces && sk.kitPieces.length > 0 && (
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {sk.kitPieces.map((piece) => (
+                                  <span
+                                    key={piece}
+                                    className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-[10px] text-slate-300"
+                                  >
+                                    {piece}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
                             {owned ? (

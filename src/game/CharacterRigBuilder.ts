@@ -8,6 +8,7 @@ import {
   type PropWeaponStyle,
 } from '../../shared/economyCatalog';
 import { KaidoDragonRig } from './KaidoDragonRig';
+import { buildOutfitKit } from './OutfitKits';
 import {
   HERO_APPEARANCE,
   buildHeroAccessories,
@@ -2660,6 +2661,7 @@ export function buildCharacterRig(
   // Mount signature 3D props/weapons & high-fidelity HeroAppearance accessories for all 19 Grand Sea Clash fighters!
   let customHeroAnimatedShaders: THREE.ShaderMaterial[] = [];
   let customHeroAnimatedBack: THREE.Group | null = null;
+  let customHeroHeadAcc: THREE.Object3D | null = null;
   if (isCustomHero) {
     const customProp = buildCustomHeroProp(vis.propStyle, vis);
     if (customProp.handRight) rightArm.forearm.add(customProp.handRight);
@@ -2680,6 +2682,7 @@ export function buildCharacterRig(
     if (acc.head) {
       acc.head.position.y += headRadius * 1.02;
       head.add(acc.head);
+      customHeroHeadAcc = acc.head;
     }
     if (acc.torso) torso.add(acc.torso);
     if (acc.back) torso.add(acc.back);
@@ -2725,6 +2728,25 @@ export function buildCharacterRig(
   let currentSkinId = 'skin_default';
   let lastFormTier = 0;
   let lastSubMode: Gear4SubMode = 'boundman';
+
+  let outfitKitDisposables: THREE.Object3D[] = [];
+  const disposeCurrentOutfitKit = () => {
+    for (const obj of outfitKitDisposables) {
+      obj.parent?.remove(obj);
+      obj.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          child.geometry?.dispose();
+          if (Array.isArray(child.material)) {
+            child.material.forEach((m) => m.dispose());
+          } else {
+            child.material?.dispose();
+          }
+        }
+      });
+    }
+    outfitKitDisposables = [];
+    if (customHeroHeadAcc) customHeroHeadAcc.visible = true;
+  };
 
   const snapshotBaseColors = () => {
     hitFlashMaterials.forEach((m) => {
@@ -3104,7 +3126,8 @@ export function buildCharacterRig(
     lastFormTier = formTier;
     lastSubMode = subMode;
 
-    // Re-apply equipped 3D Cosmetic Skin override (Epic / Legendary / Mythic)!
+    // Re-apply equipped 3D Cosmetic Skin override & modular Outfit Kit (Arc / Seasonal 3D Pieces)!
+    disposeCurrentOutfitKit();
     const skinEntry = SKIN_CATALOG.find((s) => s.id === currentSkinId);
     if (skinEntry?.visualOverride) {
       const ov = skinEntry.visualOverride;
@@ -3144,6 +3167,32 @@ export function buildCharacterRig(
         );
         auraLight.color.setHex(ov.auraOuterHex);
         auraLight.intensity = Math.max(auraLight.intensity, 1.8);
+      }
+
+      if (skinEntry.outfitKit && pelvis.visible) {
+        const kitResult = buildOutfitKit(
+          skinEntry.outfitKit,
+          { headRadius, torsoH, shoulderW, bodyScale: vis.bodyScale ?? 1 },
+          {
+            primaryHex: ov.outfitPrimaryHex ?? vis.outfitPrimaryHex,
+            secondaryHex: ov.outfitSecondaryHex ?? vis.outfitSecondaryHex,
+            accentHex: ov.accentHex ?? vis.accentHex,
+          }
+        );
+        if (kitResult.hideHeadwear) {
+          if (isLuffy) strawHatHead.visible = false;
+          if (customHeroHeadAcc) customHeroHeadAcc.visible = false;
+        }
+        if (kitResult.head) {
+          kitResult.head.position.y += headRadius * 1.02;
+          head.add(kitResult.head);
+        }
+        if (kitResult.torso) torso.add(kitResult.torso);
+        if (kitResult.back) torso.add(kitResult.back);
+        if (kitResult.pelvis) pelvis.add(kitResult.pelvis);
+        if (kitResult.handLeft) leftArm.forearm.add(kitResult.handLeft);
+        if (kitResult.handRight) rightArm.forearm.add(kitResult.handRight);
+        outfitKitDisposables = kitResult.disposables;
       }
     }
 

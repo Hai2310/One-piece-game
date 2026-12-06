@@ -1173,15 +1173,40 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
                             : 'border-slate-800 bg-[#11182c]'
                         }`}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-start gap-2.5 min-w-0">
                           <span
-                            className="w-4 h-4 rounded-full shrink-0 border border-white/40"
+                            className="mt-0.5 w-4 h-4 rounded-full shrink-0 border border-white/40"
                             style={{ backgroundColor: sk.previewBadgeColor }}
                           />
                           <div className="min-w-0">
-                            <div className="font-bold text-white truncate">
-                              {sk.name} · <span className="text-amber-300">{sk.rarity}</span>
+                            <div className="flex flex-wrap items-center gap-1.5 font-bold text-white">
+                              <span className="truncate">{sk.name}</span>
+                              {sk.arcLabel && (
+                                <span
+                                  className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border"
+                                  style={{
+                                    borderColor: `${sk.previewBadgeColor}66`,
+                                    backgroundColor: `${sk.previewBadgeColor}22`,
+                                    color: sk.previewBadgeColor,
+                                  }}
+                                >
+                                  {sk.arcLabel}
+                                </span>
+                              )}
+                              <span className="text-amber-300 text-[10px]">{sk.rarity}</span>
                             </div>
+                            {sk.kitPieces && sk.kitPieces.length > 0 && (
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {sk.kitPieces.map((piece) => (
+                                  <span
+                                    key={piece}
+                                    className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-700/80 text-[10px] text-slate-300"
+                                  >
+                                    {piece}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">

@@ -1754,6 +1754,18 @@ export function computeEquippedRuneTotals(
 
 export type SkinRarity = 'DEFAULT' | 'EPIC' | 'LEGENDARY' | 'MYTHIC';
 
+export type OutfitKitId =
+  | 'wano_kimono'
+  | 'egghead_future'
+  | 'conqueror_cape'
+  | 'emperor_gold_suit'
+  | 'summer_beach'
+  | 'film_red_coat'
+  | 'dressrosa_gladiator'
+  | 'whole_cake_tux'
+  | 'winter_drum'
+  | 'marineford_war';
+
 export interface SkinCatalogEntry {
   id: string;
   name: string;
@@ -1765,6 +1777,9 @@ export interface SkinCatalogEntry {
   passTierUnlock?: number;
   referralMilestone?: number;
   previewBadgeColor: string;
+  outfitKit?: OutfitKitId;
+  arcLabel?: string;
+  kitPieces?: string[];
   visualOverride: {
     outfitPrimaryHex?: number;
     outfitSecondaryHex?: number;
@@ -1783,6 +1798,7 @@ export const SKIN_CATALOG: readonly SkinCatalogEntry[] = [
     targetFighter: 'ALL',
     goldPrice: 0,
     diamondPrice: 0,
+    arcLabel: 'Nguyên Bản',
     previewBadgeColor: '#94a3b8',
     visualOverride: null,
   },
@@ -1793,6 +1809,9 @@ export const SKIN_CATALOG: readonly SkinCatalogEntry[] = [
     targetFighter: 'ALL',
     goldPrice: 4_500,
     diamondPrice: 180,
+    outfitKit: 'wano_kimono',
+    arcLabel: 'Arc Wano',
+    kitPieces: ['Áo Haori Sóng Biển', 'Đai Lưng Shimenawa', 'Thước Giáp Samurai'],
     previewBadgeColor: '#ef4444',
     visualOverride: {
       outfitPrimaryHex: 0x991b1b,
@@ -1811,6 +1830,9 @@ export const SKIN_CATALOG: readonly SkinCatalogEntry[] = [
     goldPrice: 9_500,
     diamondPrice: 380,
     referralMilestone: 3,
+    outfitKit: 'egghead_future',
+    arcLabel: 'Arc Egghead',
+    kitPieces: ['Kính Holo Tương Lai', 'Áo Giáp Photon', 'Giày Đẩy Đệm Khí'],
     previewBadgeColor: '#06b6d4',
     visualOverride: {
       outfitPrimaryHex: 0x0f172a,
@@ -1822,12 +1844,135 @@ export const SKIN_CATALOG: readonly SkinCatalogEntry[] = [
     },
   },
   {
+    id: 'skin_summer_beach',
+    name: 'Mùa Hè Bãi Biển Sabaody',
+    rarity: 'EPIC',
+    targetFighter: 'ALL',
+    goldPrice: 4_800,
+    diamondPrice: 190,
+    outfitKit: 'summer_beach',
+    arcLabel: 'Mùa Hè',
+    kitPieces: ['Áo Sơ Mi Hoa Nhiệt Đới', 'Kính Râm Mùa Hè', 'Vòng Hoa & Phao Bơi'],
+    previewBadgeColor: '#fb7185',
+    visualOverride: {
+      outfitPrimaryHex: 0x0ea5e9,
+      outfitSecondaryHex: 0xfde047,
+      accentHex: 0xf43f5e,
+      auraOuterHex: 0x38bdf8,
+      auraCoreHex: 0xfef9c3,
+      vfxPrimaryHex: 0x0ea5e9,
+    },
+  },
+  {
+    id: 'skin_film_red',
+    name: 'Film Red Concert',
+    rarity: 'LEGENDARY',
+    targetFighter: 'ALL',
+    goldPrice: 8_800,
+    diamondPrice: 350,
+    outfitKit: 'film_red_coat',
+    arcLabel: 'Film Red',
+    kitPieces: ['Áo Khoác Đuôi Dài Đỏ Đen', 'Khăn Choàng Sân Khấu', 'Đai Vàng Ca Sĩ'],
+    previewBadgeColor: '#e11d48',
+    visualOverride: {
+      outfitPrimaryHex: 0x881337,
+      outfitSecondaryHex: 0x0f172a,
+      accentHex: 0xfbbf24,
+      auraOuterHex: 0xe11d48,
+      auraCoreHex: 0xfde047,
+      vfxPrimaryHex: 0xf43f5e,
+    },
+  },
+  {
+    id: 'skin_dressrosa_lucy',
+    name: 'Đấu Sĩ Lucy Dressrosa',
+    rarity: 'EPIC',
+    targetFighter: 'ALL',
+    goldPrice: 5_200,
+    diamondPrice: 210,
+    outfitKit: 'dressrosa_gladiator',
+    arcLabel: 'Dressrosa',
+    kitPieces: ['Mũ Đấu Sĩ Chùm Lông', 'Giáp Vai Đồng', 'Áo Choàng Đấu Trường'],
+    previewBadgeColor: '#f59e0b',
+    visualOverride: {
+      outfitPrimaryHex: 0xb45309,
+      outfitSecondaryHex: 0x1e293b,
+      accentHex: 0xfbbf24,
+      auraOuterHex: 0xd97706,
+      auraCoreHex: 0xfef3c7,
+      vfxPrimaryHex: 0xf59e0b,
+    },
+  },
+  {
+    id: 'skin_whole_cake_tux',
+    name: 'Tiệc Trà Whole Cake',
+    rarity: 'EPIC',
+    targetFighter: 'ALL',
+    goldPrice: 5_400,
+    diamondPrice: 220,
+    outfitKit: 'whole_cake_tux',
+    arcLabel: 'Whole Cake',
+    kitPieces: ['Mũ Phớt Chóp Cao', 'Nơ Bướm Lụa', 'Đuôi Áo Vest Hoàng Gia'],
+    previewBadgeColor: '#ec4899',
+    visualOverride: {
+      outfitPrimaryHex: 0x4c0519,
+      outfitSecondaryHex: 0x090d16,
+      accentHex: 0xf472b6,
+      auraOuterHex: 0xdb2777,
+      auraCoreHex: 0xfce7f3,
+      vfxPrimaryHex: 0xec4899,
+    },
+  },
+  {
+    id: 'skin_winter_drum',
+    name: 'Mùa Đông Drum Island',
+    rarity: 'EPIC',
+    targetFighter: 'ALL',
+    goldPrice: 4_600,
+    diamondPrice: 185,
+    outfitKit: 'winter_drum',
+    arcLabel: 'Mùa Đông',
+    kitPieces: ['Mũ Lông Cừu Tuyết', 'Khăn Len Quàng Cổ', 'Găng Tay Giữ Ấm'],
+    previewBadgeColor: '#7dd3fc',
+    visualOverride: {
+      outfitPrimaryHex: 0x1d4ed8,
+      outfitSecondaryHex: 0xf1f5f9,
+      accentHex: 0x38bdf8,
+      auraOuterHex: 0x60a5fa,
+      auraCoreHex: 0xe0f2fe,
+      vfxPrimaryHex: 0x38bdf8,
+    },
+  },
+  {
+    id: 'skin_marineford_war',
+    name: 'Chiến Tranh Marineford',
+    rarity: 'LEGENDARY',
+    targetFighter: 'ALL',
+    goldPrice: 7_800,
+    diamondPrice: 310,
+    outfitKit: 'marineford_war',
+    arcLabel: 'Marineford',
+    kitPieces: ['Băng Gạc Ngực Chiến Trường', 'Áo Choàng Rách Khói Lửa', 'Sẹo Chiến Tích'],
+    previewBadgeColor: '#ea580c',
+    visualOverride: {
+      outfitPrimaryHex: 0x7c2d12,
+      outfitSecondaryHex: 0x1c1917,
+      accentHex: 0xfb923c,
+      auraOuterHex: 0xea580c,
+      auraCoreHex: 0xfef08a,
+      vfxPrimaryHex: 0xf97316,
+    },
+  },
+  {
     id: 'skin_void_conqueror',
     name: 'Hư Không Bá Vương Tím-Đen (Mythic VFX)',
     rarity: 'MYTHIC',
     targetFighter: 'ALL',
     goldPrice: null,
     diamondPrice: 680,
+    outfitKit: 'conqueror_cape',
+    arcLabel: 'Hư Không',
+    kitPieces: ['Vương Miện Sừng Hư Không', 'Áo Choàng Bá Vương', 'Vòng Hào Quang Haki'],
     previewBadgeColor: '#a855f7',
     visualOverride: {
       outfitPrimaryHex: 0x1e1035,
@@ -1846,6 +1991,9 @@ export const SKIN_CATALOG: readonly SkinCatalogEntry[] = [
     goldPrice: null,
     diamondPrice: 780,
     passTierUnlock: 30,
+    outfitKit: 'emperor_gold_suit',
+    arcLabel: 'Đế Vương',
+    kitPieces: ['Vương Miện Hoàng Kim', 'Áo Choàng Lông Tứ Hoàng', 'Giáp Vai Đế Vương'],
     previewBadgeColor: '#fbbf24',
     visualOverride: {
       outfitPrimaryHex: 0xf59e0b,
