@@ -8,6 +8,7 @@ import {
   type PropWeaponStyle,
 } from '../../shared/economyCatalog';
 import { KaidoDragonRig } from './KaidoDragonRig';
+import { LokiNidhoggRig } from './LokiNidhoggRig';
 import { buildOutfitKit } from './OutfitKits';
 import {
   HERO_APPEARANCE,
@@ -917,6 +918,7 @@ export function buildCharacterRig(
   const isSanji = charId === 'sanji';
   const isZoro = charId === 'zoro';
   const isLuffy = charId === 'luffy';
+  const isLoki = charId === 'loki_elbaf';
   const isCustomHero = !isKaido && !isSanji && !isZoro && !isLuffy;
   const heroProfile = isCustomHero ? HERO_APPEARANCE[charId] : undefined;
   const geomKey = isCustomHero ? charId : arch;
@@ -2658,6 +2660,99 @@ export function buildCharacterRig(
     bodyPivot.add(kaidoDragonRig.root);
   }
 
+  // Mythic Western Dragon Rig (`Nidhoggr`) + Ratatoskr Shoulder Squirrel + Hybrid Dragon Parts for Loki!
+  const lokiNidhoggRig: LokiNidhoggRig | null = isLoki ? new LokiNidhoggRig() : null;
+  let lokiRatatoskrGroup: THREE.Group | null = null;
+  let lokiHybridGroup: THREE.Group | null = null;
+  let lokiHybridHorns: THREE.Group | null = null;
+  let lokiHybridClawL: THREE.Group | null = null;
+  let lokiHybridClawR: THREE.Group | null = null;
+  if (lokiNidhoggRig) {
+    bodyPivot.add(lokiNidhoggRig.root);
+
+    // Tier >= 1: Ratatoskr Lightning Squirrel companion perched on left shoulder!
+    lokiRatatoskrGroup = new THREE.Group();
+    const sqFurMat = createAnimeMToonMaterial({ color: 0x7e22ce, shadeColor: 0x3b0764, rimColor: 0xfef08a });
+    const sqSparksMat = createAnimeMToonMaterial({ color: 0xc084fc, emissive: 0xa855f7, emissiveIntensity: 0.7 });
+    const sqBody = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), sqFurMat);
+    sqBody.scale.set(0.9, 1.15, 1.0);
+    const sqHead = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), sqFurMat);
+    sqHead.position.set(0, 0.2, 0.06);
+    const sqTail = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.38, 8), sqSparksMat);
+    sqTail.position.set(0, 0.22, -0.18);
+    sqTail.rotation.x = -0.65;
+    lokiRatatoskrGroup.add(sqBody, sqHead, sqTail);
+    for (const earS of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.14, 5), sqSparksMat);
+      ear.position.set(earS * 0.065, 0.34, 0.05);
+      lokiRatatoskrGroup.add(ear);
+    }
+    lokiRatatoskrGroup.position.set(-shoulderW * 0.78, torsoH * 0.96, 0.05);
+    lokiRatatoskrGroup.visible = false;
+    torso.add(lokiRatatoskrGroup);
+
+    // Tier 2: Nidhoggr Dragon Hybrid Wings + Spiked Tail + Sweeping Horns + Claws
+    const wingMat = createAnimeMToonMaterial({
+      color: 0x3b0764,
+      shadeColor: 0x1e1035,
+      rimColor: 0xe879f9,
+      emissive: 0x581c87,
+      emissiveIntensity: 0.25,
+    });
+    wingMat.side = THREE.DoubleSide;
+    lokiHybridGroup = new THREE.Group();
+    for (const side of [-1, 1]) {
+      const wGeo = new THREE.BufferGeometry();
+      wGeo.setAttribute(
+        'position',
+        new THREE.BufferAttribute(
+          new Float32Array([
+            side * 0.25, torsoH * 0.78, -0.25,
+            side * 1.9, torsoH * 1.48, -0.65,
+            side * 2.15, torsoH * 0.35, -0.82,
+          ]),
+          3
+        )
+      );
+      wGeo.computeVertexNormals();
+      lokiHybridGroup.add(new THREE.Mesh(wGeo, wingMat));
+    }
+    const hTail = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.85, 8), sqFurMat);
+    hTail.position.set(0, torsoH * 0.08, -0.85);
+    hTail.rotation.x = -1.15;
+    lokiHybridGroup.add(hTail);
+    lokiHybridGroup.visible = false;
+    torso.add(lokiHybridGroup);
+
+    lokiHybridHorns = new THREE.Group();
+    const hHornMat = createAnimeMToonMaterial({ color: 0xe2e8f0, shadeColor: 0x64748b });
+    for (const side of [-1, 1]) {
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.62, 7), hHornMat);
+      horn.position.set(side * headRadius * 0.72, headRadius * 1.42, -0.08);
+      horn.rotation.z = side * -0.42;
+      horn.rotation.x = -0.35;
+      lokiHybridHorns.add(horn);
+    }
+    lokiHybridHorns.visible = false;
+    head.add(lokiHybridHorns);
+
+    const buildClawGroup = () => {
+      const cg = new THREE.Group();
+      for (let c = -1; c <= 1; c++) {
+        const cl = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.22, 5), hHornMat);
+        cl.position.set(c * 0.06, -0.45, 0.08);
+        cl.rotation.x = Math.PI;
+        cg.add(cl);
+      }
+      cg.visible = false;
+      return cg;
+    };
+    lokiHybridClawL = buildClawGroup();
+    lokiHybridClawR = buildClawGroup();
+    leftArm.forearm.add(lokiHybridClawL);
+    rightArm.forearm.add(lokiHybridClawR);
+  }
+
   // Mount signature 3D props/weapons & high-fidelity HeroAppearance accessories for all 19 Grand Sea Clash fighters!
   let customHeroAnimatedShaders: THREE.ShaderMaterial[] = [];
   let customHeroAnimatedBack: THREE.Group | null = null;
@@ -3098,6 +3193,7 @@ export function buildCharacterRig(
         setJumpForceAuraColors(0x991b1b, 0xf59e0b, 0.48);
       }
     } else if (isCustomHero) {
+      pelvis.visible = true;
       if (heroFaceTex) setMToonMap(faceMat, heroFaceTex);
       if (heroTorsoTex) setMToonMap(torsoMat, heroTorsoTex);
       outfitPrimaryMat.color.setHex(heroPrimaryHex);
@@ -3112,6 +3208,24 @@ export function buildCharacterRig(
         new THREE.Color(heroSecondaryHex).multiplyScalar(0.55).getHex()
       );
       accentMat.color.setHex(heroAccentHex);
+      if (isLoki) {
+        if (formTier === 2) {
+          skinMat.color.setHex(0x4c1d95);
+          skinMat.shadeColorFactor.setHex(0x1e1035);
+        } else {
+          skinMat.color.setHex(vis.skinHex);
+          skinMat.shadeColorFactor.setHex(baseSkinShade);
+        }
+        const isDragonForm = formTier >= 3;
+        const isHybridForm = formTier === 2;
+        if (lokiRatatoskrGroup) lokiRatatoskrGroup.visible = formTier >= 1 && !isDragonForm;
+        if (lokiHybridGroup) lokiHybridGroup.visible = isHybridForm;
+        if (lokiHybridHorns) lokiHybridHorns.visible = isHybridForm;
+        if (lokiHybridClawL) lokiHybridClawL.visible = isHybridForm;
+        if (lokiHybridClawR) lokiHybridClawR.visible = isHybridForm;
+        pelvis.visible = !isDragonForm;
+        if (lokiNidhoggRig) lokiNidhoggRig.root.visible = isDragonForm;
+      }
       if (formTier >= 1) {
         auraLight.color.setHex(formTier >= 2 ? vis.hakiLightningHex : vis.auraOuterHex);
         auraLight.intensity = formTier >= 2 ? 2.9 : 2.2;
@@ -3289,6 +3403,16 @@ export function buildCharacterRig(
       }
     }
     if (isCustomHero) {
+      if (lokiNidhoggRig && lokiNidhoggRig.root.visible) {
+        lokiNidhoggRig.update(dt, elapsed, false);
+      }
+      if (lokiRatatoskrGroup && lokiRatatoskrGroup.visible) {
+        lokiRatatoskrGroup.position.y = torsoH * 0.96 + Math.sin(elapsed * 7.5) * 0.035;
+      }
+      if (lokiHybridGroup && lokiHybridGroup.visible) {
+        const wPulse = 1 + Math.sin(elapsed * 7.5) * 0.06;
+        lokiHybridGroup.scale.set(wPulse, 1, wPulse);
+      }
       for (let i = 0; i < customHeroAnimatedShaders.length; i++) {
         customHeroAnimatedShaders[i].uniforms.uTime.value = elapsed + i * 0.7;
       }

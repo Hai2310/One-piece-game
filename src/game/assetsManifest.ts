@@ -83,6 +83,10 @@ export const ASSETS = {
     kaido_hybrid: '/assets/portraits/forms/kaido_hybrid.jpg',
     kaido_dragon: '/assets/portraits/forms/kaido_dragon.jpg',
     kaido_flamedragon: '/assets/portraits/forms/kaido_flamedragon.jpg',
+    loki_elbaf_base: '/assets/portraits/loki_elbaf.jpg',
+    loki_ragnir_unchained: '/assets/portraits/forms/loki_ragnir_unchained.jpg',
+    loki_nidhoggr_hybrid: '/assets/portraits/forms/loki_nidhoggr_hybrid.jpg',
+    loki_nidhoggr_dragon: '/assets/portraits/forms/loki_nidhoggr_dragon.jpg',
   },
 } as const;
 

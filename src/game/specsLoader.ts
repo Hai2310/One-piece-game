@@ -905,7 +905,105 @@ function buildWhitebeardMarcoDoffySpec(fid: 'whitebeard_quake' | 'marco_phoenix'
   };
 }
 
+function buildLokiSpec(): CharacterSpec {
+  const entry = FIGHTER_CATALOG.loki_elbaf;
+  const portrait = ASSETS.portraits.loki_elbaf ?? ASSETS.portraits.luffy;
+  const baseSpeed = Number((12.2 * entry.combatStats.moveSpeed).toFixed(2));
+  return {
+    id: 'loki_elbaf',
+    name: entry.commercialName,
+    title: entry.epithet,
+    bounty: entry.loreBounty,
+    posterAsset: portrait,
+    baseStats: {
+      hp: entry.combatStats.baseHp,
+      stamina: 120,
+      speed: baseSpeed,
+      jump: 16.8,
+      weight: 1.38,
+    },
+    devilFruitWeakness: true,
+    forms: [
+      {
+        tier: 0,
+        id: 'loki_elbaf_base',
+        name: 'Loki · Búa Ragnir',
+        hotkey: '1',
+        hakiCost: 0,
+        drainPerSec: 0,
+        multipliers: { damage: 1.04, speed: 1.02, armor: 0.16, scale: 1.0 },
+        skills: {
+          U_neutral: { name: 'Ragnir: Liên Hoàn Búa Sấm EX', damage: 238, range: 13.5, hits: 12, cd: 3.1, rageCost: 100, tier: 'ex', lightning: true, hakiLightning: true, type: 'gatling_storm_ex' },
+          W_U: { name: 'Ragnir Boomerang Throw', damage: 162, range: 15.0, knockback: 22, cd: 3.7, rageCost: 0, tier: 'normal', lightning: true, hakiLightning: true, type: 'throw_lightning_bolt' },
+          S_U: { name: 'Elbaf Iron Chain Whip', damage: 170, aoeRadius: 8.2, knockback: 22, cd: 4.3, rageCost: 0, tier: 'normal', spin: true, lightning: true, type: 'instant_wide_sweep' },
+          I_neutral: { name: 'Ragnir Thunder Maul Rush', damage: 295, range: 15.0, knockback: 30, guardBreak: true, lightning: true, hakiLightning: true, cd: 4.8, rageCost: 200, tier: 'super', type: 'lightning_dash_club' },
+          W_I: { name: 'Elbaf Thunder Quake Slam', damage: 306, aoeRadius: 9.8, knockback: 32, guardBreak: true, lightning: true, hakiLightning: true, cd: 5.0, rageCost: 200, tier: 'super', type: 'conqueror_ground_slam' },
+          S_I: { name: 'Ragnir Crushing Cleave', damage: 192, range: 12.2, guardBreak: true, lightning: true, cd: 4.4, rageCost: 0, tier: 'normal', type: 'heavy_breaker' },
+          O_ult: { name: 'Yggdrasil Thunder Judgment', damage: 468, aoeRadius: 13.0, cost: 100, rageCost: 300, tier: 'ultimate', guardBreak: true, lightning: true, hakiLightning: true, type: 'cinematic_ult' },
+        },
+      },
+      {
+        tier: 1,
+        id: 'loki_ragnir_unchained',
+        name: 'Giải Ấn Xiềng Xích · Ragnir Thức Tỉnh',
+        hotkey: '2',
+        hakiCost: 45,
+        drainPerSec: 1.3,
+        multipliers: { damage: 1.24, speed: 1.14, armor: 0.24, scale: 1.05 },
+        skills: {
+          U_neutral: { name: 'Ratatoskr Storm Maul EX', damage: 274, range: 15.0, hits: 16, cd: 2.9, rageCost: 100, tier: 'ex', lightning: true, hakiLightning: true, type: 'gatling_storm_ex' },
+          W_U: { name: 'Ratatoskr: Sóc Thần Phóng Lôi', damage: 195, range: 15.8, knockback: 25, cd: 3.4, rageCost: 0, tier: 'normal', lightning: true, hakiLightning: true, type: 'lightning_dash_club' },
+          S_U: { name: 'Ragnir Voltaic Cyclone', damage: 204, aoeRadius: 9.5, knockback: 26, cd: 4.0, rageCost: 0, tier: 'normal', spin: true, lightning: true, type: 'tornado_launcher' },
+          I_neutral: { name: 'Squirrel Fang Thunder Spear', damage: 328, range: 16.5, knockback: 33, guardBreak: true, lightning: true, hakiLightning: true, cd: 4.6, rageCost: 200, tier: 'super', type: 'throw_lightning_bolt' },
+          W_I: { name: 'Unchained Elbaf Tempest Quake', damage: 342, aoeRadius: 11.2, knockback: 35, guardBreak: true, lightning: true, hakiLightning: true, cd: 4.8, rageCost: 200, tier: 'super', type: 'conqueror_ground_slam' },
+          S_I: { name: 'Hải Lâu Thạch Phá Giáp', damage: 224, aoeRadius: 9.0, guardBreak: true, lightning: true, hakiLightning: true, cd: 4.2, rageCost: 0, tier: 'normal', type: 'conqueror_ground_eruption' },
+          O_ult: { name: 'Ratatoskr: Bão Sấm Phán Quyết', damage: 505, aoeRadius: 14.5, cost: 100, rageCost: 300, tier: 'ultimate', guardBreak: true, lightning: true, hakiLightning: true, type: 'cinematic_ult' },
+        },
+      },
+      {
+        tier: 2,
+        id: 'loki_nidhoggr_hybrid',
+        name: 'Dạng Lai Rồng Nidhoggr',
+        hotkey: '3',
+        hakiCost: 70,
+        drainPerSec: 1.6,
+        multipliers: { damage: 1.42, speed: 1.24, armor: 0.34, scale: 1.12 },
+        skills: {
+          U_neutral: { name: 'Nidhoggr Dragon Claw Flurry EX', damage: 302, range: 16.0, hits: 18, cd: 2.7, rageCost: 100, tier: 'ex', lightning: true, hakiLightning: true, type: 'gatling_storm_ex' },
+          W_U: { name: 'Cánh Rồng Bão Sét Đen', damage: 215, range: 16.5, knockback: 28, cd: 3.2, rageCost: 0, tier: 'normal', lightning: true, hakiLightning: true, type: 'tornado_launcher' },
+          S_U: { name: 'Nidhoggr Tail Sweep', damage: 224, aoeRadius: 10.6, knockback: 28, cd: 3.8, rageCost: 0, tier: 'normal', spin: true, lightning: true, type: 'instant_wide_sweep' },
+          I_neutral: { name: 'Hắc Lôi Thần Long Kích', damage: 356, range: 17.0, knockback: 36, guardBreak: true, lightning: true, hakiLightning: true, cd: 4.4, rageCost: 200, tier: 'super', type: 'conqueror_dash_punch' },
+          W_I: { name: 'Hybrid Sky Drop Shatter', damage: 368, aoeRadius: 12.0, knockback: 38, guardBreak: true, lightning: true, hakiLightning: true, cd: 4.6, rageCost: 200, tier: 'super', type: 'conqueror_ground_slam' },
+          S_I: { name: 'Long Trảo Xé Bầu Trời', damage: 242, aoeRadius: 9.8, guardBreak: true, lightning: true, hakiLightning: true, cd: 4.0, rageCost: 0, tier: 'normal', type: 'conqueror_ground_eruption' },
+          O_ult: { name: 'Nidhoggr Hybrid: Lôi Long Hủy Diệt', damage: 538, aoeRadius: 15.5, cost: 100, rageCost: 300, tier: 'ultimate', guardBreak: true, lightning: true, hakiLightning: true, type: 'cinematic_ult' },
+        },
+      },
+      {
+        tier: 3,
+        id: 'loki_nidhoggr_dragon',
+        name: 'Rồng Thần Thoại Nidhoggr',
+        hotkey: '4',
+        hakiCost: 95,
+        drainPerSec: 2.0,
+        multipliers: { damage: 1.62, speed: 1.3, armor: 0.42, scale: 1.5 },
+        skills: {
+          U_neutral: { name: 'Nidhoggr Celestial Fang Barrage EX', damage: 332, range: 17.5, hits: 22, cd: 2.6, rageCost: 100, tier: 'ex', lightning: true, hakiLightning: true, type: 'gatling_storm_ex' },
+          W_U: { name: 'Nidhoggr Sky Dive Crash', damage: 240, range: 18.0, knockback: 32, cd: 3.1, rageCost: 0, tier: 'normal', lightning: true, hakiLightning: true, type: 'sky_magma_crash' },
+          S_U: { name: 'Nidhoggr Wing Hurricane', damage: 248, aoeRadius: 11.8, knockback: 32, cd: 3.6, rageCost: 0, tier: 'normal', spin: true, lightning: true, type: 'tornado_launcher' },
+          I_neutral: { name: 'Nidhoggr: Hơi Thở Rồng Diệt Thế', damage: 392, range: 19.0, knockback: 40, guardBreak: true, lightning: true, hakiLightning: true, cd: 4.2, rageCost: 200, tier: 'super', type: 'giant_magma_beam' },
+          W_I: { name: 'Yggdrasil Root Gnaw Cataclysm', damage: 405, aoeRadius: 13.5, knockback: 42, guardBreak: true, lightning: true, hakiLightning: true, cd: 4.5, rageCost: 200, tier: 'super', type: 'conqueror_ground_slam' },
+          S_I: { name: 'Hắc Lôi Long Vương Bùng Nổ', damage: 270, aoeRadius: 10.8, guardBreak: true, lightning: true, hakiLightning: true, cd: 3.9, rageCost: 0, tier: 'normal', type: 'conqueror_ground_eruption' },
+          O_ult: { name: 'Ragnarok: Nidhoggr Nuốt Chửng Hoàng Hôn', damage: 585, aoeRadius: 17.5, cost: 100, rageCost: 300, tier: 'ultimate', guardBreak: true, lightning: true, hakiLightning: true, type: 'cinematic_ult' },
+        },
+      },
+    ],
+  };
+}
+
 function buildCatalogCharacterSpec(fid: CharacterId): CharacterSpec {
+  if (fid === 'loki_elbaf') {
+    return buildLokiSpec();
+  }
   if (fid === 'whitebeard_quake' || fid === 'marco_phoenix' || fid === 'doflamingo_string') {
     return buildWhitebeardMarcoDoffySpec(fid);
   }
@@ -921,12 +1019,10 @@ function buildCatalogCharacterSpec(fid: CharacterId): CharacterSpec {
     fid === 'kizaru_light' ||
     fid === 'akainu_magma' ||
     fid === 'aokiji_frost' ||
-    fid === 'bigmom_soul' ||
-    fid === 'loki_elbaf';
+    fid === 'bigmom_soul';
   const isFire = fid === 'akainu_magma' || fid === 'bigmom_soul';
   const isLightning =
     fid === 'nami_storm' ||
-    fid === 'loki_elbaf' ||
     fid === 'shanks_crimson' ||
     fid === 'garp_fist' ||
     fid === 'roger_king';

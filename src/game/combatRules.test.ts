@@ -64,7 +64,7 @@ test('specs contain all 23 fighters with full 7-slot movesets, Whitebeard/Marco/
   assert.equal(zoro.forms.length, 3);
   assert.equal(sanji.forms.length, 3);
   assert.equal(kaido.forms.length, 4);
-  assert.equal(loki.forms.length, 2);
+  assert.equal(loki.forms.length, 4);
   assert.equal(whitebeard.forms.length, 3);
   assert.equal(marco.forms.length, 3);
   assert.equal(doflamingo.forms.length, 3);
@@ -723,6 +723,16 @@ test('getFormHpBonusPct scales Max HP by transformation tier and clamps cleanly'
   assert.equal(getFormHpBonusPct(3), 22);
   assert.equal(getFormHpBonusPct(4), 30);
   assert.equal(getFormHpBonusPct(9), 30);
+});
+
+test('Loki Elbaf is SSS+ with 4 Nidhoggr/Ragnir forms and full 300-Rage tier 3 ultimate', () => {
+  assert.equal(FIGHTER_CATALOG.loki_elbaf.tier, 'SSS+');
+  const data = getCharactersData();
+  const loki = data.characters.find((c) => c.id === 'loki_elbaf');
+  assert.ok(loki);
+  assert.equal(loki.forms.length, 4);
+  assert.equal(loki.forms[3].id, 'loki_nidhoggr_dragon');
+  assert.equal(loki.forms[3].skills.O_ult.rageCost, 300);
 });
 
 
