@@ -31,6 +31,7 @@ import {
   computeSharedHpTransfer,
   getAwakenReadyState,
   resolveAwakenButtonTier,
+  getFormHpBonusPct,
 } from './combatRules';
 import {
   ALL_FIGHTER_IDS,
@@ -713,6 +714,15 @@ test('GameSettings: 55 default bindings are unique, bindKey swaps on conflict, K
   assert.equal(formatKeyCode('Numpad7'), 'NUM 7');
   assert.equal(formatKeyCode('ArrowUp'), '↑');
   assert.equal(formatKeyCode('Space'), 'SPACE');
+});
+
+test('getFormHpBonusPct scales Max HP by transformation tier and clamps cleanly', () => {
+  assert.equal(getFormHpBonusPct(0), 0);
+  assert.equal(getFormHpBonusPct(1), 8);
+  assert.equal(getFormHpBonusPct(2), 15);
+  assert.equal(getFormHpBonusPct(3), 22);
+  assert.equal(getFormHpBonusPct(4), 30);
+  assert.equal(getFormHpBonusPct(9), 30);
 });
 
 

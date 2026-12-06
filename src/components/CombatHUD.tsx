@@ -324,13 +324,29 @@ function FighterStatusCluster({
               className="absolute inset-y-0 w-[1px] bg-rose-300/55"
               style={{ [isLeft ? 'left' : 'right']: '15%' }}
             />
+            {(f.formHpBonusPct ?? 0) > 0 && (
+              <div
+                className="absolute inset-y-0 w-[2px] bg-yellow-300 shadow-[0_0_6px_#fde047]"
+                style={{
+                  [isLeft ? 'left' : 'right']: `${Math.max(5, Math.min(98, 100 / (1 + (f.formHpBonusPct ?? 0) / 100)))}%`,
+                }}
+                title={`Buff Thức Tỉnh +${f.formHpBonusPct}% Máu Tối Đa`}
+              />
+            )}
             <div
               className={`absolute inset-0 flex items-center px-2.5 text-[10px] font-mono-num font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${
                 isLeft ? 'justify-between' : 'justify-between flex-row-reverse'
               }`}
             >
-              <span>
-                {Math.round(f.hp)} / {f.maxHp}
+              <span className="flex items-center gap-1.5">
+                <span>
+                  {Math.round(f.hp).toLocaleString('en-US')} / {f.maxHp.toLocaleString('en-US')}
+                </span>
+                {(f.formHpBonusPct ?? 0) > 0 && (
+                  <span className="px-1 py-[1px] rounded bg-amber-400/25 border border-amber-300/60 text-[9px] text-amber-200 leading-none">
+                    +{f.formHpBonusPct}% MÁU
+                  </span>
+                )}
               </span>
               {f.isBurning && <span className="text-orange-300 font-impact uppercase">BURN</span>}
               {f.isWet && <span className="text-sky-300 font-impact uppercase">WET</span>}

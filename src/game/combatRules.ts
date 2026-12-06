@@ -874,6 +874,13 @@ export function assignSquadSlot(
   return next;
 }
 
+export const FORM_HP_BONUS_PCT = [0, 8, 15, 22, 30] as const;
+
+export function getFormHpBonusPct(tier: number): number {
+  const idx = Math.max(0, Math.min(FORM_HP_BONUS_PCT.length - 1, Math.floor(tier)));
+  return FORM_HP_BONUS_PCT[idx] ?? 0;
+}
+
 export function computeSharedHpTransfer(
   outgoingHp: number,
   outgoingTrailHp: number,

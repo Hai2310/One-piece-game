@@ -26,6 +26,7 @@ import {
   evaluateHpThresholds,
   getActiveFormSkills,
   getFilledRageBars,
+  getFormHpBonusPct,
   getSkillRageCost,
   toggleGear4SubMode,
   type ComboMoveId,
@@ -593,6 +594,32 @@ export class Fighter {
       : { rangeMult: 1, damageMult: 1, cooldownMult: 1 };
   }
 
+  private recomputeMaxHp(keepGain: boolean): number {
+    const prevMax = Math.max(1, this.maxHp);
+    const pct = getFormHpBonusPct(this.formIndex);
+    const baseAndRunes = this.spec.baseStats.hp + this.runeTotals.hpBonus;
+    const nextMax = Math.max(400, Math.round(baseAndRunes * (1 + pct / 100)));
+    const delta = nextMax - prevMax;
+    this.maxHp = nextMax;
+    if (keepGain) {
+      if (delta > 0) {
+        this.hp = Math.min(nextMax, this.hp + delta);
+        this.trailHp = Math.min(nextMax, Math.max(this.trailHp, this.hp));
+      } else if (delta < 0) {
+        this.hp = Math.min(this.hp, nextMax);
+        this.trailHp = Math.min(this.trailHp, nextMax);
+      }
+    } else {
+      const ratio = this.hp / prevMax;
+      this.hp = Math.min(nextMax, Math.max(1, Math.round(nextMax * ratio)));
+      this.trailHp = Math.max(
+        this.hp,
+        Math.min(nextMax, Math.round((this.trailHp / prevMax) * nextMax))
+      );
+    }
+    return pct;
+  }
+
   public setEquippedRunes(
     runeIds?: readonly (string | null)[] | null,
     runeLevels?: Record<string, number>,
@@ -612,12 +639,7 @@ export class Fighter {
       this.equippedRuneLevels,
       this.unlockedRuneRings
     );
-    const prevMax = Math.max(1, this.maxHp);
-    const ratio = this.hp / prevMax;
-    const nextMax = Math.max(400, this.spec.baseStats.hp + this.runeTotals.hpBonus);
-    this.maxHp = nextMax;
-    this.hp = Math.min(nextMax, Math.max(1, Math.round(nextMax * ratio)));
-    this.trailHp = this.hp;
+    this.recomputeMaxHp(false);
   }
 
   public setEquippedScrolls(map?: Partial<Record<ScrollSlot, string>> | null): void {
@@ -628,8 +650,9 @@ export class Fighter {
     const base = FIGHTER_CATALOG[this.spec.id]?.combatStats ?? FIGHTER_CATALOG.luffy.combatStats;
     const r = this.runeTotals;
     const atkFactor = (base.attackPower / 118) * (1 + r.attackPct / 100);
+    const pct = getFormHpBonusPct(this.formIndex);
     return {
-      maxHp: this.spec.baseStats.hp + r.hpBonus,
+      maxHp: Math.max(400, Math.round((this.spec.baseStats.hp + r.hpBonus) * (1 + pct / 100))),
       attackMult: Number(atkFactor.toFixed(3)),
       defensePct: Math.min(55, base.defensePct + r.defensePct),
       moveSpeedMult: (1 + r.moveSpeedPct / 100),
@@ -761,6 +784,8 @@ export class Fighter {
     this.position.set(spawnX, 0, 0);
     this.velocity.set(0, 0, 0);
     this.facingYaw = facingYaw;
+    this.formIndex = 0;
+    this.recomputeMaxHp(false);
     this.hp = this.maxHp;
     this.trailHp = this.maxHp;
     this.stamina = this.maxStamina;
@@ -770,7 +795,6 @@ export class Fighter {
     this.isAwakened = false;
     this.desperationReady = false;
     this.desperationUsed = false;
-    this.formIndex = 0;
     this.subMode = 'boundman';
     this.state = 'idle';
     this.stateTimer = 0;
@@ -1069,6 +1093,16 @@ export class Fighter {
     }
 
     this.formIndex = targetTier;
+    const prevMaxHp = this.maxHp;
+    const hpBonusPct = this.recomputeMaxHp(true);
+    if (this.maxHp > prevMaxHp && hpBonusPct > 0 && targetTier > 0) {
+      this.cb.onFloatingText(
+        this.position,
+        `+${hpBonusPct}% MÁU TỐI ĐA`,
+        '#22c55e',
+        1.05
+      );
+    }
     this.peakFormIndex = Math.max(this.peakFormIndex, targetTier);
     this.activeAttack = null;
     this.state = 'transform';
@@ -2503,6 +2537,7 @@ export class Fighter {
       this.haki = Math.max(0, this.haki - this.currentForm.drainPerSec * dt);
       if (this.haki <= 0) {
         this.formIndex = 0;
+        this.recomputeMaxHp(true);
         this.rig.applyFormVisual(0, this.subMode);
         if (this.equippedSkinId !== 'skin_default') {
           this.rig.applySkinOverride?.(this.equippedSkinId);
@@ -3565,6 +3600,7 @@ export class Fighter {
       hp: Math.max(0, Math.round(this.hp)),
       trailHp: Math.max(0, Math.round(this.trailHp)),
       maxHp: this.maxHp,
+      formHpBonusPct: getFormHpBonusPct(this.formIndex),
       stamina: Math.round(this.stamina),
       maxStamina: this.maxStamina,
       haki: Math.round(this.haki),

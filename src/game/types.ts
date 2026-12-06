@@ -223,6 +223,7 @@ export interface FighterHudState {
   hp: number;
   trailHp: number;
   maxHp: number;
+  formHpBonusPct?: number;
   stamina: number;
   maxStamina: number;
   /** Legacy 0-100 percentage alias kept synced with rage/3 for transformations */
