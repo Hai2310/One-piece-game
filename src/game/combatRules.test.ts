@@ -25,7 +25,18 @@ import {
   getAwakenReadyState,
   resolveAwakenButtonTier,
 } from './combatRules';
-import { computeEquippedRuneTotals, FIGHTER_CATALOG } from '../../shared/economyCatalog';
+import {
+  ALL_FIGHTER_IDS,
+  computeEquippedRuneTotals,
+  FIGHTER_CATALOG,
+  getRuneById,
+  getRuneLevelMultiplier,
+  getRuneUpgradeCost,
+  getScrollById,
+  getScrollsForFighter,
+  normalizeRuneSlots,
+  SKILL_SCROLL_CATALOG,
+} from '../../shared/economyCatalog';
 import type { SkillSlot } from './types';
 
 test('specs contain all 23 fighters with full 7-slot movesets, Whitebeard/Marco/Doflamingo 3-forms, and diverse ultimates', () => {
@@ -288,6 +299,21 @@ test('transformation validation, Gear 4 Boundman vs. Snakeman moveset swap, and 
   assert.notEqual(boundSkills.I_neutral.name, snakeSkills.I_neutral.name);
   assert.notEqual(boundSkills.O_ult.name, snakeSkills.O_ult.name);
   assert.ok(snakeSkills.O_ult.name.includes('King Cobra'));
+  assert.equal(snakeSkills.U_neutral.name, 'Gomu Gomu no Black Mamba');
+  assert.equal(snakeSkills.U_neutral.type, 'black_mamba_sky_rain');
+  assert.equal(snakeSkills.U_neutral.hits, 36);
+  assert.equal(snakeSkills.U_neutral.aoeRadius, 4.8);
+
+  const g3Ult = luffy.forms[2].skills.O_ult;
+  assert.equal(g3Ult.damage, 520);
+  assert.ok((g3Ult.hits ?? 0) >= 28);
+  assert.equal(g3Ult.range, 13.5);
+  assert.equal(g3Ult.aoeRadius, 6.5);
+
+  const g5Ult = luffy.forms[4].skills.O_ult;
+  assert.equal(g5Ult.damage, 510);
+  assert.ok((g5Ult.range ?? 0) >= 15);
+  assert.equal(g5Ult.aoeRadius, 10.0);
 
   assert.equal(getWeatherForRound(1), 'sunset');
   assert.equal(getWeatherForRound(2), 'storm');
@@ -508,6 +534,7 @@ test('18-Rune Board color enforcement, stacking caps, and deterministic critical
   assert.equal(totals.critRatePct, 20); // 12 (kamusari) + 8 (lightspeed)
   assert.equal(totals.hpBonus, 520); // 280 + 240
   assert.equal(totals.cooldownHastePct, 22); // 12 + 10
+  assert.deepEqual(totals.activeResonanceRings, []);
 
   const luffy = getCharacterSpec('luffy');
   const critHit = calculateHitOutcome({
@@ -549,6 +576,104 @@ test('18-Rune Board color enforcement, stacking caps, and deterministic critical
   });
   assert.equal(nonCritHit.isCrit, false);
   assert.equal(critHit.finalDamage, Math.round(nonCritHit.finalDamage * 2.0));
+});
+
+test('18-Rune Board slot normalization, level scaling, Ring 1 efficiency, locked ring guard, resonance & upgrade costs', () => {
+  // normalizeRuneSlots pads 6 -> 18 and trims >18 -> 18
+  const padded = normalizeRuneSlots([
+    'rune_red_starter',
+    null,
+    'rune_purple_starter',
+    null,
+    'rune_green_starter',
+    null,
+  ]);
+  assert.equal(padded.length, 18);
+  assert.equal(padded[0], 'rune_red_starter');
+  assert.equal(padded[2], 'rune_purple_starter');
+  assert.equal(padded[4], 'rune_green_starter');
+  for (let i = 6; i < 18; i++) {
+    assert.equal(padded[i], null);
+  }
+
+  const overlong = Array.from({ length: 24 }, (_, idx) => (idx === 17 ? 'rune_green_room' : 'rune_red_starter'));
+  const trimmed = normalizeRuneSlots(overlong);
+  assert.equal(trimmed.length, 18);
+  assert.equal(trimmed[17], 'rune_green_room');
+
+  // getRuneLevelMultiplier(5) equals 2.0
+  assert.equal(getRuneLevelMultiplier(undefined), 1.0);
+  assert.equal(getRuneLevelMultiplier(1), 1.0);
+  assert.equal(getRuneLevelMultiplier(5), 2.0);
+
+  // Ring 1 (slotIndex 6..11) applies 0.8x efficiency; sockets in locked ring are ignored
+  const ring1Board = normalizeRuneSlots([
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    'rune_red_swordsman', // slot 6 (Ring 1, RED): attackPct 6, critRatePct 6
+  ]);
+  const lockedRing1 = computeEquippedRuneTotals(ring1Board, {}, 1);
+  assert.equal(lockedRing1.attackPct, 0);
+  assert.equal(lockedRing1.critRatePct, 0);
+
+  const unlockedRing1Lv1 = computeEquippedRuneTotals(ring1Board, {}, 2);
+  assert.equal(unlockedRing1Lv1.attackPct, 4.8);
+  assert.equal(unlockedRing1Lv1.critRatePct, 4.8);
+
+  const unlockedRing1Lv5 = computeEquippedRuneTotals(ring1Board, { rune_red_swordsman: 5 }, 2);
+  assert.equal(unlockedRing1Lv5.attackPct, 9.6);
+  assert.equal(unlockedRing1Lv5.critRatePct, 9.6);
+
+  // Full Ring 0 triggers resonance (+3 attackPct, +60 hpBonus)
+  const fullRing0 = computeEquippedRuneTotals(
+    [
+      'rune_red_starter', // +4 atk, +3 crit
+      'rune_red_swordsman', // +6 atk, +6 crit
+      'rune_purple_starter', // +4 spd, +8 critDmg
+      'rune_purple_string', // +16 critDmg, +3 lifesteal
+      'rune_green_starter', // +70 hp, +4 haste
+      'rune_green_room', // +90 hp, +9 haste
+    ],
+    {},
+    1
+  );
+  assert.deepEqual(fullRing0.activeResonanceRings, [0]);
+  assert.equal(fullRing0.attackPct, 13); // 4 + 6 + 3 resonance
+  assert.equal(fullRing0.hpBonus, 220); // 70 + 90 + 60 resonance
+
+  // getRuneUpgradeCost applies 1.5x multiplier for MYTHIC_QUEST runes
+  const starterRed = getRuneById('rune_red_starter')!;
+  const mythicRed = getRuneById('rune_red_nika_quest')!;
+  assert.ok(starterRed && mythicRed);
+  assert.deepEqual(getRuneUpgradeCost(starterRed, 2), { gold: 800, diamonds: 35 });
+  assert.deepEqual(getRuneUpgradeCost(mythicRed, 2), { gold: 1200, diamonds: 53 });
+  assert.deepEqual(getRuneUpgradeCost(starterRed, 5), { gold: 9000, diamonds: 320 });
+  assert.deepEqual(getRuneUpgradeCost(mythicRed, 5), { gold: 13500, diamonds: 480 });
+  assert.equal(getRuneUpgradeCost(mythicRed, 1), null);
+  assert.equal(getRuneUpgradeCost(mythicRed, 6), null);
+});
+
+test('SKILL_SCROLL_CATALOG covers all 23 fighters with 46 unique valid scrolls', () => {
+  assert.equal(SKILL_SCROLL_CATALOG.length, 46);
+  const seenIds = new Set<string>();
+  const validSlots = new Set(['W_U', 'S_U', 'S_I']);
+
+  for (const scroll of SKILL_SCROLL_CATALOG) {
+    assert.ok(!seenIds.has(scroll.id), `Duplicate scroll id: ${scroll.id}`);
+    seenIds.add(scroll.id);
+    assert.ok(validSlots.has(scroll.slot), `Invalid slot ${scroll.slot} on ${scroll.id}`);
+    assert.ok(typeof scroll.type === 'string' && scroll.type.trim().length > 0, `Empty type on ${scroll.id}`);
+    assert.equal(getScrollById(scroll.id)?.id, scroll.id);
+  }
+
+  for (const fid of ALL_FIGHTER_IDS) {
+    const scrolls = getScrollsForFighter(fid);
+    assert.equal(scrolls.length, 2, `Expected 2 scrolls for fighter ${fid}, got ${scrolls.length}`);
+  }
 });
 
 

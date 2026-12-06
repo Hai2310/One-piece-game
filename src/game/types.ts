@@ -275,6 +275,32 @@ export interface MatchBanner {
   accent: string;
 }
 
+export type ObservationQtePhase =
+  | 'prompt'
+  | 'sequence'
+  | 'drag'
+  | 'timing'
+  | 'success'
+  | 'fail';
+
+export interface ObservationQteHud {
+  active: boolean;
+  phase: ObservationQtePhase;
+  defenderSlot: 1 | 2;
+  isHumanDefender: boolean;
+  stageTimeLeft: number;
+  stageDuration: number;
+  sequence: ('W' | 'A' | 'S' | 'D')[];
+  sequenceIndex: number;
+  dragValue: number;
+  dragZoneStart: number;
+  dragZoneEnd: number;
+  timingRing: number;
+  timingTargetMin: number;
+  timingTargetMax: number;
+  rageCost: number;
+}
+
 export interface HudSnapshot {
   phase: GamePhase;
   mode: GameMode;
@@ -297,6 +323,7 @@ export interface HudSnapshot {
   p2: FighterHudState;
   hakiClash: HakiClashState;
   cinematic: CinematicCutInState | null;
+  observationQte: ObservationQteHud | null;
   impactBurst: RadialImpactBurst | null;
   floatingTexts: FloatingTextEvent[];
   banner: MatchBanner | null;

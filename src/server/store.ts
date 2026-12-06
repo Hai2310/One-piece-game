@@ -5,8 +5,10 @@ import {
   ALL_FIGHTER_IDS,
   DEFAULT_STARTER_RUNE_IDS,
   FIGHTER_CATALOG,
+  normalizeRuneSlots,
   QUEST_TEMPLATES,
   type FighterId,
+  type ScrollSlot,
 } from '../../shared/economyCatalog.ts';
 import {
   calculateBountyRankTier,
@@ -22,6 +24,7 @@ export interface FighterLoadoutRecord {
   equippedKoEffectId: string;
   unlockedMaxAwakenTier: number;
   equippedRuneIds: (string | null)[];
+  equippedScrollIds: Partial<Record<ScrollSlot, string>>;
 }
 
 export interface CurrencyLedgerEntry {
@@ -80,6 +83,9 @@ export interface ServerUserAccount {
   ownedSkillVariants: string[];
   ownedCosmetics: string[];
   ownedRunes: string[];
+  runeLevels: Record<string, number>;
+  unlockedRuneRings: number;
+  ownedSkillScrolls: string[];
   loadouts: Record<string, FighterLoadoutRecord>;
   vipExpiresAtMs: number;
   vipLastDailyClaimDate: string;
@@ -156,14 +162,15 @@ export function createDefaultLoadout(fighterId: FighterId): FighterLoadoutRecord
     equippedSkill2Id: 'skill2_default',
     equippedKoEffectId: 'ko_default',
     unlockedMaxAwakenTier: fighterId === 'luffy' ? 2 : 1, // Starter Luffy gets Base + Gear 2 unlocked immediately!
-    equippedRuneIds: [
+    equippedRuneIds: normalizeRuneSlots([
       'rune_red_starter',
       null,
       'rune_purple_starter',
       null,
       'rune_green_starter',
       null,
-    ],
+    ]),
+    equippedScrollIds: {},
   };
 }
 
@@ -333,6 +340,9 @@ function seedLeaderboardLegends(db: LiveOpsDatabaseSchema): void {
       ownedSkillVariants: ['skill1_default', 'skill2_default'],
       ownedCosmetics: ['ko_default', 'frame_parchment', item.frame],
       ownedRunes: [...DEFAULT_STARTER_RUNE_IDS],
+      runeLevels: {},
+      unlockedRuneRings: 1,
+      ownedSkillScrolls: [],
       loadouts: {
         [item.fighter]: {
           ...createDefaultLoadout(item.fighter),
@@ -391,22 +401,47 @@ class LiveOpsStore {
               if (!user.ownedRunes.includes(rid)) user.ownedRunes.push(rid);
             }
           }
+          if (!user.runeLevels || typeof user.runeLevels !== 'object' || Array.isArray(user.runeLevels)) {
+            user.runeLevels = {};
+          }
+          if (
+            typeof user.unlockedRuneRings !== 'number' ||
+            !Number.isFinite(user.unlockedRuneRings) ||
+            user.unlockedRuneRings < 1
+          ) {
+            user.unlockedRuneRings = 1;
+          } else {
+            user.unlockedRuneRings = Math.min(3, Math.floor(user.unlockedRuneRings));
+          }
+          if (!Array.isArray(user.ownedSkillScrolls)) {
+            user.ownedSkillScrolls = [];
+          }
           if (!user.loadouts) user.loadouts = {};
           for (const fid of ALL_FIGHTER_IDS) {
             if (!user.loadouts[fid]) {
               user.loadouts[fid] = createDefaultLoadout(fid);
-            } else if (
-              !Array.isArray(user.loadouts[fid].equippedRuneIds) ||
-              user.loadouts[fid].equippedRuneIds.length !== 6
-            ) {
-              user.loadouts[fid].equippedRuneIds = [
-                'rune_red_starter',
-                null,
-                'rune_purple_starter',
-                null,
-                'rune_green_starter',
-                null,
-              ];
+            } else {
+              if (!Array.isArray(user.loadouts[fid].equippedRuneIds)) {
+                user.loadouts[fid].equippedRuneIds = normalizeRuneSlots([
+                  'rune_red_starter',
+                  null,
+                  'rune_purple_starter',
+                  null,
+                  'rune_green_starter',
+                  null,
+                ]);
+              } else {
+                user.loadouts[fid].equippedRuneIds = normalizeRuneSlots(
+                  user.loadouts[fid].equippedRuneIds
+                );
+              }
+              if (
+                !user.loadouts[fid].equippedScrollIds ||
+                typeof user.loadouts[fid].equippedScrollIds !== 'object' ||
+                Array.isArray(user.loadouts[fid].equippedScrollIds)
+              ) {
+                user.loadouts[fid].equippedScrollIds = {};
+              }
             }
           }
         }
@@ -503,7 +538,7 @@ class LiveOpsStore {
 
     // Check referral code binding with anti-clone IP hash protection!
     let referredByUid: string | undefined;
-    let startingGold = 3_500; // Generous newcomer Berry chest so F2P feels rewarding immediately
+    let startingGold = 8_000; // Generous newcomer Berry chest so players can explore/upgrade runes or unlock Ring II cleanly
     let startingDiamonds = 120;
 
     if (opts.referralCodeInput) {
@@ -548,6 +583,9 @@ class LiveOpsStore {
       ownedSkillVariants: ['skill1_default', 'skill2_default'],
       ownedCosmetics: ['ko_default', 'frame_parchment'],
       ownedRunes: [...DEFAULT_STARTER_RUNE_IDS],
+      runeLevels: {},
+      unlockedRuneRings: 1,
+      ownedSkillScrolls: [],
       loadouts,
       vipExpiresAtMs: 0,
       vipLastDailyClaimDate: '',

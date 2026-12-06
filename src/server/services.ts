@@ -9,16 +9,23 @@ import {
   DEFAULT_STARTER_RUNE_IDS,
   FIGHTER_CATALOG,
   getRuneById,
+  getRuneUpgradeCost,
+  getScrollById,
   getWeeklyFreeRotationFighters,
+  normalizeRuneSlots,
   QUEST_TEMPLATES,
   REFERRAL_CONFIG,
   RUNE_BOARD_SLOTS,
+  RUNE_MAX_LEVEL,
+  RUNE_RING_CONFIG,
+  RUNE_SLOT_COUNT,
   SEVEN_DAY_LOGIN_REWARDS,
   SKILL_VARIANTS,
   SKIN_CATALOG,
   TOPUP_PACKAGES,
   VIP_MONTHLY_CONFIG,
   type FighterId,
+  type ScrollSlot,
 } from '../../shared/economyCatalog.ts';
 import {
   calculateBountyEloDelta,
@@ -100,22 +107,40 @@ function ensureUserRuneState(user: ServerUserAccount): void {
       if (!user.ownedRunes.includes(rid)) user.ownedRunes.push(rid);
     }
   }
+  if (!user.runeLevels || typeof user.runeLevels !== 'object' || Array.isArray(user.runeLevels)) {
+    user.runeLevels = {};
+  }
+  if (
+    typeof user.unlockedRuneRings !== 'number' ||
+    !Number.isFinite(user.unlockedRuneRings) ||
+    user.unlockedRuneRings < 1
+  ) {
+    user.unlockedRuneRings = 1;
+  } else {
+    user.unlockedRuneRings = Math.min(3, Math.floor(user.unlockedRuneRings));
+  }
+  if (!Array.isArray(user.ownedSkillScrolls)) {
+    user.ownedSkillScrolls = [];
+  }
   if (!user.loadouts) user.loadouts = {};
   for (const fid of ALL_FIGHTER_IDS) {
     if (!user.loadouts[fid]) {
       user.loadouts[fid] = createDefaultLoadout(fid);
-    } else if (
-      !Array.isArray(user.loadouts[fid].equippedRuneIds) ||
-      user.loadouts[fid].equippedRuneIds.length !== 6
-    ) {
-      user.loadouts[fid].equippedRuneIds = [
-        'rune_red_starter',
-        null,
-        'rune_purple_starter',
-        null,
-        'rune_green_starter',
-        null,
-      ];
+    } else {
+      if (!Array.isArray(user.loadouts[fid].equippedRuneIds)) {
+        user.loadouts[fid].equippedRuneIds = createDefaultLoadout(fid).equippedRuneIds;
+      } else if (user.loadouts[fid].equippedRuneIds.length !== RUNE_SLOT_COUNT) {
+        user.loadouts[fid].equippedRuneIds = normalizeRuneSlots(
+          user.loadouts[fid].equippedRuneIds
+        );
+      }
+      if (
+        !user.loadouts[fid].equippedScrollIds ||
+        typeof user.loadouts[fid].equippedScrollIds !== 'object' ||
+        Array.isArray(user.loadouts[fid].equippedScrollIds)
+      ) {
+        user.loadouts[fid].equippedScrollIds = {};
+      }
     }
   }
 }
@@ -157,6 +182,9 @@ export function serializeClientProfile(user: ServerUserAccount) {
       ? [...user.ownedCosmetics, 'frame_vip_gold']
       : user.ownedCosmetics,
     ownedRunes: user.ownedRunes,
+    runeLevels: user.runeLevels,
+    unlockedRuneRings: user.unlockedRuneRings,
+    ownedSkillScrolls: user.ownedSkillScrolls,
     loadouts: user.loadouts,
     vipActive,
     vipExpiresAtMs: user.vipExpiresAtMs,
@@ -256,7 +284,14 @@ export function isFighterPlayableByUser(user: ServerUserAccount, fighterId: Figh
 export async function purchaseShopItem(
   uid: string,
   params: {
-    itemType: 'FIGHTER' | 'SKIN' | 'SKILL_VARIANT' | 'AWAKEN_TIER' | 'COSMETIC' | 'RUNE';
+    itemType:
+      | 'FIGHTER'
+      | 'SKIN'
+      | 'SKILL_VARIANT'
+      | 'AWAKEN_TIER'
+      | 'COSMETIC'
+      | 'RUNE'
+      | 'SKILL_SCROLL';
     itemId: string;
     fighterId?: FighterId;
     currency: 'GOLD' | 'DIAMONDS';
@@ -391,9 +426,102 @@ export async function purchaseShopItem(
         });
       }
       user.ownedRunes.push(rune.id);
+      user.runeLevels[rune.id] ??= 1;
+    } else if (params.itemType === 'SKILL_SCROLL') {
+      const scroll = getScrollById(params.itemId);
+      if (!scroll) throw new Error('Bí Kíp Kỹ Năng không tồn tại.');
+      if (user.ownedSkillScrolls.includes(scroll.id)) {
+        throw new Error('Bạn đã sở hữu Bí Kíp Kỹ Năng này.');
+      }
+      const cost = params.currency === 'GOLD' ? scroll.goldPrice : scroll.diamondPrice;
+      recordLedgerAndMutate(db, user, {
+        goldDelta: params.currency === 'GOLD' ? -cost : 0,
+        diamondsDelta: params.currency === 'DIAMONDS' ? -cost : 0,
+        reason: `UNLOCK_SKILL_SCROLL:${scroll.id}`,
+        idempotencyKey: params.idempotencyKey,
+      });
+      user.ownedSkillScrolls.push(scroll.id);
     }
 
     return serializeClientProfile(user);
+  });
+}
+
+export async function upgradeRune(
+  uid: string,
+  runeId: string,
+  currency: 'GOLD' | 'DIAMONDS'
+) {
+  return liveOpsStore.runAtomic((db) => {
+    const user = db.users[uid];
+    if (!user) throw new Error('Không tìm thấy tài khoản.');
+    ensureUserRuneState(user);
+
+    if (currency !== 'GOLD' && currency !== 'DIAMONDS') {
+      throw new Error('Loại tiền tệ không hợp lệ.');
+    }
+
+    const rune = getRuneById(runeId);
+    if (!rune) throw new Error('Ngọc bổ trợ không tồn tại.');
+    if (!user.ownedRunes.includes(runeId)) {
+      throw new Error(`Bạn chưa sở hữu ngọc "${rune.name}".`);
+    }
+
+    const currentLevel = Math.max(1, Math.floor(user.runeLevels[runeId] ?? 1));
+    if (currentLevel >= RUNE_MAX_LEVEL) {
+      throw new Error(`Ngọc "${rune.name}" đã đạt cấp tối đa (${RUNE_MAX_LEVEL}).`);
+    }
+
+    const nextLevel = currentLevel + 1;
+    const cost = getRuneUpgradeCost(rune, nextLevel);
+    if (!cost) {
+      throw new Error('Không thể nâng cấp ngọc lên cấp tiếp theo.');
+    }
+
+    recordLedgerAndMutate(db, user, {
+      goldDelta: currency === 'GOLD' ? -cost.gold : 0,
+      diamondsDelta: currency === 'DIAMONDS' ? -cost.diamonds : 0,
+      reason: `UPGRADE_RUNE:${runeId}:L${nextLevel}`,
+      idempotencyKey: `rune_up_${uid}_${runeId}_L${nextLevel}_${crypto.randomUUID().slice(0, 8)}`,
+    });
+
+    user.runeLevels[runeId] = nextLevel;
+    return { profile: serializeClientProfile(user) };
+  });
+}
+
+export async function unlockRuneRing(
+  uid: string,
+  currency: 'GOLD' | 'DIAMONDS'
+) {
+  return liveOpsStore.runAtomic((db) => {
+    const user = db.users[uid];
+    if (!user) throw new Error('Không tìm thấy tài khoản.');
+    ensureUserRuneState(user);
+
+    if (currency !== 'GOLD' && currency !== 'DIAMONDS') {
+      throw new Error('Loại tiền tệ không hợp lệ.');
+    }
+
+    const unlocked = user.unlockedRuneRings ?? 1;
+    if (unlocked >= 3) {
+      throw new Error('Đã mở khóa tối đa cả 3 Vòng Ngọc.');
+    }
+
+    const nextRingCfg = RUNE_RING_CONFIG[unlocked];
+    if (!nextRingCfg) {
+      throw new Error('Cấu hình Vòng Ngọc không hợp lệ.');
+    }
+
+    recordLedgerAndMutate(db, user, {
+      goldDelta: currency === 'GOLD' ? -nextRingCfg.unlockGold : 0,
+      diamondsDelta: currency === 'DIAMONDS' ? -nextRingCfg.unlockDiamonds : 0,
+      reason: `UNLOCK_RUNE_RING:${nextRingCfg.ring + 1}`,
+      idempotencyKey: `rune_ring_${uid}_R${nextRingCfg.ring + 1}_${crypto.randomUUID().slice(0, 8)}`,
+    });
+
+    user.unlockedRuneRings = unlocked + 1;
+    return { profile: serializeClientProfile(user) };
   });
 }
 
@@ -411,6 +539,7 @@ export async function updateLoadoutAndShowcase(
       equippedSkill2Id?: string;
       equippedKoEffectId?: string;
       equippedRuneIds?: (string | null)[];
+      equippedScrollIds?: Partial<Record<ScrollSlot, string>>;
     };
   }
 ) {
@@ -483,22 +612,32 @@ export async function updateLoadoutAndShowcase(
         ld.equippedKoEffectId = params.fighterLoadout.equippedKoEffectId;
       }
       if (Array.isArray(params.fighterLoadout.equippedRuneIds)) {
-        if (params.fighterLoadout.equippedRuneIds.length !== 6) {
-          throw new Error('Bảng ngọc phải có đúng 6 ô.');
+        const rawLen = params.fighterLoadout.equippedRuneIds.length;
+        if (rawLen !== 6 && rawLen !== RUNE_SLOT_COUNT) {
+          throw new Error(`Bảng ngọc phải có 6 hoặc ${RUNE_SLOT_COUNT} ô.`);
         }
-        const sanitized: (string | null)[] = [null, null, null, null, null, null];
+        const normalized = normalizeRuneSlots(params.fighterLoadout.equippedRuneIds);
+        const sanitized: (string | null)[] = new Array(RUNE_SLOT_COUNT).fill(null);
         const seenRunes = new Set<string>();
-        for (let i = 0; i < 6; i++) {
-          const rid = params.fighterLoadout.equippedRuneIds[i];
+        const unlockedRings = user.unlockedRuneRings ?? 1;
+
+        for (let i = 0; i < RUNE_SLOT_COUNT; i++) {
+          const rid = normalized[i];
           if (!rid) continue;
+          const slotDef = RUNE_BOARD_SLOTS[i];
+          if (!slotDef) {
+            throw new Error(`Ô ngọc số ${i + 1} không hợp lệ.`);
+          }
+          if (slotDef.ring >= unlockedRings) {
+            throw new Error(`Vòng Ngọc ${slotDef.ring + 1} chưa được mở khóa.`);
+          }
           const rune = getRuneById(rid);
           if (!rune) throw new Error('Ngọc không hợp lệ.');
           if (!user.ownedRunes.includes(rid)) {
             throw new Error(`Bạn chưa sở hữu ngọc "${rune.name}".`);
           }
-          const slotDef = RUNE_BOARD_SLOTS[i];
-          if (!slotDef || rune.color !== slotDef.color) {
-            throw new Error(`Ngọc "${rune.name}" không khớp màu với ô ${slotDef?.label ?? i + 1}.`);
+          if (rune.color !== slotDef.color) {
+            throw new Error(`Ngọc "${rune.name}" không khớp màu với ô ${slotDef.label}.`);
           }
           if (seenRunes.has(rid)) {
             throw new Error(`Không thể lắp trùng cùng một viên ngọc "${rune.name}" hai lần trên một tướng.`);
@@ -507,6 +646,39 @@ export async function updateLoadoutAndShowcase(
           sanitized[i] = rid;
         }
         ld.equippedRuneIds = sanitized;
+      }
+
+      if (
+        params.fighterLoadout.equippedScrollIds &&
+        typeof params.fighterLoadout.equippedScrollIds === 'object' &&
+        !Array.isArray(params.fighterLoadout.equippedScrollIds)
+      ) {
+        const validSlots: readonly ScrollSlot[] = ['W_U', 'S_U', 'S_I'];
+        const sanitizedScrolls: Partial<Record<ScrollSlot, string>> = {};
+        for (const [slotKey, scrollId] of Object.entries(params.fighterLoadout.equippedScrollIds)) {
+          if (!validSlots.includes(slotKey as ScrollSlot)) {
+            throw new Error(`Ô Bí Kíp "${slotKey}" không hợp lệ.`);
+          }
+          if (!scrollId || typeof scrollId !== 'string' || !scrollId.trim()) {
+            continue;
+          }
+          const cleanId = scrollId.trim();
+          if (!user.ownedSkillScrolls.includes(cleanId)) {
+            throw new Error('Bạn chưa sở hữu Bí Kíp Kỹ Năng này.');
+          }
+          const scroll = getScrollById(cleanId);
+          if (!scroll) {
+            throw new Error('Bí Kíp Kỹ Năng không tồn tại.');
+          }
+          if (scroll.fighterId !== fighterId) {
+            throw new Error(`Bí Kíp "${scroll.name}" không dành cho tướng này.`);
+          }
+          if (scroll.slot !== slotKey) {
+            throw new Error(`Bí Kíp "${scroll.name}" không khớp với ô ${slotKey}.`);
+          }
+          sanitizedScrolls[slotKey as ScrollSlot] = cleanId;
+        }
+        ld.equippedScrollIds = sanitizedScrolls;
       }
     }
 
@@ -572,6 +744,7 @@ export async function claimQuestReward(uid: string, questId: string) {
     let unlockedRuneId: string | null = null;
     if (tpl.rewardRuneId && !user.ownedRunes.includes(tpl.rewardRuneId)) {
       user.ownedRunes.push(tpl.rewardRuneId);
+      user.runeLevels[tpl.rewardRuneId] ??= 1;
       unlockedRuneId = tpl.rewardRuneId;
     }
 

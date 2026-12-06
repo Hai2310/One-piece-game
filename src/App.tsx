@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { ALL_FIGHTER_IDS, type FighterId } from '../shared/economyCatalog';
+import { ALL_FIGHTER_IDS, type FighterId, type ScrollSlot } from '../shared/economyCatalog';
 import { GameEngine } from './game/GameEngine';
 import { TitleScreen } from './components/TitleScreen';
 import { CombatHUD } from './components/CombatHUD';
@@ -16,6 +16,21 @@ import {
   type RealtimeStateSnapshot,
 } from './network/LiveOpsClient';
 import type { CharacterId, GameMode, HudSnapshot } from './game/types';
+
+const ShowcaseModalWithRotate = HeroShowcaseModal as React.FC<
+  React.ComponentProps<typeof HeroShowcaseModal> & {
+    onRotateModel?: (deltaYaw: number) => void;
+  }
+>;
+
+type ProfileWithProgression = ClientUserProfile & {
+  runeLevels?: Record<string, number>;
+  unlockedRuneRings?: number;
+};
+
+type LoadoutWithScrolls = ClientUserProfile['loadouts'][FighterId] & {
+  equippedScrollIds?: Partial<Record<ScrollSlot, string>>;
+};
 
 interface ErrorBoundaryState {
   errorMessage: string | null;
@@ -175,6 +190,7 @@ export default function App() {
         setShowWantedPoster(false);
         setShowModelStudio(false);
         setShowMoveList(false);
+        setInspectedHeroId(null);
         setAdClaimedForMatch(false);
         engine.startOnlineMatch(packet, uid);
       } else if (packet.type === 'room_snapshot') {
@@ -212,12 +228,13 @@ export default function App() {
     };
   }, []);
 
-  // Sync unlocked skins, sidegrade skill loadouts & awakening tiers into 3D fighters
+  // Sync unlocked skins, sidegrade skill loadouts, runes, rune levels, rings, scrolls & awakening tiers into 3D fighters
   useEffect(() => {
     const engine = engineRef.current;
     if (!engine || !profile) return;
+    const extProfile = profile as ProfileWithProgression;
     for (const fighterId of ALL_FIGHTER_IDS) {
-      const ld = profile.loadouts[fighterId];
+      const ld = profile.loadouts[fighterId] as LoadoutWithScrolls | undefined;
       if (!ld) continue;
       engine.applyPlayerLoadout(fighterId, {
         skinId: ld.equippedSkinId,
@@ -225,9 +242,17 @@ export default function App() {
         skill1VariantId: ld.equippedSkill1Id,
         skill2VariantId: ld.equippedSkill2Id,
         equippedRuneIds: ld.equippedRuneIds,
+        runeLevels: extProfile.runeLevels,
+        unlockedRuneRings: extProfile.unlockedRuneRings,
+        equippedScrollIds: ld.equippedScrollIds,
       });
     }
   }, [profile]);
+
+  // Sync 3D Hero Inspection Studio Mode with inspectedHeroId
+  useEffect(() => {
+    engineRef.current?.setInspectionStudio(Boolean(inspectedHeroId));
+  }, [inspectedHeroId]);
 
   const handleLinkGoogle = async () => {
     try {
@@ -432,6 +457,11 @@ export default function App() {
             onTriggerSkillP1={(slot) => engineRef.current?.triggerP1SkillFromUI(slot)}
             onTriggerConditionalP1={(id) => engineRef.current?.triggerP1ConditionalFromUI(id)}
             onSkipCinematic={() => engineRef.current?.skipCinematicUltimate()}
+            onQteCommit={() => engineRef.current?.observationQteCommit()}
+            onQteDragStart={() => engineRef.current?.observationQteDragStart()}
+            onQteDragMove={(v) => engineRef.current?.observationQteDragMove(v)}
+            onQteDragEnd={() => engineRef.current?.observationQteDragEnd()}
+            onQteTimingTap={() => engineRef.current?.observationQteTimingTap()}
             onApplyTrainingPreset={(preset) => engineRef.current?.applyTrainingPreset(preset)}
             onSetTrainingDummyMode={(m) => engineRef.current?.setTrainingDummyMode(m)}
             onSetDummyCharacter={(id) => engineRef.current?.selectCharacter(2, id)}
@@ -522,7 +552,7 @@ export default function App() {
         />
 
         {/* Dedicated Multi-Form 3D Hero Unlock, Stats, Crit Passive & 6-Slot Rune Board */}
-        <HeroShowcaseModal
+        <ShowcaseModalWithRotate
           fighterId={inspectedHeroId}
           profile={profile}
           onClose={() => {
@@ -544,6 +574,7 @@ export default function App() {
           onPreviewForm={(fId, formTier, subMode, skinId) => {
             engineRef.current?.previewShowcaseFighterForm(fId, formTier, subMode, skinId);
           }}
+          onRotateModel={(dy) => engineRef.current?.rotateInspectionModel(dy)}
           onSelectForMatch={(id) => {
             engineRef.current?.selectSquadMember(1, 0, id);
             void engineRef.current?.refreshStudioModelOverrides();

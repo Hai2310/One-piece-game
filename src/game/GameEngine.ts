@@ -31,6 +31,7 @@ import {
   type LoadedUniversalAvatar,
 } from './UniversalAnimeModelLoader';
 import { getCharacterSpec, getCombosData, preloadRuntimeSpecs } from './specsLoader';
+import { FIGHTER_CATALOG, type ScrollSlot } from '../../shared/economyCatalog';
 import type {
   BossRaidNetState,
   OnlineQueueMode,
@@ -74,6 +75,7 @@ import type {
   HudSnapshot,
   InputHistoryEntry,
   MatchBanner,
+  ObservationQteHud,
   RadialImpactBurst,
   SkillSlot,
   StageId,
@@ -87,6 +89,20 @@ const _moveP2 = new THREE.Vector3();
 const _zeroMove = new THREE.Vector3();
 const _projVec = new THREE.Vector3();
 const _fwdVec = new THREE.Vector3();
+
+type FighterLoadoutTarget = Fighter & {
+  setEquippedRunes: (
+    runeIds?: readonly (string | null)[] | null,
+    runeLevels?: Record<string, number>,
+    unlockedRings?: number
+  ) => void;
+  setEquippedScrolls?: (map: Partial<Record<ScrollSlot, string>>) => void;
+};
+
+interface ObservationQteInternal extends ObservationQteHud {
+  casterSlot: 1 | 2;
+  holdingDragKey: boolean;
+}
 
 function detectSoftwareGl(): boolean {
   try {
@@ -158,6 +174,9 @@ export class GameEngine {
       skill1VariantId: string;
       skill2VariantId: string;
       equippedRuneIds?: (string | null)[];
+      runeLevels?: Record<string, number>;
+      unlockedRuneRings?: number;
+      equippedScrollIds?: Partial<Record<ScrollSlot, string>>;
     }
   >();
 
@@ -217,8 +236,26 @@ export class GameEngine {
   private impactFrameMode: 'none' | 'invert' | 'bw' = 'none';
   private impactFrameTimer = 0;
   private cinematic: CinematicCutInState | null = null;
+  private observationQte: ObservationQteInternal | null = null;
   private impactBurst: RadialImpactBurst | null = null;
   private impactBurstTimer = 0;
+
+  // 3D Hero Inspection Studio state
+  private inspectionStudio = false;
+  private studioGroup: THREE.Group | null = null;
+  private studioBgTexture: THREE.CanvasTexture | null = null;
+  private studioRingMat: THREE.MeshBasicMaterial | null = null;
+  private studioRimLight: THREE.DirectionalLight | null = null;
+  private savedStudioSceneState: {
+    background: THREE.Scene['background'];
+    fog: THREE.Scene['fog'];
+    arenaVisible: boolean;
+    sunIntensity: number;
+    hemiIntensity: number;
+    rimIntensity: number;
+  } | null = null;
+  private studioYaw = 0.22;
+  private studioAutoSpinPauseTimer = 0;
 
   private hakiClash: HakiClashState = {
     active: false,
@@ -285,7 +322,7 @@ export class GameEngine {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.94;
+    this.renderer.toneMappingExposure = 0.84;
     this.renderer.setPixelRatio(
       this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.35)
     );
@@ -297,7 +334,7 @@ export class GameEngine {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0xe8956b);
-    this.scene.fog = new THREE.FogExp2(0xd98b6c, 0.0038);
+    this.scene.fog = new THREE.FogExp2(0xd98b6c, 0.0026);
 
     // Mandatory RoomEnvironment PBR reflections (identical on GPU & software WebGL)
     const pmrem = new THREE.PMREMGenerator(this.renderer);
@@ -353,8 +390,8 @@ export class GameEngine {
         this.composer.addPass(this.chromaticPass);
 
         this.bloomEffect = new BloomEffect({
-          intensity: 0.42,
-          luminanceThreshold: 1.08,
+          intensity: 0.30,
+          luminanceThreshold: 1.18,
           luminanceSmoothing: 0.22,
           mipmapBlur: true,
         });
@@ -531,9 +568,15 @@ export class GameEngine {
     this.p1Squad.forEach((f, idx) => {
       f.rig.root.visible =
         idx === this.p1ActiveIdx ||
-        (this.teamFormat === '3v3' && this.p1Assist?.fighter === f);
+        (!this.inspectionStudio &&
+          this.teamFormat === '3v3' &&
+          this.p1Assist?.fighter === f);
     });
     this.p2Squad.forEach((f, idx) => {
+      if (this.inspectionStudio) {
+        f.rig.root.visible = false;
+        return;
+      }
       f.rig.root.visible =
         idx === this.p2ActiveIdx ||
         (this.teamFormat === '3v3' && this.p2Assist?.fighter === f);
@@ -633,6 +676,51 @@ export class GameEngine {
           2.65
         );
         this.triggerChromaticPunch(0.0085, 0.32);
+
+        // Kenbunshoku ("Haki Quan Sát Cấp Cao") Ultimate Dodge QTE check
+        const defender = victim;
+        const eligible =
+          this.phase === 'playing' &&
+          defender.rage >= 150 &&
+          defender.state !== 'ko' &&
+          defender.state !== 'ultimate' &&
+          !this.observationQte;
+        if (eligible) {
+          const isHumanDefender = defender.slot === 1 || this.mode === '2p_local';
+          if (isHumanDefender) {
+            this.observationQte = {
+              active: true,
+              phase: 'prompt',
+              defenderSlot: defender.slot,
+              casterSlot,
+              isHumanDefender: true,
+              stageTimeLeft: 0.9,
+              stageDuration: 0.9,
+              sequence: [],
+              sequenceIndex: 0,
+              dragValue: 0,
+              dragZoneStart: 0.5,
+              dragZoneEnd: 0.66,
+              timingRing: 1.0,
+              timingTargetMin: 0.3,
+              timingTargetMax: 0.42,
+              rageCost: 150,
+              holdingDragKey: false,
+            };
+          } else if (this.mode !== 'training' || this.trainingDummyMode === 'cpu_spar') {
+            const chance =
+              this.difficulty === 'yonko'
+                ? 0.35
+                : this.difficulty === 'warlord'
+                  ? 0.18
+                  : 0;
+            if (Math.random() < chance) {
+              defender.rage = Math.max(0, defender.rage - 150);
+              defender.haki = (defender.rage / MAX_RAGE) * 100;
+              this.executeObservationDodge(defender, caster);
+            }
+          }
+        }
         this.emitHud();
       },
       onTriggerTsunami: (durationSec: number) => {
@@ -673,10 +761,16 @@ export class GameEngine {
       );
       const savedLoadout = this.p1LoadoutMap.get(this.p1SquadIds[i]);
       if (savedLoadout) {
-        f1.setEquippedSkin(savedLoadout.skinId);
-        f1.maxUnlockedFormTier = savedLoadout.maxUnlockedFormTier;
-        f1.setSkillVariants(savedLoadout.skill1VariantId, savedLoadout.skill2VariantId);
-        f1.setEquippedRunes(savedLoadout.equippedRuneIds);
+        const target = f1 as FighterLoadoutTarget;
+        target.setEquippedSkin(savedLoadout.skinId);
+        target.maxUnlockedFormTier = savedLoadout.maxUnlockedFormTier;
+        target.setSkillVariants(savedLoadout.skill1VariantId, savedLoadout.skill2VariantId);
+        target.setEquippedRunes(
+          savedLoadout.equippedRuneIds,
+          savedLoadout.runeLevels,
+          savedLoadout.unlockedRuneRings
+        );
+        target.setEquippedScrolls?.(savedLoadout.equippedScrollIds ?? {});
       }
       if (i === 0 && this.customP1UniversalAvatar && this.customP1UniversalCharId === this.p1SquadIds[0]) {
         f1.attachUniversalAvatar(this.customP1UniversalAvatar);
@@ -710,12 +804,19 @@ export class GameEngine {
     for (const f2 of this.p2Squad) f2.resetForRound(5.2, -Math.PI / 2, isTraining);
 
     if (this.phase !== 'playing') {
-      this.p1.resetForRound(-2.35, 0.36, isTraining);
-      this.p1.position.z = 2.2;
-      this.p1.rig.root.position.copy(this.p1.position);
-      this.p2.resetForRound(2.45, -0.4, isTraining);
-      this.p2.position.z = 1.0;
-      this.p2.rig.root.position.copy(this.p2.position);
+      if (this.inspectionStudio) {
+        this.p1.resetForRound(0, this.studioYaw, isTraining);
+        this.p1.position.set(0, 0, 0);
+        this.p1.rig.root.position.set(0, 0, 0);
+        this.p1.rig.root.rotation.y = this.studioYaw;
+      } else {
+        this.p1.resetForRound(-2.35, 0.36, isTraining);
+        this.p1.position.z = 2.2;
+        this.p1.rig.root.position.copy(this.p1.position);
+        this.p2.resetForRound(2.45, -0.4, isTraining);
+        this.p2.position.z = 1.0;
+        this.p2.rig.root.position.copy(this.p2.position);
+      }
     }
 
     this.syncSquadVisibility();
@@ -893,18 +994,196 @@ export class GameEngine {
       skill1VariantId: string;
       skill2VariantId: string;
       equippedRuneIds?: (string | null)[];
+      runeLevels?: Record<string, number>;
+      unlockedRuneRings?: number;
+      equippedScrollIds?: Partial<Record<ScrollSlot, string>>;
     }
   ): void {
     this.p1LoadoutMap.set(fighterId, loadout);
     for (const f of this.p1Squad) {
       if (f.spec.id === fighterId) {
-        f.setEquippedSkin(loadout.skinId);
-        f.maxUnlockedFormTier = loadout.maxUnlockedFormTier;
-        f.setSkillVariants(loadout.skill1VariantId, loadout.skill2VariantId);
-        f.setEquippedRunes(loadout.equippedRuneIds);
+        const target = f as FighterLoadoutTarget;
+        target.setEquippedSkin(loadout.skinId);
+        target.maxUnlockedFormTier = loadout.maxUnlockedFormTier;
+        target.setSkillVariants(loadout.skill1VariantId, loadout.skill2VariantId);
+        target.setEquippedRunes(
+          loadout.equippedRuneIds,
+          loadout.runeLevels,
+          loadout.unlockedRuneRings
+        );
+        target.setEquippedScrolls?.(loadout.equippedScrollIds ?? {});
       }
     }
     this.emitHud();
+  }
+
+  private ensureStudioGroup(): void {
+    if (this.studioGroup) return;
+
+    const group = new THREE.Group();
+    group.name = 'inspection_studio_group';
+
+    // Deep navy-indigo radial studio backdrop texture (#101a33 center -> #03050b edge)
+    const bgCanvas = document.createElement('canvas');
+    bgCanvas.width = 512;
+    bgCanvas.height = 512;
+    const ctx = bgCanvas.getContext('2d');
+    if (ctx) {
+      const grad = ctx.createRadialGradient(256, 232, 24, 256, 256, 290);
+      grad.addColorStop(0, '#101a33');
+      grad.addColorStop(0.55, '#070c1a');
+      grad.addColorStop(1, '#03050b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+    }
+    const bgTex = new THREE.CanvasTexture(bgCanvas);
+    bgTex.colorSpace = THREE.SRGBColorSpace;
+    this.studioBgTexture = bgTex;
+
+    // Dark metallic turntable disc (radius 3)
+    const discGeo = new THREE.CylinderGeometry(3.0, 3.16, 0.24, 64);
+    const discMat = new THREE.MeshStandardMaterial({
+      color: 0x0b1224,
+      metalness: 0.72,
+      roughness: 0.28,
+    });
+    const disc = new THREE.Mesh(discGeo, discMat);
+    disc.position.y = -0.12;
+    disc.receiveShadow = true;
+    group.add(disc);
+
+    // Inner subtle concentric guide ring
+    const innerGeo = new THREE.RingGeometry(2.12, 2.18, 64);
+    const innerMat = new THREE.MeshBasicMaterial({
+      color: 0x334155,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.55,
+    });
+    const innerRing = new THREE.Mesh(innerGeo, innerMat);
+    innerRing.rotation.x = -Math.PI / 2;
+    innerRing.position.y = 0.006;
+    group.add(innerRing);
+
+    // Subtle glowing accent torus ring around turntable edge
+    const torusGeo = new THREE.TorusGeometry(3.01, 0.045, 16, 80);
+    const torusMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.85,
+    });
+    this.studioRingMat = torusMat;
+    const torus = new THREE.Mesh(torusGeo, torusMat);
+    torus.rotation.x = Math.PI / 2;
+    torus.position.y = 0.012;
+    group.add(torus);
+
+    // Studio 3-point lighting: warm front-left key (1.5), hero-accent rim (1.1), clean hemi fill
+    const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.5);
+    keyLight.position.set(-6, 7.5, 9);
+    group.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.1);
+    rimLight.position.set(5, 5.5, -8.5);
+    this.studioRimLight = rimLight;
+    group.add(rimLight);
+
+    const fillHemi = new THREE.HemisphereLight(0x93c5fd, 0x090e1c, 0.85);
+    group.add(fillHemi);
+
+    group.visible = false;
+    this.studioGroup = group;
+    this.scene.add(group);
+  }
+
+  private syncStudioAccentColor(): void {
+    if (!this.p1) return;
+    const hexStr = FIGHTER_CATALOG[this.p1.spec.id]?.accentColor ?? '#38bdf8';
+    const col = new THREE.Color(hexStr);
+    this.studioRingMat?.color.copy(col);
+    this.studioRimLight?.color.copy(col);
+  }
+
+  public setInspectionStudio(enabled: boolean): void {
+    if (!this.scene || !this.cameraRig || !this.arena) return;
+    if (this.inspectionStudio === enabled) return;
+    this.inspectionStudio = enabled;
+
+    const w = Math.max(1, this.container.clientWidth || window.innerWidth || 1280);
+    const h = Math.max(1, this.container.clientHeight || window.innerHeight || 720);
+
+    if (enabled) {
+      this.ensureStudioGroup();
+      this.savedStudioSceneState = {
+        background: this.scene.background,
+        fog: this.scene.fog,
+        arenaVisible: this.arena.group.visible,
+        sunIntensity: this.sunLight.intensity,
+        hemiIntensity: this.hemiLight.intensity,
+        rimIntensity: this.rimLight.intensity,
+      };
+      this.scene.background = this.studioBgTexture;
+      this.scene.fog = null;
+      this.arena.group.visible = false;
+      this.sunLight.intensity = 0.25;
+      this.hemiLight.intensity = 0.22;
+      this.rimLight.intensity = 0.18;
+      if (this.studioGroup) this.studioGroup.visible = true;
+
+      this.studioYaw = 0.22;
+      this.studioAutoSpinPauseTimer = 0;
+      if (this.p1) {
+        this.p1.position.set(0, 0, 0);
+        this.p1.velocity.set(0, 0, 0);
+        this.p1.facingYaw = this.studioYaw;
+        this.p1.rig.root.position.set(0, 0, 0);
+        this.p1.rig.root.rotation.y = this.studioYaw;
+        this.syncStudioAccentColor();
+      }
+      this.syncSquadVisibility();
+      this.cameraRig.setInspectionViewOffset(true, w, h);
+    } else {
+      if (this.studioGroup) this.studioGroup.visible = false;
+      if (this.savedStudioSceneState) {
+        this.scene.background = this.savedStudioSceneState.background;
+        this.scene.fog = this.savedStudioSceneState.fog;
+        this.arena.group.visible = this.savedStudioSceneState.arenaVisible;
+        this.sunLight.intensity = this.savedStudioSceneState.sunIntensity;
+        this.hemiLight.intensity = this.savedStudioSceneState.hemiIntensity;
+        this.rimLight.intensity = this.savedStudioSceneState.rimIntensity;
+        this.savedStudioSceneState = null;
+      } else {
+        this.arena.group.visible = true;
+        this.arena.setStage(
+          this.stage,
+          this.scene,
+          this.sunLight,
+          this.hemiLight,
+          this.rimLight
+        );
+      }
+      this.cameraRig.setInspectionViewOffset(false, w, h);
+      if (this.phase !== 'playing' && this.p1 && this.p2) {
+        const isTraining = this.mode === 'training';
+        this.p1.resetForRound(-2.35, 0.36, isTraining);
+        this.p1.position.z = 2.2;
+        this.p1.rig.root.position.copy(this.p1.position);
+        this.p2.resetForRound(2.45, -0.4, isTraining);
+        this.p2.position.z = 1.0;
+        this.p2.rig.root.position.copy(this.p2.position);
+      }
+      this.syncSquadVisibility();
+    }
+    this.emitHud();
+  }
+
+  public rotateInspectionModel(deltaYaw: number): void {
+    this.studioYaw += deltaYaw;
+    this.studioAutoSpinPauseTimer = 3.0;
+    if (this.inspectionStudio && this.p1) {
+      this.p1.facingYaw = this.studioYaw;
+      this.p1.rig.root.rotation.y = this.studioYaw;
+    }
   }
 
   public previewShowcaseFighterForm(
@@ -928,7 +1207,15 @@ export class GameEngine {
       targetFighter.setEquippedSkin(skinId);
     }
     targetFighter.tryTransform(clampedTier, this.p2, true, true);
-    this.cameraRig.triggerGsapAwakeningOrbit(targetFighter.position, targetFighter.facingYaw, 0.9);
+    if (this.inspectionStudio) {
+      targetFighter.position.set(0, 0, 0);
+      targetFighter.facingYaw = this.studioYaw;
+      targetFighter.rig.root.position.set(0, 0, 0);
+      targetFighter.rig.root.rotation.y = this.studioYaw;
+      this.syncStudioAccentColor();
+    } else {
+      this.cameraRig.triggerGsapAwakeningOrbit(targetFighter.position, targetFighter.facingYaw, 0.9);
+    }
     this.vfx.spawnShockwave(targetFighter.position, targetFighter.getFormAccentHex(), 0.85, 5.6, 0.36);
     void this.refreshStudioModelOverrides();
     this.emitHud();
@@ -1254,7 +1541,7 @@ export class GameEngine {
       this.renderer.shadowMap.enabled = quality !== 'low';
       this.sunLight.castShadow = quality !== 'low';
       if (this.bloomEffect) {
-        this.bloomEffect.intensity = quality === 'high' ? 0.36 : 0.22;
+        this.bloomEffect.intensity = quality === 'high' ? 0.30 : 0.18;
       }
       const w = this.container.clientWidth || window.innerWidth;
       const h = this.container.clientHeight || window.innerHeight;
@@ -1304,7 +1591,13 @@ export class GameEngine {
    * Desperation Art (<=15% HP), and 20-Hit Combo Finisher immediately!
    */
   public applyTrainingPreset(
-    preset: 'max_rage' | 'awaken_35' | 'desperation_15' | 'combo_20' | 'area_change'
+    preset:
+      | 'max_rage'
+      | 'awaken_35'
+      | 'desperation_15'
+      | 'combo_20'
+      | 'area_change'
+      | 'observation_test'
   ): void {
     if (!this.p1 || !this.p2 || this.phase !== 'playing') return;
     this.sound.unlock();
@@ -1344,8 +1637,224 @@ export class GameEngine {
     } else if (preset === 'area_change') {
       this.areaChangeCooldown = 0;
       this.triggerAreaChange(this.p1, this.p2);
+    } else if (preset === 'observation_test') {
+      this.observationQte = null;
+      this.cinematic = null;
+      this.hakiClash.active = false;
+      this.p1.activeAttack = null;
+      this.p2.activeAttack = null;
+      this.p1.state = 'idle';
+      this.p2.state = 'idle';
+      this.p1.stateTimer = 0;
+      this.p2.stateTimer = 0;
+      this.p1.invulnTimer = 0;
+      this.p2.invulnTimer = 0;
+      this.p1.position.set(-3.0, 0, 0);
+      this.p2.position.set(3.0, 0, 0);
+      this.p1.velocity.set(0, 0, 0);
+      this.p2.velocity.set(0, 0, 0);
+      this.p1.faceTarget(this.p2.position);
+      this.p2.faceTarget(this.p1.position);
+      this.p1.rig.root.position.copy(this.p1.position);
+      this.p2.rig.root.position.copy(this.p2.position);
+      this.p1.rig.root.rotation.y = this.p1.facingYaw;
+      this.p2.rig.root.rotation.y = this.p2.facingYaw;
+      this.p1.refillAll();
+      this.p2.refillAll();
+      this.p1.rage = MAX_RAGE;
+      this.p2.rage = MAX_RAGE;
+      this.p1.haki = 100;
+      this.p2.haki = 100;
+      this.p2.startSkill('O_ult', this.p1.position, true, true);
     }
     this.emitHud();
+  }
+
+  public observationQteCommit(): void {
+    const qte = this.observationQte;
+    if (!qte?.active || qte.phase !== 'prompt') return;
+    const defender = qte.defenderSlot === 1 ? this.p1 : this.p2;
+    if (!defender || defender.rage < 150) {
+      this.observationQte = null;
+      this.emitHud();
+      return;
+    }
+    defender.rage = Math.max(0, defender.rage - 150);
+    defender.haki = (defender.rage / MAX_RAGE) * 100;
+
+    const pool = ['W', 'A', 'S', 'D'] as const;
+    const seq: ('W' | 'A' | 'S' | 'D')[] = Array.from(
+      { length: 4 },
+      () => pool[Math.floor(Math.random() * pool.length)]
+    );
+    qte.phase = 'sequence';
+    qte.stageDuration = 1.7;
+    qte.stageTimeLeft = 1.7;
+    qte.sequence = seq;
+    qte.sequenceIndex = 0;
+    this.sound.playHakiClash();
+    this.emitHud();
+  }
+
+  private enterObservationDragPhase(): void {
+    const qte = this.observationQte;
+    if (!qte) return;
+    qte.phase = 'drag';
+    qte.stageDuration = 1.3;
+    qte.stageTimeLeft = 1.3;
+    qte.dragZoneStart = 0.45 + Math.random() * 0.33;
+    qte.dragZoneEnd = qte.dragZoneStart + 0.16;
+    qte.dragValue = 0;
+    qte.holdingDragKey = false;
+  }
+
+  public observationQteDragStart(): void {
+    const qte = this.observationQte;
+    if (!qte?.active || qte.phase !== 'drag') return;
+    this.sound.unlock();
+  }
+
+  public observationQteDragMove(v: number): void {
+    const qte = this.observationQte;
+    if (!qte?.active || qte.phase !== 'drag') return;
+    qte.dragValue = THREE.MathUtils.clamp(v, 0, 1);
+    this.emitHud();
+  }
+
+  public observationQteDragEnd(): void {
+    const qte = this.observationQte;
+    if (!qte?.active || qte.phase !== 'drag') return;
+    qte.holdingDragKey = false;
+    if (qte.dragValue >= qte.dragZoneStart && qte.dragValue <= qte.dragZoneEnd) {
+      qte.phase = 'timing';
+      qte.stageDuration = 1.1;
+      qte.stageTimeLeft = 1.1;
+      qte.timingRing = 1.0;
+      qte.timingTargetMin = 0.3;
+      qte.timingTargetMax = 0.42;
+      this.sound.playUiClick(1.25);
+      this.emitHud();
+    } else {
+      this.failObservationQte();
+    }
+  }
+
+  public observationQteTimingTap(): void {
+    const qte = this.observationQte;
+    if (!qte?.active || qte.phase !== 'timing') return;
+    if (
+      qte.timingRing >= qte.timingTargetMin &&
+      qte.timingRing <= qte.timingTargetMax
+    ) {
+      this.succeedObservationQte();
+    } else {
+      this.failObservationQte();
+    }
+  }
+
+  private succeedObservationQte(): void {
+    const qte = this.observationQte;
+    if (!qte) return;
+    const defender = qte.defenderSlot === 1 ? this.p1 : this.p2;
+    const caster = qte.defenderSlot === 1 ? this.p2 : this.p1;
+    qte.phase = 'success';
+    qte.stageDuration = 0.7;
+    qte.stageTimeLeft = 0.7;
+    this.executeObservationDodge(defender, caster);
+    this.emitHud();
+  }
+
+  private failObservationQte(): void {
+    const qte = this.observationQte;
+    if (!qte) return;
+    qte.phase = 'fail';
+    qte.stageDuration = 0.6;
+    qte.stageTimeLeft = 0.6;
+    this.showBanner('HAKI QUAN SÁT THẤT BẠI!', 'TUYỆT CHIÊU ĐỊCH ĐANG TỚI!', '#ef4444');
+    this.sound.playUiClick(0.68);
+    this.emitHud();
+  }
+
+  private executeObservationDodge(defender: Fighter, caster: Fighter): void {
+    defender.invulnTimer = Math.max(defender.invulnTimer, 2.8);
+    defender.activeAttack = null;
+    defender.state = 'dash';
+    defender.stateTimer = 0.25;
+
+    const diff = defender.position.clone().sub(caster.position).setY(0);
+    if (diff.lengthSq() < 0.01) diff.set(1, 0, 0);
+    diff.normalize();
+    const sideSign = Math.random() < 0.5 ? 1 : -1;
+    const perpX = -diff.z * sideSign;
+    const perpZ = diff.x * sideSign;
+
+    const origin = defender.position.clone();
+    const blinkYaw = Math.atan2(perpX, perpZ);
+    this.vfx.spawnShockwave(origin, 0x22d3ee, 0.7, 5.5, 0.42);
+    this.vfx.spawnSonicCone(
+      origin.clone().add(new THREE.Vector3(0, 1.2, 0)),
+      blinkYaw,
+      0x22d3ee,
+      1.6,
+      18
+    );
+    this.vfx.spawnSoruVanishBurst(origin, 0x22d3ee);
+
+    defender.position.x = THREE.MathUtils.clamp(
+      origin.x + perpX * 4.5,
+      -ARENA_RADIUS + 2,
+      ARENA_RADIUS - 2
+    );
+    defender.position.z = THREE.MathUtils.clamp(
+      origin.z + perpZ * 4.5,
+      -ARENA_RADIUS + 2,
+      ARENA_RADIUS - 2
+    );
+    defender.velocity.set(0, 0, 0);
+    defender.faceTarget(caster.position);
+    defender.rig.root.position.copy(defender.position);
+    defender.rig.root.rotation.y = defender.facingYaw;
+
+    this.vfx.spawnShockwave(defender.position, 0x22d3ee, 0.9, 6.8, 0.48);
+    this.vfx.spawnSoruVanishBurst(defender.position, 0x22d3ee);
+    this.sound.playPerfectParry();
+    this.slowMoTimer = 0.5;
+    this.spawnFloatingText(defender.position, 'KENBUNSHOKU · NÉ!', '#22d3ee', 1.32);
+    this.showBanner(
+      'HAKI QUAN SÁT · NHÌN THẤU TƯƠNG LAI!',
+      `${defender.spec.name.toUpperCase()} NÉ ĐÒN TỐI THƯỢNG`,
+      '#22d3ee'
+    );
+  }
+
+  private updateObservationQte(dt: number): void {
+    const qte = this.observationQte;
+    if (!qte?.active) return;
+
+    qte.stageTimeLeft = Math.max(0, qte.stageTimeLeft - dt);
+
+    if (qte.phase === 'drag' && qte.holdingDragKey) {
+      qte.dragValue = Math.min(1, qte.dragValue + 1.1 * dt);
+    } else if (qte.phase === 'timing') {
+      qte.timingRing = Math.max(
+        0,
+        qte.stageTimeLeft / Math.max(0.01, qte.stageDuration)
+      );
+    }
+
+    if (qte.stageTimeLeft <= 0) {
+      if (qte.phase === 'prompt') {
+        this.observationQte = null;
+      } else if (
+        qte.phase === 'sequence' ||
+        qte.phase === 'drag' ||
+        qte.phase === 'timing'
+      ) {
+        this.failObservationQte();
+      } else {
+        this.observationQte = null;
+      }
+    }
   }
 
   /**
@@ -1788,6 +2297,7 @@ export class GameEngine {
     this.arena.spawnProps();
     this.arena.clearGroundCracks();
     this.cinematic = null;
+    this.observationQte = null;
     this.impactBurst = null;
     this.sound.setLowHpHeartbeat(false);
     this.sound.setAwakenedTempo(false);
@@ -1855,6 +2365,7 @@ export class GameEngine {
       this.clearOnlineMode(false);
       this.clearActiveAssists();
       this.cinematic = null;
+      this.observationQte = null;
       this.cameraRig.resetToArena();
       this.p1ActiveIdx = 0;
       this.p2ActiveIdx = 0;
@@ -1882,6 +2393,7 @@ export class GameEngine {
     this.inputHistory = [];
     this.floatingTexts = [];
     this.cinematic = null;
+    this.observationQte = null;
     this.impactBurst = null;
     this.clearActiveAssists();
     this.projectiles.clearAll();
@@ -1918,6 +2430,7 @@ export class GameEngine {
     this.roundTransitionTimer = 0;
     this.hakiClash.active = false;
     this.cinematic = null;
+    this.observationQte = null;
     this.impactBurst = null;
     this.clearActiveAssists();
     this.p1SwitchCd = 0;
@@ -2068,6 +2581,9 @@ export class GameEngine {
       const w = Math.max(1, this.container.clientWidth || window.innerWidth || 1280);
       const h = Math.max(1, this.container.clientHeight || window.innerHeight || 720);
       this.cameraRig.resize(w / h);
+      if (this.inspectionStudio) {
+        this.cameraRig.setInspectionViewOffset(true, w, h);
+      }
       this.renderer.setSize(w, h);
       this.composer?.setSize(w, h);
       this.renderScene(0.016);
@@ -2128,6 +2644,55 @@ export class GameEngine {
     }
 
     if (this.phase !== 'playing') return;
+
+    // Kenbunshoku Observation Haki QTE intercepts all combat inputs while active
+    if (this.observationQte?.active) {
+      const qte = this.observationQte;
+      const isP1Def = qte.defenderSlot === 1;
+      if (qte.phase === 'prompt') {
+        if ((isP1Def && e.code === 'KeyX') || (!isP1Def && e.code === 'Numpad7')) {
+          e.preventDefault();
+          this.observationQteCommit();
+        }
+      } else if (qte.phase === 'sequence') {
+        let mapped: 'W' | 'A' | 'S' | 'D' | null = null;
+        if (isP1Def) {
+          if (e.code === 'KeyW') mapped = 'W';
+          else if (e.code === 'KeyA') mapped = 'A';
+          else if (e.code === 'KeyS') mapped = 'S';
+          else if (e.code === 'KeyD') mapped = 'D';
+        } else {
+          if (e.code === 'ArrowUp') mapped = 'W';
+          else if (e.code === 'ArrowLeft') mapped = 'A';
+          else if (e.code === 'ArrowDown') mapped = 'S';
+          else if (e.code === 'ArrowRight') mapped = 'D';
+        }
+        if (mapped) {
+          e.preventDefault();
+          if (mapped === qte.sequence[qte.sequenceIndex]) {
+            qte.sequenceIndex += 1;
+            this.sound.playUiClick(1.1 + qte.sequenceIndex * 0.12);
+            if (qte.sequenceIndex >= qte.sequence.length) {
+              this.enterObservationDragPhase();
+            }
+            this.emitHud();
+          } else {
+            this.failObservationQte();
+          }
+        }
+      } else if (qte.phase === 'drag') {
+        if ((isP1Def && e.code === 'Space') || (!isP1Def && e.code === 'Numpad8')) {
+          e.preventDefault();
+          qte.holdingDragKey = true;
+        }
+      } else if (qte.phase === 'timing') {
+        if ((isP1Def && e.code === 'KeyJ') || (!isP1Def && e.code === 'Numpad9')) {
+          e.preventDefault();
+          this.observationQteTimingTap();
+        }
+      }
+      return;
+    }
 
     // Allow skipping Ultimate Cinematic camera sequence in Training Mode via Space!
     if (e.code === 'Space' && this.mode === 'training' && this.cinematic?.active) {
@@ -2450,6 +3015,15 @@ export class GameEngine {
 
   private handleKeyUp = (e: KeyboardEvent): void => {
     this.heldKeys.delete(e.code);
+    if (this.observationQte?.active) {
+      if (this.observationQte.phase === 'drag') {
+        const isP1Def = this.observationQte.defenderSlot === 1;
+        if ((isP1Def && e.code === 'Space') || (!isP1Def && e.code === 'Numpad8')) {
+          this.observationQteDragEnd();
+        }
+      }
+      return;
+    }
     if (e.code === 'KeyE') {
       if (
         this.p1AwakenHold > 0 &&
@@ -3337,7 +3911,8 @@ export class GameEngine {
       this.bannerTimer -= dt;
       if (this.bannerTimer <= 0) this.banner = null;
     }
-    if (this.cinematic?.active) {
+    const qteActive = Boolean(this.observationQte?.active);
+    if (this.cinematic?.active && !qteActive) {
       this.cinematic.elapsed += dt;
       if (this.cinematic.elapsed >= this.cinematic.duration) {
         this.cinematic = null;
@@ -3347,27 +3922,61 @@ export class GameEngine {
     this.floatingTexts = this.floatingTexts.filter((f) => now - f.createdAt < 950);
 
     if (this.phase === 'title') {
-      const lobbyGear5 =
-        (this.p1.spec.id === 'luffy' && this.p1.formIndex === 4) ||
-        (this.p2.spec.id === 'luffy' && this.p2.formIndex === 4);
-      this.arena.update(dt, this.elapsed, 0, this.sunLight, lobbyGear5);
-      this.vfx.update(dt);
-      this.p1.update(dt, this.elapsed, _moveP1.set(0, 0, 0), this.p2, true, 0.38);
-      this.p2.update(dt, this.elapsed, _moveP2.set(0, 0, 0), this.p1, true, -0.42);
-      this.cameraRig.updateTitleShowcase(
-        dt,
-        this.elapsed,
-        this.p1.position,
-        this.p2.position,
-        this.showcaseFocus
-      );
+      if (this.inspectionStudio) {
+        if (this.studioAutoSpinPauseTimer > 0) {
+          this.studioAutoSpinPauseTimer = Math.max(0, this.studioAutoSpinPauseTimer - dt);
+        } else {
+          this.studioYaw += 0.25 * dt;
+        }
+        this.vfx.update(dt);
+        this.p1.position.set(0, 0, 0);
+        this.p1.update(dt, this.elapsed, _moveP1.set(0, 0, 0), this.p2, true, this.studioYaw);
+        this.p1.position.set(0, 0, 0);
+        this.p1.rig.root.position.set(0, 0, 0);
+        this.p1.rig.root.rotation.y = this.studioYaw;
+        const vw = Math.max(1, this.container.clientWidth || window.innerWidth || 1280);
+        const vh = Math.max(1, this.container.clientHeight || window.innerHeight || 720);
+        this.cameraRig.updateInspectionStudio(
+          dt,
+          this.p1.position,
+          this.p1.rig.root.scale.y,
+          vw,
+          vh
+        );
+      } else {
+        const lobbyGear5 =
+          (this.p1.spec.id === 'luffy' && this.p1.formIndex === 4) ||
+          (this.p2.spec.id === 'luffy' && this.p2.formIndex === 4);
+        this.arena.update(dt, this.elapsed, 0, this.sunLight, lobbyGear5);
+        this.vfx.update(dt);
+        this.p1.update(dt, this.elapsed, _moveP1.set(0, 0, 0), this.p2, true, 0.38);
+        this.p2.update(dt, this.elapsed, _moveP2.set(0, 0, 0), this.p1, true, -0.42);
+        this.cameraRig.updateTitleShowcase(
+          dt,
+          this.elapsed,
+          this.p1.position,
+          this.p2.position,
+          this.showcaseFocus
+        );
+      }
     } else if (this.phase === 'playing') {
       const casterFighter =
         this.cinematic?.casterSlot === 2 ? this.p2 : this.p1;
       const victimFighter =
         this.cinematic?.casterSlot === 2 ? this.p1 : this.p2;
 
-      if (this.hitstopTimer > 0) {
+      if (this.observationQte?.active) {
+        this.updateObservationQte(dt);
+        this.vfx.update(dt);
+        this.cameraRig.updateCombat(
+          dt,
+          this.p1.position,
+          this.p2.position,
+          this.hakiClash.active,
+          casterFighter.position,
+          victimFighter.position
+        );
+      } else if (this.hitstopTimer > 0) {
         this.hitstopTimer -= dt;
         this.cameraRig.updateCombat(
           dt,
@@ -3617,7 +4226,7 @@ export class GameEngine {
     this.renderScene(dt);
 
     this.hudEmitAcc += dt;
-    if (this.hudEmitAcc >= 0.1) {
+    if (this.observationQte?.active || this.hudEmitAcc >= 0.1) {
       this.hudEmitAcc = 0;
       this.emitHud();
     }
@@ -3701,6 +4310,25 @@ export class GameEngine {
       p2: this.buildSquadHudState(2),
       hakiClash: { ...this.hakiClash },
       cinematic: this.cinematic ? { ...this.cinematic } : null,
+      observationQte: this.observationQte
+        ? {
+            active: this.observationQte.active,
+            phase: this.observationQte.phase,
+            defenderSlot: this.observationQte.defenderSlot,
+            isHumanDefender: this.observationQte.isHumanDefender,
+            stageTimeLeft: this.observationQte.stageTimeLeft,
+            stageDuration: this.observationQte.stageDuration,
+            sequence: [...this.observationQte.sequence],
+            sequenceIndex: this.observationQte.sequenceIndex,
+            dragValue: this.observationQte.dragValue,
+            dragZoneStart: this.observationQte.dragZoneStart,
+            dragZoneEnd: this.observationQte.dragZoneEnd,
+            timingRing: this.observationQte.timingRing,
+            timingTargetMin: this.observationQte.timingTargetMin,
+            timingTargetMax: this.observationQte.timingTargetMax,
+            rageCost: this.observationQte.rageCost,
+          }
+        : null,
       impactBurst: this.impactBurst ? { ...this.impactBurst } : null,
       floatingTexts: [...this.floatingTexts],
       banner: this.banner ? { ...this.banner } : null,
@@ -3740,6 +4368,19 @@ export class GameEngine {
     this.customP1Vrm?.dispose();
     this.customP1UniversalAvatar?.dispose();
     this.customP2UniversalAvatar?.dispose();
+    this.studioBgTexture?.dispose();
+    if (this.studioGroup) {
+      this.studioGroup.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          obj.geometry?.dispose();
+          if (Array.isArray(obj.material)) {
+            obj.material.forEach((m) => m.dispose());
+          } else {
+            obj.material?.dispose();
+          }
+        }
+      });
+    }
     this.cameraRig?.dispose();
     this.vfx?.dispose();
     this.arena?.dispose();

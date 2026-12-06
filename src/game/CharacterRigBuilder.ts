@@ -9,6 +9,14 @@ import {
 } from '../../shared/economyCatalog';
 import { KaidoDragonRig } from './KaidoDragonRig';
 import {
+  HERO_APPEARANCE,
+  buildHeroAccessories,
+  buildHeroHair,
+  createHeroFaceTexture,
+  createHeroTorsoTexture,
+  createSnakemanHakiTorsoTexture,
+} from './HeroAppearance';
+import {
   createFaceIndentUniforms,
   injectFaceIndentShader,
 } from './shaders/RubberWorldShader';
@@ -569,34 +577,6 @@ function buildCustomHeroProp(
     ringB.rotation.set(Math.PI / 2.4, Math.PI / 4, 0);
     quakeOrb.add(sphere, ringA, ringB);
 
-    // Iconic Whitebeard Crescent Mustache & Black Bandana
-    const headAcc = new THREE.Group();
-    const whiteMustacheMat = createAnimeMToonMaterial({ color: 0xf8fafc, shadeColor: 0xcbd5e1 });
-    for (const side of [-1, 1]) {
-      const tusk = new THREE.Mesh(
-        createTaperedHairLockGeo(
-          [
-            new THREE.Vector3(side * 0.03, -0.07, 0.25),
-            new THREE.Vector3(side * 0.22, -0.04, 0.27),
-            new THREE.Vector3(side * 0.44, 0.08, 0.18),
-          ],
-          0.058,
-          10,
-          7,
-          0.16
-        ),
-        whiteMustacheMat
-      );
-      attachMToonOutline(tusk, 0.006, 0x334155);
-      headAcc.add(tusk);
-    }
-    const bandana = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.24, 0.25, 0.16, 16),
-      createAnimeMToonMaterial({ color: 0x0f172a, shadeColor: 0x020617 })
-    );
-    bandana.position.set(0, 0.18, -0.01);
-    headAcc.add(bandana);
-
     // Billowing White Captain Coat on back
     const backCoat = new THREE.Group();
     const coatMesh = new THREE.Mesh(
@@ -610,7 +590,6 @@ function buildCustomHeroProp(
     return {
       handRight: bisento,
       handLeft: quakeOrb,
-      head: headAcc,
       back: backCoat,
       animatedShaders,
     };
@@ -646,29 +625,17 @@ function buildCustomHeroProp(
       return g;
     };
 
-    // Marco's iconic blond spiky pineapple tuft
-    const headAcc = new THREE.Group();
-    const tuftMat = createAnimeMToonMaterial({ color: 0xfacc15, shadeColor: 0xca8a04 });
-    for (let i = 0; i < 5; i++) {
-      const ang = (i / 5) * Math.PI * 2;
-      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.26, 6), tuftMat);
-      spike.position.set(Math.cos(ang) * 0.08, 0.34, Math.sin(ang) * 0.08);
-      spike.rotation.set(Math.sin(ang) * 0.25, 0, -Math.cos(ang) * 0.25);
-      headAcc.add(spike);
-    }
-
     return {
       back,
       handRight: buildTalonFlame(),
       handLeft: buildTalonFlame(),
-      head: headAcc,
       animatedShaders,
       animatedBack: back,
     };
   }
 
   if (propStyle === 'feather_strings') {
-    // Doflamingo: Fluffy Hot-Pink Flamingo Feather Coat + Red Angular Shades + Glowing Razor Strings
+    // Doflamingo: Fluffy Hot-Pink Flamingo Feather Coat + Glowing Razor Strings (shades owned by HeroAppearance)
     const back = new THREE.Group();
     const featherMat = createAnimeMToonMaterial({
       color: 0xf472b6,
@@ -697,27 +664,6 @@ function buildCustomHeroProp(
     attachMToonOutline(coatMesh, 0.008, 0x500724);
     back.add(coatMesh);
 
-    // Sharp Red-Pink Angular Sunglasses
-    const headAcc = new THREE.Group();
-    const lensMat = new THREE.MeshStandardMaterial({
-      color: 0xf43f5e,
-      emissive: new THREE.Color(0xdb2777),
-      emissiveIntensity: 0.42,
-      roughness: 0.08,
-      metalness: 0.65,
-    });
-    const frameMat = makeMetalMat(0xf8fafc, 0.2, 0.85);
-    for (const side of [-1, 1]) {
-      const lens = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.065, 0.03), lensMat);
-      lens.position.set(side * 0.085, 0.04, 0.235);
-      lens.rotation.z = side * 0.22;
-      const rim = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.08, 0.022), frameMat);
-      rim.position.copy(lens.position);
-      rim.position.z -= 0.005;
-      rim.rotation.z = lens.rotation.z;
-      headAcc.add(rim, lens);
-    }
-
     // Fan of Shimmering Razor Ito Ito Strings from hands
     const buildStringFan = () => {
       const g = new THREE.Group();
@@ -739,7 +685,6 @@ function buildCustomHeroProp(
 
     return {
       back,
-      head: headAcc,
       handRight: buildStringFan(),
       handLeft: buildStringFan(),
       animatedBack: back,
@@ -784,23 +729,62 @@ function buildCustomHeroProp(
     return { handRight: g };
   }
 
-  if (propStyle === 'cyborg_arms' || propStyle === 'galaxy_iron_fist' || propStyle === 'magma_fist_admiral' || propStyle === 'karate_tide') {
+  if (propStyle === 'karate_tide') {
+    // Jinbe: Crisp translucent cyan swirling water-vortex torus rings + water droplets around forearms/hands!
+    const buildWaterVortex = () => {
+      const g = new THREE.Group();
+      const waterRingMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: new THREE.Color(0x0ea5e9),
+        emissiveIntensity: 0.52,
+        transparent: true,
+        opacity: 0.68,
+        roughness: 0.08,
+        metalness: 0.2,
+      });
+      const foamMat = new THREE.MeshBasicMaterial({
+        color: 0xbae6fd,
+        transparent: true,
+        opacity: 0.72,
+      });
+
+      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.024, 8, 22), waterRingMat);
+      ring1.rotation.set(Math.PI * 0.42, 0.25, 0.15);
+      ring1.position.y = -0.34;
+      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.018, 8, 20), foamMat);
+      ring2.rotation.set(Math.PI * 0.56, -0.35, -0.2);
+      ring2.position.y = -0.42;
+      g.add(ring1, ring2);
+
+      for (let d = 0; d < 5; d++) {
+        const a = (d / 5) * Math.PI * 2;
+        const drop = new THREE.Mesh(new THREE.SphereGeometry(0.036, 7, 7), foamMat);
+        drop.scale.set(0.85, 1.35, 0.85);
+        drop.position.set(Math.cos(a) * 0.25, -0.26 - d * 0.05, Math.sin(a) * 0.25);
+        g.add(drop);
+      }
+      return g;
+    };
+    return { handRight: buildWaterVortex(), handLeft: buildWaterVortex() };
+  }
+
+  if (propStyle === 'cyborg_arms') {
+    // Franky's giant blue steel cyborg forearms with white stars are sculpted by HeroAppearance
+    return {};
+  }
+
+  if (propStyle === 'galaxy_iron_fist' || propStyle === 'magma_fist_admiral') {
     const buildGauntlet = () => {
       const g = new THREE.Group();
       const shell = new THREE.Mesh(
-        new THREE.BoxGeometry(
-          propStyle === 'cyborg_arms' ? 0.36 : 0.26,
-          0.42,
-          propStyle === 'cyborg_arms' ? 0.36 : 0.26
-        ),
-        propStyle === 'magma_fist_admiral' || propStyle === 'karate_tide'
-          ? glowMat
-          : darkMetal
+        new THREE.SphereGeometry(0.22, 12, 10),
+        propStyle === 'magma_fist_admiral' ? glowMat : darkMetal
       );
-      shell.position.y = -0.32;
-      const trim = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.024, 8, 14), goldMat);
+      shell.scale.set(1.05, 1.35, 1.05);
+      shell.position.y = -0.36;
+      const trim = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.024, 8, 14), goldMat);
       trim.rotation.x = Math.PI / 2;
-      trim.position.y = -0.14;
+      trim.position.y = -0.16;
       g.add(shell, trim);
       return g;
     };
@@ -808,7 +792,6 @@ function buildCustomHeroProp(
       handRight?: THREE.Group;
       handLeft?: THREE.Group;
       back?: THREE.Group;
-      head?: THREE.Group;
     } = { handRight: buildGauntlet(), handLeft: buildGauntlet() };
     if (propStyle === 'magma_fist_admiral') {
       const cape = new THREE.Group();
@@ -818,22 +801,17 @@ function buildCustomHeroProp(
       );
       capeMesh.position.set(0, 0.5, -0.08);
       cape.add(capeMesh);
-      const cap = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.23, 0.24, 0.14, 14),
-        createAnimeMToonMaterial({ color: 0xf8fafc, shadeColor: 0xcbd5e1 })
-      );
-      cap.position.set(0, 0.24, 0.02);
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.03, 0.15), darkMetal);
-      visor.position.set(0, 0.18, 0.19);
-      const headAcc = new THREE.Group();
-      headAcc.add(cap, visor);
       res.back = cape;
-      res.head = headAcc;
     }
     return res;
   }
 
-  if (propStyle === 'demonio_wings' || propStyle === 'empress_cape') {
+  if (propStyle === 'empress_cape') {
+    // Boa Hancock's flowing cape is sculpted by HeroAppearance
+    return {};
+  }
+
+  if (propStyle === 'demonio_wings') {
     const back = new THREE.Group();
     const wingMat = createAnimeMToonMaterial({
       color: vis.outfitPrimaryHex,
@@ -865,15 +843,7 @@ function buildCustomHeroProp(
     g.add(shaft, headBlock, runeBand);
     g.position.set(0, -0.52, 0.08);
     g.rotation.x = Math.PI * 0.44;
-
-    const helm = new THREE.Group();
-    for (const side of [-1, 1]) {
-      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.65, 8), goldMat);
-      horn.position.set(side * 0.28, 0.36, 0.05);
-      horn.rotation.z = -side * 0.42;
-      helm.add(horn);
-    }
-    return { handRight: g, head: helm };
+    return { handRight: g };
   }
 
   // Swords: cane_sword_ice, nodachi_room, light_sword_admiral, ice_sabre_admiral, napoleon_homies, gryphon_red_saber, ace_supreme_cutlass
@@ -895,19 +865,6 @@ function buildCustomHeroProp(
     animatedShaders.push(fm);
   }
 
-  if (propStyle === 'cane_sword_ice') {
-    const headAcc = new THREE.Group();
-    const afro = new THREE.Mesh(
-      new THREE.SphereGeometry(0.32, 16, 12),
-      createAnimeMToonMaterial({ color: 0x090b10, shadeColor: 0x020305 })
-    );
-    afro.position.set(0, 0.22, -0.02);
-    const crown = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.18, 6), goldMat);
-    crown.position.set(0, 0.54, 0.02);
-    headAcc.add(afro, crown);
-    return { handRight: sword.group, head: headAcc, animatedShaders };
-  }
-
   if (propStyle === 'light_sword_admiral' || propStyle === 'ice_sabre_admiral') {
     const cape = new THREE.Group();
     const capeMesh = new THREE.Mesh(
@@ -919,23 +876,7 @@ function buildCustomHeroProp(
     );
     capeMesh.position.set(0, 0.48, -0.08);
     cape.add(capeMesh);
-    const headAcc = new THREE.Group();
-    if (propStyle === 'light_sword_admiral') {
-      const shades = new THREE.Mesh(
-        new THREE.BoxGeometry(0.28, 0.06, 0.03),
-        new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: new THREE.Color(0xeab308), emissiveIntensity: 0.35 })
-      );
-      shades.position.set(0, 0.04, 0.23);
-      headAcc.add(shades);
-    } else {
-      const mask = new THREE.Mesh(
-        new THREE.BoxGeometry(0.26, 0.08, 0.06),
-        createAnimeMToonMaterial({ color: 0x16a34a, shadeColor: 0x14532d })
-      );
-      mask.position.set(0, 0.16, 0.21);
-      headAcc.add(mask);
-    }
-    return { handRight: sword.group, back: cape, head: headAcc, animatedShaders };
+    return { handRight: sword.group, back: cape, animatedShaders };
   }
 
   return { handRight: sword.group, animatedShaders };
@@ -976,22 +917,38 @@ export function buildCharacterRig(
   const isZoro = charId === 'zoro';
   const isLuffy = charId === 'luffy';
   const isCustomHero = !isKaido && !isSanji && !isZoro && !isLuffy;
+  const heroProfile = isCustomHero ? HERO_APPEARANCE[charId] : undefined;
+  const geomKey = isCustomHero ? charId : arch;
 
   const isKaidoArch = arch === 'kaido';
   const isSanjiArch = arch === 'sanji';
   const isZoroArch = arch === 'zoro';
 
-  if (isCustomHero && Math.abs(vis.bodyScale - 1) > 0.005) {
-    bodyPivot.scale.setScalar(vis.bodyScale);
+  const bodyScaleMult = isCustomHero
+    ? vis.bodyScale * (heroProfile?.heightScale ?? 1)
+    : 1;
+  if (isCustomHero && Math.abs(bodyScaleMult - 1) > 0.005) {
+    bodyPivot.scale.setScalar(bodyScaleMult);
   }
 
   // Authentic One Piece anime proportions (lean long-limbed heroes; towering top-heavy Yonko/Giant!)
-  const legLen = isSanjiArch ? 1.4 : isKaidoArch ? 1.24 : isZoroArch ? 1.28 : 1.26;
-  const torsoH = isKaidoArch ? 1.56 : isZoroArch ? 1.18 : 1.15;
-  const shoulderW = isKaidoArch ? 0.73 : isZoroArch ? 0.43 : isSanjiArch ? 0.39 : 0.37;
+  const baseLegLen = isSanjiArch ? 1.4 : isKaidoArch ? 1.24 : isZoroArch ? 1.28 : 1.26;
+  const baseTorsoH = isKaidoArch ? 1.56 : isZoroArch ? 1.18 : 1.15;
+  const baseShoulderW = isKaidoArch ? 0.73 : isZoroArch ? 0.43 : isSanjiArch ? 0.39 : 0.37;
+
+  const legLen = baseLegLen * (heroProfile?.legRatio ?? 1);
+  const torsoH =
+    baseTorsoH *
+    (heroProfile?.bodyType === 'giant'
+      ? 1.05
+      : heroProfile?.bodyType === 'female'
+        ? 0.94
+        : 1.0);
+  const shoulderW = baseShoulderW * (heroProfile?.shoulderScale ?? 1);
+  const limbRScale = heroProfile?.limbRadiusScale ?? 1;
 
   const baseSkinHex = isCustomHero
-    ? vis.skinHex
+    ? heroProfile?.skinHex ?? vis.skinHex
     : isLuffy
       ? 0xe2a47b
       : isZoro
@@ -1008,16 +965,31 @@ export function buildCharacterRig(
     surface: 'skin',
   });
 
+  const heroTorsoTex = isCustomHero ? createHeroTorsoTexture(charId) : null;
+  const heroFaceTex = isCustomHero ? createHeroFaceTexture(charId) : null;
+  const heroPrimaryHex = heroProfile?.outfitPrimaryHex ?? vis.outfitPrimaryHex;
+  const heroSecondaryHex = heroProfile?.outfitSecondaryHex ?? vis.outfitSecondaryHex;
+  const heroAccentHex = heroProfile?.accentHex ?? vis.accentHex;
+  const heroHairHex = heroProfile?.hairHex ?? vis.hairHex;
+
   const torsoMat = createAnimeMToonMaterial({
-    color: isCustomHero ? vis.outfitPrimaryHex : 0xffffff,
-    map: isCustomHero ? undefined : assets.torsos[arch],
-    shadeColor: isSanjiArch ? 0x64748b : isKaidoArch ? 0x8c4b2d : 0xc98a6d,
+    color: isCustomHero ? (heroTorsoTex ? 0xffffff : heroPrimaryHex) : 0xffffff,
+    map: isCustomHero ? heroTorsoTex ?? undefined : assets.torsos[arch],
+    shadeColor: isCustomHero
+      ? heroProfile?.upperArmSkin
+        ? baseSkinShade
+        : new THREE.Color(heroPrimaryHex).multiplyScalar(0.58).getHex()
+      : isSanjiArch
+        ? 0x64748b
+        : isKaidoArch
+          ? 0x8c4b2d
+          : 0xc98a6d,
     rimColor: isSanjiArch ? 0xe2e8f0 : isKaidoArch ? 0xfdba74 : 0xffe4c4,
     surface: isSanjiArch || isCustomHero ? 'cloth' : 'skin',
   });
 
   const defaultPrimaryHex = isCustomHero
-    ? vis.outfitPrimaryHex
+    ? heroPrimaryHex
     : isLuffy
       ? 0xd92626
       : isZoro
@@ -1026,7 +998,7 @@ export function buildCharacterRig(
           ? 0x181c28
           : 0x4c1d95;
   const defaultSecondaryHex = isCustomHero
-    ? vis.outfitSecondaryHex
+    ? heroSecondaryHex
     : isLuffy
       ? 0x1e4fd6
       : isZoro
@@ -1035,7 +1007,7 @@ export function buildCharacterRig(
           ? 0x141824
           : 0x141624;
   const defaultAccentHex = isCustomHero
-    ? vis.accentHex
+    ? heroAccentHex
     : isLuffy
       ? 0xfbbf24
       : isZoro
@@ -1066,7 +1038,7 @@ export function buildCharacterRig(
   });
 
   const hairHex = isCustomHero
-    ? vis.hairHex
+    ? heroHairHex
     : isLuffy
       ? 0x141722
       : isZoro
@@ -1112,9 +1084,16 @@ export function buildCharacterRig(
   pelvis.position.y = legLen;
   bodyPivot.add(pelvis);
 
-  const pelvisR = isKaidoArch ? 0.42 : 0.245;
+  const pelvisR =
+    heroProfile?.bodyType === 'skeleton'
+      ? 0.185
+      : heroProfile?.bodyType === 'female'
+        ? 0.23
+        : isKaidoArch
+          ? 0.42
+          : 0.245;
   const pelvisGeo = subdivideBlenderSmooth(
-    `pelvis_${arch}`,
+    `pelvis_${geomKey}`,
     () => {
       const g = new THREE.SphereGeometry(pelvisR, 18, 14);
       g.scale(1.12, 0.74, 0.82);
@@ -1255,20 +1234,53 @@ export function buildCharacterRig(
     goldBuckle.position.set(0, 0.16, 0.48);
     pelvis.add(goldBuckle);
   } else if (isCustomHero) {
+    const skirtStyle = heroProfile?.skirtStyle ?? 'none';
+    if (skirtStyle === 'mini_pleated') {
+      const skirt = new THREE.Mesh(
+        createSubdividedPleatedSkirt(`hero_skirt_${charId}`, 0.24, 0.34, 0.34, 0, 10, 0.018, 0.82),
+        outfitSecondaryMat
+      );
+      skirt.position.y = -0.06;
+      pelvis.add(skirt);
+    } else if (skirtStyle === 'long_slit_dress') {
+      const dress = new THREE.Mesh(
+        createSubdividedPleatedSkirt(`hero_skirt_${charId}`, 0.25, 0.46, 0.92, 0.48, 8, 0.024, 0.82),
+        outfitPrimaryMat
+      );
+      dress.position.y = -0.34;
+      dress.castShadow = true;
+      pelvis.add(dress);
+    } else if (skirtStyle === 'giant_polka_dress') {
+      const giantDress = new THREE.Mesh(
+        createSubdividedPleatedSkirt(`hero_skirt_${charId}`, 0.48, 0.96, 1.18, 0, 10, 0.04, 0.88),
+        outfitPrimaryMat
+      );
+      giantDress.position.y = -0.45;
+      giantDress.castShadow = true;
+      pelvis.add(giantDress);
+    } else if (skirtStyle === 'kimono_hakama') {
+      const hakama = new THREE.Mesh(
+        createSubdividedPleatedSkirt(`hero_skirt_${charId}`, 0.44, 0.62, 0.72, 0.32, 8, 0.028, 0.84),
+        outfitPrimaryMat
+      );
+      hakama.position.y = -0.22;
+      hakama.castShadow = true;
+      pelvis.add(hakama);
+    }
     const beltSash = new THREE.Mesh(
       createSubdividedPleatedSkirt(
-        `sash_${arch}`,
-        isKaidoArch ? 0.44 : 0.28,
-        isKaidoArch ? 0.56 : 0.36,
-        0.26,
-        0.15,
+        `sash_${geomKey}`,
+        pelvisR * 1.12,
+        pelvisR * 1.38,
+        0.22,
+        0.12,
         6,
-        0.015,
+        0.012,
         0.82
       ),
       accentMat
     );
-    beltSash.position.y = 0.08;
+    beltSash.position.y = 0.09;
     pelvis.add(beltSash);
   }
 
@@ -1277,13 +1289,52 @@ export function buildCharacterRig(
   torso.position.y = 0.16;
   pelvis.add(torso);
 
+  const baseWaistR = isKaidoArch ? 0.43 : isZoroArch ? 0.255 : 0.235;
+  const baseChestR = isKaidoArch ? 0.67 : isZoroArch ? 0.395 : isSanjiArch ? 0.36 : 0.345;
+  const torsoWaistR =
+    heroProfile?.bodyType === 'female'
+      ? baseWaistR * 0.76
+      : heroProfile?.bodyType === 'skeleton'
+        ? baseWaistR * 0.66
+        : heroProfile?.bodyType === 'fishman'
+          ? baseWaistR * 1.14
+          : charId === 'bigmom_soul'
+            ? baseWaistR * 1.22
+            : baseWaistR;
+  const torsoChestR =
+    heroProfile?.bodyType === 'female'
+      ? baseChestR * 0.84
+      : heroProfile?.bodyType === 'skeleton'
+        ? baseChestR * 0.78
+        : heroProfile?.bodyType === 'fishman'
+          ? baseChestR * 1.06
+          : baseChestR;
+  const torsoDepth =
+    heroProfile?.bodyType === 'female'
+      ? 0.66
+      : heroProfile?.bodyType === 'fishman' || charId === 'bigmom_soul'
+        ? 0.84
+        : isKaidoArch
+          ? 0.76
+          : 0.7;
+  const torsoPec =
+    heroProfile?.bodyType === 'female'
+      ? 0.088
+      : heroProfile?.bodyType === 'skeleton'
+        ? 0.024
+        : isKaidoArch
+          ? 0.11
+          : isSanjiArch
+            ? 0.032
+            : 0.065;
+
   const torsoGeo = createSubdividedHeroicTorso(
-    arch,
+    geomKey,
     torsoH,
-    isKaidoArch ? 0.43 : isZoroArch ? 0.255 : 0.235,
-    isKaidoArch ? 0.67 : isZoroArch ? 0.395 : isSanjiArch ? 0.36 : 0.345,
-    isKaidoArch ? 0.76 : 0.7,
-    isKaidoArch ? 0.11 : isSanjiArch ? 0.032 : 0.065
+    torsoWaistR,
+    torsoChestR,
+    torsoDepth,
+    torsoPec
   );
   const torsoMesh = new THREE.Mesh(torsoGeo, torsoMat);
   torsoMesh.castShadow = true;
@@ -1459,17 +1510,18 @@ export function buildCharacterRig(
     torso.add(new THREE.Mesh(mergeStaticGeometries(lightPlumeGeos), plumeMatLight));
     darkPlumeGeos.forEach((g) => g.dispose());
     lightPlumeGeos.forEach((g) => g.dispose());
-  } else if (isCustomHero) {
+  } else if (isCustomHero && (heroProfile?.coatStyle === 'open_wide' || heroProfile?.coatStyle === 'fitted')) {
+    const openAngle = heroProfile.coatStyle === 'open_wide' ? 1.06 : 0.78;
     const heroCoat = new THREE.Mesh(
       createSubdividedDrapedCoat(
-        `hero_coat_${arch}`,
+        `hero_coat_${charId}`,
         torsoH * 1.0,
-        isKaidoArch ? 0.44 : 0.255,
-        isKaidoArch ? 0.68 : 0.39,
-        0.72,
-        0.62,
-        0.075,
-        6
+        torsoWaistR * 1.04,
+        torsoChestR * 1.03,
+        torsoDepth,
+        openAngle,
+        0.065,
+        5
       ),
       outfitPrimaryMat
     );
@@ -1483,13 +1535,21 @@ export function buildCharacterRig(
   head.position.y = torsoH + 0.015;
   torso.add(head);
 
+  const neckScale =
+    heroProfile?.bodyType === 'fishman'
+      ? 1.22
+      : heroProfile?.bodyType === 'female'
+        ? 0.76
+        : heroProfile?.bodyType === 'skeleton'
+          ? 0.58
+          : 1.0;
   const neckGeo = createSubdividedLimb(
-    `neck_${arch}`,
+    `neck_${geomKey}`,
     isKaidoArch ? 0.28 : 0.24,
     [
-      { t: 0, rx: isKaidoArch ? 0.22 : 0.115, rz: isKaidoArch ? 0.21 : 0.11 },
-      { t: 0.55, rx: isKaidoArch ? 0.23 : 0.125, rz: isKaidoArch ? 0.22 : 0.12 },
-      { t: 1, rx: isKaidoArch ? 0.28 : 0.155, rz: isKaidoArch ? 0.26 : 0.14 },
+      { t: 0, rx: (isKaidoArch ? 0.22 : 0.115) * neckScale, rz: (isKaidoArch ? 0.21 : 0.11) * neckScale },
+      { t: 0.55, rx: (isKaidoArch ? 0.23 : 0.125) * neckScale, rz: (isKaidoArch ? 0.22 : 0.12) * neckScale },
+      { t: 1, rx: (isKaidoArch ? 0.28 : 0.155) * neckScale, rz: (isKaidoArch ? 0.26 : 0.14) * neckScale },
     ],
     1
   );
@@ -1501,8 +1561,8 @@ export function buildCharacterRig(
   const headRadius = isKaidoArch ? 0.345 : 0.305;
   const faceMat = createAnimeMToonMaterial({
     color: 0xffffff,
-    map: assets.faces[arch],
-    shadeColor: isKaidoArch ? 0xb57b62 : 0xd69a7c,
+    map: heroFaceTex ?? assets.faces[arch],
+    shadeColor: isCustomHero ? baseSkinShade : isKaidoArch ? 0xb57b62 : 0xd69a7c,
     rimColor: 0xfff0d4,
     surface: 'skin',
   });
@@ -1511,9 +1571,15 @@ export function buildCharacterRig(
   hitFlashMaterials.push(faceMat);
 
   const headGeo = createSubdividedAnimeHead(
-    arch,
+    geomKey,
     headRadius,
-    isKaidoArch ? 0.9 : isZoroArch ? 0.76 : 0.72,
+    heroProfile?.bodyType === 'female'
+      ? 0.65
+      : isKaidoArch
+        ? 0.9
+        : isZoroArch
+          ? 0.76
+          : 0.72,
     isKaidoArch ? 0.1 : 0.145
   );
   const headMesh = new THREE.Mesh(headGeo, faceMat);
@@ -1523,36 +1589,40 @@ export function buildCharacterRig(
   attachMToonOutline(headMesh, 0.0105, 0x1f100c);
   head.add(headMesh);
 
-  // Sculpted Subdivided 3D Anime Ears with Warm Concha Inner Fold
-  const earGeo = subdivideBlenderSmooth(
-    `ear_${headRadius.toFixed(3)}`,
-    () => {
-      const g = new THREE.SphereGeometry(headRadius * 0.185, 10, 8);
-      g.scale(0.42, 1.08, 0.68);
-      return g;
-    },
-    1
-  );
-  for (const side of [-1, 1]) {
-    const ear = new THREE.Mesh(earGeo, skinMat);
-    ear.position.set(side * headRadius * 0.9, headRadius * 0.99, -0.02);
-    ear.rotation.y = side * 0.22;
-    attachMToonOutline(ear, 0.007, 0x1f100c);
-    head.add(ear);
+  // Sculpted Subdivided 3D Anime Ears with Warm Concha Inner Fold (skipped for Brook skeleton!)
+  if (heroProfile?.bodyType !== 'skeleton') {
+    const earGeo = subdivideBlenderSmooth(
+      `ear_${headRadius.toFixed(3)}`,
+      () => {
+        const g = new THREE.SphereGeometry(headRadius * 0.185, 10, 8);
+        g.scale(0.42, 1.08, 0.68);
+        return g;
+      },
+      1
+    );
+    for (const side of [-1, 1]) {
+      const ear = new THREE.Mesh(earGeo, skinMat);
+      ear.position.set(side * headRadius * 0.9, headRadius * 0.99, -0.02);
+      ear.rotation.y = side * 0.22;
+      attachMToonOutline(ear, 0.007, 0x1f100c);
+      head.add(ear);
+    }
   }
 
   // 3D Sculpted Upper Eyelash Arches hovering cleanly on the face plane for multi-angle 3D depth!
-  const lashMat = new THREE.MeshBasicMaterial({ color: 0x090b10 });
-  for (const side of [-1, 1]) {
-    if (isZoro && side === 1) continue; // Zoro's scarred left eye (+X) is closed
-    if (isSanji && side === -1) continue; // Sanji's right eye (-X) is covered by golden bangs
-    const lashCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(side * headRadius * 0.19, headRadius * 1.09, headRadius * 0.91),
-      new THREE.Vector3(side * headRadius * 0.36, headRadius * 1.13, headRadius * 0.87),
-      new THREE.Vector3(side * headRadius * 0.52, headRadius * 1.07, headRadius * 0.79),
-    ]);
-    const lash = new THREE.Mesh(new THREE.TubeGeometry(lashCurve, 8, 0.0085, 5, false), lashMat);
-    head.add(lash);
+  if (!heroProfile?.skipLashes) {
+    const lashMat = new THREE.MeshBasicMaterial({ color: 0x090b10 });
+    for (const side of [-1, 1]) {
+      if (isZoro && side === 1) continue; // Zoro's scarred left eye (+X) is closed
+      if (isSanji && side === -1) continue; // Sanji's right eye (-X) is covered by golden bangs
+      const lashCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * headRadius * 0.19, headRadius * 1.09, headRadius * 0.91),
+        new THREE.Vector3(side * headRadius * 0.36, headRadius * 1.13, headRadius * 0.87),
+        new THREE.Vector3(side * headRadius * 0.52, headRadius * 1.07, headRadius * 0.79),
+      ]);
+      const lash = new THREE.Mesh(new THREE.TubeGeometry(lashCurve, 8, 0.0085, 5, false), lashMat);
+      head.add(lash);
+    }
   }
 
   // Voluminous Curved 3D Anime Hair Group (Solidified & Subdivided Cranial Cap + Sculpted Anime Locks!)
@@ -2007,36 +2077,7 @@ export function buildCharacterRig(
     kaidoDragonAntlersGroup.visible = false;
     hairSpikesGroup.add(kaidoDragonAntlersGroup);
   } else if (isCustomHero) {
-    const customHairGeos: THREE.BufferGeometry[] = [];
-    const crown = buildSolidHairCrown(`custom_${arch}`, headRadius * 1.06, Math.PI * 0.54).clone();
-    crown.rotateX(-0.3);
-    crown.translate(0, 0.035, -0.02);
-    customHairGeos.push(crown);
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      const sx = Math.sin(a);
-      const sz = Math.cos(a);
-      const isFront = sz > 0.35;
-      customHairGeos.push(
-        createTaperedHairLockGeo(
-          [
-            new THREE.Vector3(sx * 0.16, 0.22, sz * 0.16),
-            new THREE.Vector3(sx * 0.31, isFront ? 0.12 : 0.06, sz * 0.31),
-            new THREE.Vector3(
-              sx * 0.38,
-              isFront ? -0.04 : -0.24 - (i % 3) * 0.06,
-              sz * (isFront ? 0.34 : 0.38)
-            ),
-          ],
-          0.095,
-          9,
-          6,
-          0.52
-        )
-      );
-    }
-    hairSpikesGroup.add(new THREE.Mesh(mergeStaticGeometries(customHairGeos), hairMat));
-    customHairGeos.forEach((g) => g.dispose());
+    hairSpikesGroup.add(buildHeroHair(charId, headRadius, hairMat));
   }
 
   // --- BLENDER LOOP-SUBDIVIDED MUSCULAR ARMS, CUFFS, & 5-FINGER ARTICULATED ANIME HANDS ---
@@ -2067,20 +2108,24 @@ export function buildCharacterRig(
     shoulder.position.set(side * shoulderW, torsoH * 0.89, 0);
     torso.add(shoulder);
 
-    const upperArmR = isKaidoArch ? 0.215 : isZoroArch ? 0.118 : 0.105;
+    const upperArmR = (isKaidoArch ? 0.215 : isZoroArch ? 0.118 : 0.105) * limbRScale;
     const upperArmLen = isKaidoArch ? 0.62 : 0.49;
 
     const isKaidoLeftTattoo = isKaido && side === 1;
     const upperMat =
-      isLuffy || isSanji || isZoro || isCustomHero
+      isLuffy || isSanji || isZoro
         ? outfitPrimaryMat
-        : isKaidoLeftTattoo
-          ? kaidoTattooArmMat
-          : skinMat;
+        : isCustomHero
+          ? heroProfile?.upperArmSkin
+            ? skinMat
+            : outfitPrimaryMat
+          : isKaidoLeftTattoo
+            ? kaidoTattooArmMat
+            : skinMat;
 
     // Subdivided Anatomical Deltoid -> Bicep Peak (+Z) & Tricep Curve (-Z) -> Tapered Elbow
     const upperArmGeo = createSubdividedLimb(
-      `upperArm_${arch}`,
+      `upperArm_${geomKey}`,
       upperArmLen,
       [
         { t: 0.0, rx: upperArmR * 1.16, rz: upperArmR * 1.14 },
@@ -2120,14 +2165,18 @@ export function buildCharacterRig(
 
     const forearmMat: JumpForceMaterial = isSanji
       ? outfitPrimaryMat
-      : isKaidoLeftTattoo
-        ? kaidoTattooArmMat
-        : skinMat;
+      : isCustomHero
+        ? heroProfile?.forearmSkin
+          ? skinMat
+          : outfitPrimaryMat
+        : isKaidoLeftTattoo
+          ? kaidoTattooArmMat
+          : skinMat;
 
     // Subdivided Anatomical Forearm (wide brachioradialis muscle belly tapering cleanly to slim oval wrist!)
     const forearmLen = upperArmLen * 0.96;
     const forearmGeo = createSubdividedLimb(
-      `forearm_${arch}`,
+      `forearm_${geomKey}`,
       forearmLen,
       [
         { t: 0.0, rx: upperArmR * 0.86, rz: upperArmR * 0.86 },
@@ -2195,15 +2244,19 @@ export function buildCharacterRig(
   // --- SUBDIVIDED MUSCULAR LEGS, FLUFFY DENIM SHORTS / TROUSERS, & SCULPTED ANIME FOOTWEAR ---
   const buildLeg = (side: -1 | 1) => {
     const hip = new THREE.Group();
-    hip.position.set(side * (isKaidoArch ? 0.28 : 0.18), -0.04, 0);
+    hip.position.set(
+      side * (heroProfile?.bodyType === 'female' ? 0.145 : isKaidoArch ? 0.28 : 0.18),
+      -0.04,
+      0
+    );
     pelvis.add(hip);
 
-    const legR = isKaidoArch ? 0.235 : isSanjiArch ? 0.125 : 0.135;
+    const legR = (isKaidoArch ? 0.235 : isSanjiArch ? 0.125 : 0.135) * limbRScale;
     const segLen = legLen * 0.485;
 
     // Subdivided Thigh (quadriceps forward sweep on +Z -> tapered knee!)
     const thighGeo = createSubdividedLimb(
-      `thigh_${arch}`,
+      `thigh_${geomKey}`,
       segLen,
       [
         { t: 0.0, rx: legR * 1.08, rz: legR * 1.1 },
@@ -2213,7 +2266,10 @@ export function buildCharacterRig(
       ],
       1
     );
-    const thigh = new THREE.Mesh(thighGeo, outfitSecondaryMat);
+    const thigh = new THREE.Mesh(
+      thighGeo,
+      heroProfile?.bareLegs ? skinMat : outfitSecondaryMat
+    );
     thigh.castShadow = true;
     attachMToonOutline(thigh, 0.009, 0x0b101d);
     hip.add(thigh);
@@ -2236,7 +2292,7 @@ export function buildCharacterRig(
 
     // Subdivided Calf / Shin (sculpted patella knee -> athletic gastrocnemius calf belly -> slim ankle!)
     const shinGeo = createSubdividedLimb(
-      `shin_${arch}`,
+      `shin_${geomKey}`,
       segLen,
       isLuffy
         ? [
@@ -2253,7 +2309,10 @@ export function buildCharacterRig(
           ],
       1
     );
-    const shinMesh = new THREE.Mesh(shinGeo, isLuffy ? skinMat : outfitSecondaryMat);
+    const shinMesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(
+      shinGeo,
+      isLuffy || heroProfile?.bareLegs ? skinMat : outfitSecondaryMat
+    );
     shinMesh.castShadow = true;
     attachMToonOutline(shinMesh, 0.0085, isLuffy ? 0x24120c : 0x090d16);
     shin.add(shinMesh);
@@ -2306,9 +2365,9 @@ export function buildCharacterRig(
         normalMap: getJumpForceLeatherNormal(),
       });
       const bootGeo = createSubdividedAnimeBoot(
-        `boot_${arch}`,
+        `boot_${geomKey}`,
         legR * 0.76,
-        isSanjiArch ? 1.25 : 0.65,
+        isSanjiArch || heroProfile?.bodyType === 'female' ? 1.25 : 0.65,
         isZoroArch ? 0.28 : 0.16
       );
       const boot = new THREE.Mesh(bootGeo, bootMat);
@@ -2598,7 +2657,7 @@ export function buildCharacterRig(
     bodyPivot.add(kaidoDragonRig.root);
   }
 
-  // Mount signature 3D props/weapons for all 19 Grand Sea Clash fighters!
+  // Mount signature 3D props/weapons & high-fidelity HeroAppearance accessories for all 19 Grand Sea Clash fighters!
   let customHeroAnimatedShaders: THREE.ShaderMaterial[] = [];
   let customHeroAnimatedBack: THREE.Group | null = null;
   if (isCustomHero) {
@@ -2606,9 +2665,30 @@ export function buildCharacterRig(
     if (customProp.handRight) rightArm.forearm.add(customProp.handRight);
     if (customProp.handLeft) leftArm.forearm.add(customProp.handLeft);
     if (customProp.back) torso.add(customProp.back);
-    if (customProp.head) head.add(customProp.head);
+    if (customProp.head) {
+      customProp.head.position.y += headRadius * 1.02;
+      head.add(customProp.head);
+    }
     if (customProp.animatedShaders) customHeroAnimatedShaders = customProp.animatedShaders;
     if (customProp.animatedBack) customHeroAnimatedBack = customProp.animatedBack;
+
+    const acc = buildHeroAccessories(
+      charId,
+      { headRadius, torsoH, shoulderW },
+      { hairMat, accentMat, skinMat }
+    );
+    if (acc.head) {
+      acc.head.position.y += headRadius * 1.02;
+      head.add(acc.head);
+    }
+    if (acc.torso) torso.add(acc.torso);
+    if (acc.back) torso.add(acc.back);
+    if (acc.handLeft) leftArm.forearm.add(acc.handLeft);
+    if (acc.handRight) rightArm.forearm.add(acc.handRight);
+    if (acc.hideLeftForearm) {
+      leftArm.forearm.visible = false;
+      leftArm.upperArmMesh.scale.y = 0.42;
+    }
   }
 
   // 5. Volumetric Awakening Battle-Aura Shell & Ground Wind Vortex (calibrated so it NEVER washes characters white!)
@@ -2700,6 +2780,8 @@ export function buildCharacterRig(
     rightArm.forearm.scale.set(1, 1, 1);
     leftArm.forearm.scale.set(1, 1, 1);
     hairSpikesGroup.scale.set(1, 1, 1);
+    hairSpikesGroup.rotation.x = 0;
+    hagoromoGroup.scale.set(1, 1, 1);
     hagoromoGroup.visible = false;
     jfAuraGroup.visible = formTier >= 1;
     auraLight.intensity = 0;
@@ -2738,6 +2820,9 @@ export function buildCharacterRig(
       setHandMaterial(rightArm.handMeshes, skinMat);
       leftArm.forearmMesh.material = skinMat;
       setHandMaterial(leftArm.handMeshes, skinMat);
+      leftLeg.shinMesh.material = skinMat;
+      rightLeg.shinMesh.material = skinMat;
+      hagoromoMat.shadeColorFactor.setHex(0xe2e8f0);
       vestPanels.forEach((p) => (p.visible = true));
 
       if (formTier === 1) {
@@ -2762,7 +2847,7 @@ export function buildCharacterRig(
         auraLight.intensity = 1.9;
         setJumpForceAuraColors(0xbe123c, 0xfda4af, 0.36);
       } else if (formTier === 3) {
-        // Gear 4: Boundman / Snakeman
+        // Gear 4: Boundman vs Snakeman (distinct silhouettes, Haki patterns, hair, Hagoromo & aura!)
         strawHatHead.visible = false;
         strawHatBack.visible = true;
         vestPanels.forEach((p) => (p.visible = false));
@@ -2771,27 +2856,51 @@ export function buildCharacterRig(
         leftArm.forearmMesh.material = hakiArmMat;
         setHandMaterial(leftArm.handMeshes, hakiArmMat);
         hagoromoGroup.visible = true;
-        hagoromoMat.color.setHex(0xf8fafc);
-        hagoromoMat.emissive.setHex(0xdc2626);
-        hagoromoMat.emissiveIntensity = 0.24;
 
         if (subMode === 'boundman') {
           torso.scale.set(1.62, 1.32, 1.52);
           rightArm.forearm.scale.set(1.42, 1.15, 1.42);
           leftArm.forearm.scale.set(1.42, 1.15, 1.42);
+          leftLeg.shinMesh.material = hakiArmMat;
+          rightLeg.shinMesh.material = hakiArmMat;
+          hagoromoMat.color.setHex(0xf8fafc);
+          hagoromoMat.emissive.setHex(0xdc2626);
+          hagoromoMat.emissiveIntensity = 0.24;
           torsoMat.emissive.setHex(0x991b1b);
           torsoMat.emissiveIntensity = 0.22;
           auraLight.color.setHex(0xdc2626);
           auraLight.intensity = 2.4;
           setJumpForceAuraColors(0xdc2626, 0xfca5a5, 0.45);
         } else {
-          torso.scale.set(1.12, 1.08, 1.08);
-          hairSpikesGroup.scale.set(1.32, 1.45, 1.32);
+          // Snakeman: slim tall athletic silhouette, Haki flame torso, crimson-steamed skin, wild upswept hair, crimson-obsidian Hagoromo!
+          torso.scale.set(1.0, 1.12, 0.96);
+          setMToonMap(torsoMat, createSnakemanHakiTorsoTexture());
+          torsoMat.color.setHex(0xffffff);
+          torsoMat.shadeColorFactor.setHex(0x881337);
           torsoMat.emissive.setHex(0xbe123c);
-          torsoMat.emissiveIntensity = 0.24;
-          auraLight.color.setHex(0xe11d48);
-          auraLight.intensity = 2.5;
-          setJumpForceAuraColors(0xe11d48, 0xfda4af, 0.46);
+          torsoMat.emissiveIntensity = 0.26;
+
+          skinMat.color.setHex(0xf4a29e);
+          skinMat.shadeColorFactor.setHex(0x9f1239);
+          skinMat.emissive.setHex(0xbe123c);
+          skinMat.emissiveIntensity = 0.22;
+
+          hairMat.color.setHex(0x1a0408);
+          hairMat.shadeColorFactor.setHex(0x090103);
+          hairMat.emissive.setHex(0x991b1b);
+          hairMat.emissiveIntensity = 0.28;
+          hairSpikesGroup.scale.set(1.25, 1.78, 1.25);
+          hairSpikesGroup.rotation.x = -0.22;
+
+          hagoromoGroup.scale.set(0.78, 0.85, 0.78);
+          hagoromoMat.color.setHex(0x1e0510);
+          hagoromoMat.shadeColorFactor.setHex(0x090206);
+          hagoromoMat.emissive.setHex(0xf43f5e);
+          hagoromoMat.emissiveIntensity = 0.45;
+
+          auraLight.color.setHex(0xf43f5e);
+          auraLight.intensity = 2.6;
+          setJumpForceAuraColors(0x7f1d1d, 0xf43f5e, 0.5);
         }
       } else if (formTier === 4) {
         // Gear 5: Sun God Nika (ONLY Luffy Gear 5 has the canonical white Nika form!)
@@ -2967,18 +3076,20 @@ export function buildCharacterRig(
         setJumpForceAuraColors(0x991b1b, 0xf59e0b, 0.48);
       }
     } else if (isCustomHero) {
-      outfitPrimaryMat.color.setHex(vis.outfitPrimaryHex);
+      if (heroFaceTex) setMToonMap(faceMat, heroFaceTex);
+      if (heroTorsoTex) setMToonMap(torsoMat, heroTorsoTex);
+      outfitPrimaryMat.color.setHex(heroPrimaryHex);
       outfitPrimaryMat.shadeColorFactor.setHex(
-        new THREE.Color(vis.outfitPrimaryHex).multiplyScalar(0.55).getHex()
+        new THREE.Color(heroPrimaryHex).multiplyScalar(0.55).getHex()
       );
-      torsoMat.color.setHex(vis.outfitPrimaryHex);
+      torsoMat.color.setHex(heroTorsoTex ? 0xffffff : heroPrimaryHex);
       torsoMat.emissive.setHex(formTier >= 2 ? vis.hakiLightningHex : 0x000000);
       torsoMat.emissiveIntensity = formTier >= 2 ? 0.24 : formTier === 1 ? 0.1 : 0;
-      outfitSecondaryMat.color.setHex(vis.outfitSecondaryHex);
+      outfitSecondaryMat.color.setHex(heroSecondaryHex);
       outfitSecondaryMat.shadeColorFactor.setHex(
-        new THREE.Color(vis.outfitSecondaryHex).multiplyScalar(0.55).getHex()
+        new THREE.Color(heroSecondaryHex).multiplyScalar(0.55).getHex()
       );
-      accentMat.color.setHex(vis.accentHex);
+      accentMat.color.setHex(heroAccentHex);
       if (formTier >= 1) {
         auraLight.color.setHex(formTier >= 2 ? vis.hakiLightningHex : vis.auraOuterHex);
         auraLight.intensity = formTier >= 2 ? 2.9 : 2.2;
@@ -3006,7 +3117,7 @@ export function buildCharacterRig(
           outfitPrimaryMat.shadeColorFactor.setHex(
             new THREE.Color(ov.outfitPrimaryHex).multiplyScalar(0.55).getHex()
           );
-          if (isCustomHero) torsoMat.color.setHex(ov.outfitPrimaryHex);
+          if (isCustomHero && !heroTorsoTex) torsoMat.color.setHex(ov.outfitPrimaryHex);
         }
         if (ov.outfitSecondaryHex !== undefined) {
           outfitSecondaryMat.color.setHex(ov.outfitSecondaryHex);

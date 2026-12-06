@@ -12,7 +12,10 @@ import {
   SKILL_VARIANTS,
   SKIN_CATALOG,
   computeEquippedRuneTotals,
+  getScrollById,
+  normalizeRuneSlots,
   type ComputedRuneTotals,
+  type ScrollSlot,
 } from '../../shared/economyCatalog';
 import {
   COMBO_FINISHER_MIN_HITS,
@@ -97,6 +100,8 @@ export interface ActiveAttackData {
   isGatlingStorm?: boolean;
   gatlingHitIndex?: number;
   gatlingTotalHits?: number;
+  gatlingFinisherTriggered?: boolean;
+  lastStormTraumaTime?: number;
   disableComboProration?: boolean;
 }
 
@@ -328,15 +333,22 @@ export class Fighter {
   public maxUnlockedFormTier = 99;
   public skill1Variant = { rangeMult: 1, damageMult: 1, cooldownMult: 1 };
   public skill2Variant = { rangeMult: 1, damageMult: 1, cooldownMult: 1 };
-  public equippedRuneIds: (string | null)[] = [
+  private equippedRuneLevels: Record<string, number> = {};
+  private unlockedRuneRings = 3;
+  private equippedScrollIds: Partial<Record<ScrollSlot, string>> = {};
+  public equippedRuneIds: (string | null)[] = normalizeRuneSlots([
     'rune_red_starter',
     null,
     'rune_purple_starter',
     null,
     'rune_green_starter',
     null,
-  ];
-  public runeTotals: ComputedRuneTotals = computeEquippedRuneTotals(this.equippedRuneIds);
+  ]);
+  public runeTotals: ComputedRuneTotals = computeEquippedRuneTotals(
+    this.equippedRuneIds,
+    this.equippedRuneLevels,
+    this.unlockedRuneRings
+  );
   public isAwakened = false;
   public desperationReady = false;
   public desperationUsed = false;
@@ -581,17 +593,35 @@ export class Fighter {
       : { rangeMult: 1, damageMult: 1, cooldownMult: 1 };
   }
 
-  public setEquippedRunes(runeIds?: readonly (string | null)[] | null): void {
-    if (Array.isArray(runeIds) && runeIds.length === 6) {
-      this.equippedRuneIds = [...runeIds];
+  public setEquippedRunes(
+    runeIds?: readonly (string | null)[] | null,
+    runeLevels?: Record<string, number>,
+    unlockedRings?: number
+  ): void {
+    if (runeIds !== undefined) {
+      this.equippedRuneIds = normalizeRuneSlots(runeIds);
     }
-    this.runeTotals = computeEquippedRuneTotals(this.equippedRuneIds);
+    if (runeLevels !== undefined) {
+      this.equippedRuneLevels = { ...runeLevels };
+    }
+    if (unlockedRings !== undefined) {
+      this.unlockedRuneRings = unlockedRings;
+    }
+    this.runeTotals = computeEquippedRuneTotals(
+      this.equippedRuneIds,
+      this.equippedRuneLevels,
+      this.unlockedRuneRings
+    );
     const prevMax = Math.max(1, this.maxHp);
     const ratio = this.hp / prevMax;
     const nextMax = Math.max(400, this.spec.baseStats.hp + this.runeTotals.hpBonus);
     this.maxHp = nextMax;
     this.hp = Math.min(nextMax, Math.max(1, Math.round(nextMax * ratio)));
     this.trailHp = this.hp;
+  }
+
+  public setEquippedScrolls(map?: Partial<Record<ScrollSlot, string>> | null): void {
+    this.equippedScrollIds = map ? { ...map } : {};
   }
 
   public get effectiveCombatStats() {
@@ -621,7 +651,40 @@ export class Fighter {
   }
 
   public get activeSkills(): Record<SkillSlot, SkillSpec> {
-    return getActiveFormSkills(this.currentForm, this.subMode);
+    const base = getActiveFormSkills(this.currentForm, this.subMode);
+    if (
+      !this.equippedScrollIds.W_U &&
+      !this.equippedScrollIds.S_U &&
+      !this.equippedScrollIds.S_I
+    ) {
+      return base;
+    }
+    const merged: Record<SkillSlot, SkillSpec> = { ...base };
+    const scrollSlots: ScrollSlot[] = ['W_U', 'S_U', 'S_I'];
+    for (const slot of scrollSlots) {
+      const scrollId = this.equippedScrollIds[slot];
+      if (!scrollId) continue;
+      const scroll = getScrollById(scrollId);
+      if (!scroll || scroll.fighterId !== this.spec.id || this.formIndex < scroll.minFormTier) {
+        continue;
+      }
+      merged[slot] = {
+        name: scroll.name,
+        damage: scroll.damage,
+        range: scroll.range,
+        cd: Math.max(3, Math.min(6, scroll.cd)),
+        tier: 'normal',
+        rageCost: 0,
+        type: scroll.type,
+        hits: scroll.hits,
+        burn: scroll.burn,
+        hakiLightning: scroll.hakiLightning,
+        guardBreak: scroll.guardBreak,
+        aoeRadius: scroll.aoeRadius,
+        knockback: scroll.knockback,
+      };
+    }
+    return merged;
   }
 
   public get isGrounded(): boolean {
@@ -1383,22 +1446,31 @@ export class Fighter {
       undefined,
       skill
     );
+    const isSnakemanSkyRain =
+      this.spec.id === 'luffy' &&
+      this.formIndex === 3 &&
+      this.subMode === 'snakeman' &&
+      slot === 'U_neutral';
+    const isGear5BajrangUlt =
+      isUlt && this.spec.id === 'luffy' && this.formIndex === 4;
     const isLuffyGatlingEx = motionStyle === 'gatling_storm';
     const isGear3GatlingUlt =
       isUlt && this.spec.id === 'luffy' && this.formIndex === 2;
     const hits = isGear3GatlingUlt
-      ? 24
-      : isLuffyGatlingEx
-        ? 40
-        : skill.hits
-          ? Math.min(16, Math.max(3, Math.round(skill.hits / (isUlt ? 1 : 2))))
-          : motionStyle === 'handstand_spin' || motionStyle === 'spin_tornado'
-            ? 5
-            : motionStyle === 'flurry_kick'
-              ? isUlt
-                ? 10
-                : 6
-              : 1;
+      ? 30
+      : isSnakemanSkyRain
+        ? 36
+        : isLuffyGatlingEx
+          ? 40
+          : skill.hits
+            ? Math.min(16, Math.max(3, Math.round(skill.hits / (isUlt ? 1 : 2))))
+            : motionStyle === 'handstand_spin' || motionStyle === 'spin_tornado'
+              ? 5
+              : motionStyle === 'flurry_kick'
+                ? isUlt
+                  ? 10
+                  : 6
+                : 1;
     const isFlurry = hits > 1;
 
     this.getForwardVector(_fwd);
@@ -1432,6 +1504,10 @@ export class Fighter {
       this.velocity.x = _fwd.x * 8;
       this.velocity.z = _fwd.z * 8;
       this.velocity.y = this.spec.id === 'luffy' ? 6.5 : 3.5;
+    } else if (isSnakemanSkyRain) {
+      this.velocity.x = _fwd.x * 3.0;
+      this.velocity.z = _fwd.z * 3.0;
+      this.velocity.y = 11.0;
     } else if (isLuffyGatlingEx || isGear3GatlingUlt) {
       this.velocity.x = _fwd.x * 3.0;
       this.velocity.z = _fwd.z * 3.0;
@@ -1606,9 +1682,26 @@ export class Fighter {
       if (isGear3GatlingUlt) {
         this.elasticLimbs.gatlingPool.startStorm({
           durationSec: activeSec,
-          reach: 11.4,
+          reach: 14.0,
           formTier: 2,
           isAwakened: true,
+          fistScaleMultiplier: 4.8,
+        });
+        this.sound.playRubberSnap();
+      } else if (isSnakemanSkyRain) {
+        const targetDist = THREE.MathUtils.clamp(
+          this.position.distanceTo(opponentPos),
+          3.0,
+          12.0
+        );
+        this.elasticLimbs.gatlingPool.startStorm({
+          durationSec: activeSec,
+          reach: 14.0,
+          formTier: this.formIndex,
+          isAwakened: this.isAwakened,
+          fistScaleMultiplier: 1.85,
+          pattern: 'sky_rain',
+          targetDistance: targetDist,
         });
         this.sound.playRubberSnap();
       } else if (isLuffyGatlingEx) {
@@ -1756,6 +1849,24 @@ export class Fighter {
           this.formIndex
         );
         this.sound.playRubberSnap();
+      } else if (isGear5BajrangUlt) {
+        this.elasticLimbs.triggerStretch(
+          {
+            limb: 'rightArm',
+            reach: 17.0,
+            startupSec,
+            activeSec,
+            recoverySec,
+            giantScale: 14.0,
+            hakiCoated: true,
+            flaming: true,
+            flameHex: 0xfef08a,
+            overheadSlam: true,
+            thumbBlowInflate: true,
+          },
+          4
+        );
+        this.sound.playRubberSnap();
       } else if (motionStyle !== 'soru_blink' && motionStyle !== 'sky_meteor_drop') {
         this.comboStrikeParity = (this.comboStrikeParity + 1) % 2;
         const skillArm = this.comboStrikeParity === 1 ? 'leftArm' : 'rightArm';
@@ -1790,26 +1901,35 @@ export class Fighter {
       skill.type.includes('tremor');
 
     const baseSkillRange = isGear3GatlingUlt
-      ? 10.6
-      : isLuffyGatlingEx
-        ? this.formIndex === 2
-          ? 9.8
-          : 8.8
-        : motionStyle === 'thumb_blow_giant' || motionStyle === 'giant_leg_axe'
-          ? 10.2
-          : skill.aoeRadius ?? (skill.range ? Math.min(skill.range, 10.2) : 7.0);
+      ? 13.5
+      : isSnakemanSkyRain
+        ? 15
+        : isGear5BajrangUlt
+          ? 17.0
+          : isLuffyGatlingEx
+            ? this.formIndex === 2
+              ? 9.8
+              : 8.8
+            : motionStyle === 'thumb_blow_giant' || motionStyle === 'giant_leg_axe'
+              ? 10.2
+              : skill.aoeRadius ?? (skill.range ? Math.min(skill.range, 10.2) : 7.0);
     const scaledSkillDmg = Math.round(skill.damage * variant.damageMult);
+    const computedDamage = isFlurry
+      ? Math.max(5, Math.round(scaledSkillDmg / hits))
+      : scaledSkillDmg;
 
     this.activeAttack = {
       label: skill.name,
       isSkill: !isUlt,
       isUltimate: isUlt,
       skillSlot: slot,
-      skillSpec: skill,
+      skillSpec: isSnakemanSkyRain
+        ? { ...skill, aoeRadius: skill.aoeRadius ?? 4.8 }
+        : skill,
       motionStyle,
       blinkExecuted: false,
       diveExecuted: false,
-      damage: isFlurry ? Math.max(5, Math.round(scaledSkillDmg / hits)) : scaledSkillDmg,
+      damage: isGear5BajrangUlt ? Math.max(480, computedDamage) : computedDamage,
       range: Number((baseSkillRange * variant.rangeMult).toFixed(2)),
       knockback: isGear3GatlingUlt ? 1.4 : isLuffyGatlingEx ? 0.65 : skill.knockback ?? (isUlt ? 32 : 17),
       launchY: isGear3GatlingUlt
@@ -2574,6 +2694,36 @@ export class Fighter {
           this.cb.onPropImpact(_tmpImpact, atk.range * 0.55, atk.damage);
         }
 
+        // Gear 3 Elephant Roc Gatling storm trauma & colossal finisher slam at end of activeSec
+        const isGear3StormUlt =
+          atk.isUltimate &&
+          atk.isGatlingStorm &&
+          this.spec.id === 'luffy' &&
+          this.formIndex === 2;
+        if (isGear3StormUlt) {
+          if (
+            atk.elapsed >= atk.startupSec &&
+            atk.elapsed < atk.startupSec + atk.activeSec &&
+            atk.elapsed - (atk.lastStormTraumaTime ?? atk.startupSec - 0.18) >= 0.18
+          ) {
+            atk.lastStormTraumaTime = atk.elapsed;
+            this.cb.onCameraTrauma(0.28);
+          }
+          if (atk.elapsed >= atk.startupSec + atk.activeSec && !atk.gatlingFinisherTriggered) {
+            atk.gatlingFinisherTriggered = true;
+            this.elasticLimbs?.gatlingPool.triggerFinisherPunch(14.0, 9.0);
+            this.getForwardVector(_fwd);
+            _tmpCrack.copy(this.position).addScaledVector(_fwd, 6.0);
+            _tmpCrack.y = 0;
+            if (Math.hypot(_tmpCrack.x, _tmpCrack.z) <= ARENA_RADIUS - 1.2) {
+              this.cb.onGroundImpact?.(_tmpCrack, 9.0, 0x9333ea);
+              this.vfx.spawnShockwave(_tmpCrack, 0x9333ea, 1.4, 13.5, 0.52);
+            }
+            this.cb.onCameraTrauma(0.65);
+            this.sound.playFinisherBoom();
+          }
+        }
+
         // Ground impact crack decal on heavy slams / Ultimates / Meteor Dives!
         const slamReady =
           atk.motionStyle === 'sky_meteor_drop'
@@ -2581,12 +2731,20 @@ export class Fighter {
             : atk.elapsed >= atk.startupSec;
         if (atk.groundSlam && !atk.groundSlamTriggered && slamReady) {
           atk.groundSlamTriggered = true;
+          const isG5BajrangUlt =
+            atk.isUltimate && this.spec.id === 'luffy' && this.formIndex === 4;
           this.getForwardVector(_fwd);
           _tmpCrack
             .copy(this.position)
             .addScaledVector(
               _fwd,
-              atk.motionStyle === 'sky_meteor_drop' ? 1.1 : atk.isUltimate ? 3.0 : 2.3
+              isG5BajrangUlt
+                ? 4.5
+                : atk.motionStyle === 'sky_meteor_drop'
+                  ? 1.1
+                  : atk.isUltimate
+                    ? 3.0
+                    : 2.3
             );
           _tmpCrack.y = 0;
           if (Math.hypot(_tmpCrack.x, _tmpCrack.z) <= ARENA_RADIUS - 1.2) {
@@ -2594,26 +2752,49 @@ export class Fighter {
               atk.isUltimate ||
               atk.motionStyle === 'thumb_blow_giant' ||
               atk.motionStyle === 'giant_leg_axe';
-            const crackScale = atk.isUltimate ? 8.2 : isGiantMove ? 6.4 : 4.6;
-            const slamHex = this.getFormAccentHex();
+            const crackScale = isG5BajrangUlt
+              ? 14.0
+              : atk.isUltimate
+                ? 8.2
+                : isGiantMove
+                  ? 6.4
+                  : 4.6;
+            const shockwaveRadius = isG5BajrangUlt ? 18.0 : crackScale * 1.45;
+            const slamHex = isG5BajrangUlt ? 0xfef08a : this.getFormAccentHex();
             this.cb.onGroundImpact?.(_tmpCrack, crackScale, slamHex);
-            this.vfx.spawnShockwave(_tmpCrack, slamHex, 1.15, crackScale * 1.45, 0.42);
+            this.vfx.spawnShockwave(
+              _tmpCrack,
+              slamHex,
+              isG5BajrangUlt ? 1.8 : 1.15,
+              shockwaveRadius,
+              isG5BajrangUlt ? 0.62 : 0.42
+            );
             this.vfx.spawnPlasmaDome(
               _tmpCrack,
               slamHex,
               0xffffff,
               0.9,
-              atk.isUltimate ? 7.8 : isGiantMove ? 5.8 : 4.4,
-              atk.isUltimate ? 0.48 : 0.34
+              isG5BajrangUlt ? 12.5 : atk.isUltimate ? 7.8 : isGiantMove ? 5.8 : 4.4,
+              isG5BajrangUlt ? 0.65 : atk.isUltimate ? 0.48 : 0.34
             );
             this.vfx.spawnRockDebris(
               _tmpCrack,
-              atk.isUltimate ? 14 : isGiantMove ? 10 : 7,
+              isG5BajrangUlt ? 22 : atk.isUltimate ? 14 : isGiantMove ? 10 : 7,
               slamHex,
-              atk.isUltimate ? 1.35 : 1.05
+              isG5BajrangUlt ? 1.8 : atk.isUltimate ? 1.35 : 1.05
             );
             if (atk.isUltimate) {
-              this.vfx.spawnEnergyPillar(_tmpCrack, slamHex, 2.8, 22, 0.65);
+              this.vfx.spawnEnergyPillar(
+                _tmpCrack,
+                slamHex,
+                isG5BajrangUlt ? 5.2 : 2.8,
+                isG5BajrangUlt ? 38 : 22,
+                isG5BajrangUlt ? 1.05 : 0.65
+              );
+            }
+            if (isG5BajrangUlt) {
+              this.cb.onCameraTrauma(0.95);
+              this.cb.onImpactFrame('bw', 110);
             }
           }
         }

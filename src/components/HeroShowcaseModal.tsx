@@ -1,13 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   Coins,
   Crown,
+  Eye,
   Flame,
   Gem,
   Lock,
   Play,
+  RotateCw,
   Shield,
   Sparkles,
   Swords,
@@ -18,25 +21,26 @@ import {
   ALL_FIGHTER_IDS,
   AWAKEN_TIER_COSTS,
   FIGHTER_CATALOG,
-  QUEST_TEMPLATES,
-  RUNE_BOARD_SLOTS,
-  RUNE_CATALOG,
   SKILL_VARIANTS,
   SKIN_CATALOG,
   computeEquippedRuneTotals,
   getRuneById,
+  getScrollsForFighter,
+  normalizeRuneSlots,
   type FighterId,
-  type RuneCatalogEntry,
+  type ScrollSlot,
 } from '../../shared/economyCatalog';
 import { formatBountyCompact } from '../../shared/combatConstants';
 import { getActiveFormSkills, getSkillRageCost } from '../game/combatRules';
 import { getCharacterSpec } from '../game/specsLoader';
 import type { Gear4SubMode, SkillSlot } from '../game/types';
 import { liveOpsClient, type ClientUserProfile } from '../network/LiveOpsClient';
-import { CharacterPortrait } from './FighterEmblem';
+import { CharacterPortrait, getCharacterPortraitSrc } from './FighterEmblem';
+import { RuneConstellationBoard } from './RuneConstellationBoard';
+import { StatRadarChart } from './StatRadarChart';
 import { UltimateSakugaCinema } from './UltimateSakugaCinema';
 
-type ShowcaseTab = 'FORMS' | 'RUNES' | 'STATS' | 'SKINS';
+type ShowcaseTab = 'FORMS' | 'RUNES' | 'STATS' | 'SKINS' | 'SCROLLS';
 
 interface HeroShowcaseModalProps {
   fighterId: FighterId | null;
@@ -49,23 +53,20 @@ interface HeroShowcaseModalProps {
     subMode: Gear4SubMode,
     skinId?: string
   ) => void;
+  onRotateModel?: (deltaYaw: number) => void;
   onSelectForMatch: (fighterId: FighterId) => void;
   onOpenQuests: () => void;
 }
 
-function formatRuneBonuses(rune: RuneCatalogEntry): string[] {
-  const b = rune.bonuses;
-  const parts: string[] = [];
-  if (b.attackPct) parts.push(`+${b.attackPct}% Công`);
-  if (b.critRatePct) parts.push(`+${b.critRatePct}% Chí Mạng`);
-  if (b.critDamagePct) parts.push(`+${b.critDamagePct}% ST Chí Mạng`);
-  if (b.hpBonus) parts.push(`+${b.hpBonus} HP`);
-  if (b.defensePct) parts.push(`+${b.defensePct}% Giáp`);
-  if (b.moveSpeedPct) parts.push(`+${b.moveSpeedPct}% Tốc Độ`);
-  if (b.rageGainPct) parts.push(`+${b.rageGainPct}% Tích Nộ`);
-  if (b.cooldownHastePct) parts.push(`+${b.cooldownHastePct}% Hồi Chiêu`);
-  if (b.lifestealPct) parts.push(`+${b.lifestealPct}% Hút Máu`);
-  return parts;
+const SCROLL_SLOT_LABELS: Record<ScrollSlot, string> = {
+  W_U: '[W + U]',
+  S_U: '[S + U]',
+  S_I: '[S + I]',
+};
+
+function hexNumToCss(hex?: number, fallback = '#334155'): string {
+  if (typeof hex !== 'number' || Number.isNaN(hex)) return fallback;
+  return `#${(hex >>> 0).toString(16).padStart(6, '0')}`;
 }
 
 export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
@@ -74,31 +75,54 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
   onClose,
   onChangeFighter,
   onPreviewForm,
+  onRotateModel,
   onSelectForMatch,
   onOpenQuests,
 }) => {
   const [activeTab, setActiveTab] = useState<ShowcaseTab>('FORMS');
   const [selectedTier, setSelectedTier] = useState(0);
   const [selectedSubMode, setSelectedSubMode] = useState<Gear4SubMode>('boundman');
-  const [selectedRuneSlot, setSelectedRuneSlot] = useState<number>(0);
+  const [previewSkinId, setPreviewSkinId] = useState<string | null>(null);
   const [previewingUlt, setPreviewingUlt] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  const dragPointerRef = useRef<{ active: boolean; pointerId: number | null; lastX: number }>({
+    active: false,
+    pointerId: null,
+    lastX: 0,
+  });
 
   const activeId: FighterId = fighterId ?? 'luffy';
   const entry = FIGHTER_CATALOG[activeId] ?? FIGHTER_CATALOG.luffy;
   const spec = useMemo(() => getCharacterSpec(activeId), [activeId]);
   const loadout = profile?.loadouts?.[activeId];
   const equippedSkinId = loadout?.equippedSkinId ?? 'skin_default';
-  const equippedRuneIds = loadout?.equippedRuneIds ?? [
-    'rune_red_starter',
-    null,
-    'rune_purple_starter',
-    null,
-    'rune_green_starter',
-    null,
-  ];
-  const ownedRunes = useMemo(() => new Set(profile?.ownedRunes ?? []), [profile?.ownedRunes]);
+  const effectivePreviewSkinId = previewSkinId ?? equippedSkinId;
+
+  const equippedRuneIds = useMemo(
+    () =>
+      normalizeRuneSlots(
+        loadout?.equippedRuneIds ?? [
+          'rune_red_starter',
+          null,
+          'rune_purple_starter',
+          null,
+          'rune_green_starter',
+          null,
+        ]
+      ),
+    [loadout?.equippedRuneIds]
+  );
+
+  const runeLevels = profile?.runeLevels ?? {};
+  const unlockedRuneRings = Math.max(1, Math.min(3, profile?.unlockedRuneRings ?? 1));
+  const ownedScrolls = useMemo(
+    () => new Set(profile?.ownedSkillScrolls ?? []),
+    [profile?.ownedSkillScrolls]
+  );
+  const equippedScrollIds = loadout?.equippedScrollIds ?? {};
+
   const ownedFighters = useMemo(
     () => new Set<FighterId>(['luffy', ...(profile?.ownedFighters ?? [])]),
     [profile?.ownedFighters]
@@ -115,6 +139,7 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
     if (!fighterId) return;
     setSelectedTier(0);
     setSelectedSubMode('boundman');
+    setPreviewSkinId(null);
     setPreviewingUlt(false);
     setFeedback(null);
     onPreviewForm(fighterId, 0, 'boundman', equippedSkinId);
@@ -123,28 +148,59 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
   if (!fighterId) return null;
 
   const activeForm = spec.forms[selectedTier] ?? spec.forms[0];
+  const activeFormId =
+    activeForm.id === 'luffy_gear4' ? `luffy_gear4_${selectedSubMode}` : activeForm.id;
+  const activeFormPortrait = getCharacterPortraitSrc(
+    activeId,
+    activeId === 'luffy' && selectedTier === 4,
+    activeFormId
+  );
   const activeSkills = getActiveFormSkills(activeForm, selectedSubMode);
-  const runeTotals = computeEquippedRuneTotals(equippedRuneIds);
+  const runeTotals = computeEquippedRuneTotals(equippedRuneIds, runeLevels, unlockedRuneRings);
   const baseStats = entry.combatStats;
 
   const effHp = baseStats.baseHp + runeTotals.hpBonus;
   const effAtk = Math.round(baseStats.attackPower * (1 + runeTotals.attackPct / 100));
-  const effDef = Math.min(55, baseStats.defensePct + runeTotals.defensePct);
+  const effDef = Math.min(55, Math.round((baseStats.defensePct + runeTotals.defensePct) * 10) / 10);
   const effSpeed = Number((baseStats.moveSpeed * (1 + runeTotals.moveSpeedPct / 100)).toFixed(2));
-  const effCritRate = Math.min(85, baseStats.critRatePct + runeTotals.critRatePct);
+  const effCritRate = Math.min(85, Math.round((baseStats.critRatePct + runeTotals.critRatePct) * 10) / 10);
   const effCritDmg = Math.round((baseStats.critDamageMult + runeTotals.critDamagePct / 100) * 100);
   const effRageMult = Math.round(baseStats.rageGainMult * (1 + runeTotals.rageGainPct / 100) * 100);
-  const effHaste = Math.min(45, baseStats.cooldownHastePct + runeTotals.cooldownHastePct);
+  const effHaste = Math.min(45, Math.round((baseStats.cooldownHastePct + runeTotals.cooldownHastePct) * 10) / 10);
 
   const heroIdx = ALL_FIGHTER_IDS.indexOf(activeId);
   const prevHero = ALL_FIGHTER_IDS[(heroIdx - 1 + ALL_FIGHTER_IDS.length) % ALL_FIGHTER_IDS.length];
   const nextHero = ALL_FIGHTER_IDS[(heroIdx + 1) % ALL_FIGHTER_IDS.length];
 
+  const equippedRuneCount = equippedRuneIds.filter(Boolean).length;
+  const fighterScrolls = getScrollsForFighter(activeId);
+
+  const handleClose = () => {
+    if (previewSkinId !== null) {
+      setPreviewSkinId(null);
+      onPreviewForm(activeId, selectedTier, selectedSubMode, equippedSkinId);
+    }
+    onClose();
+  };
+
+  const handleSwitchTab = (nextTab: ShowcaseTab) => {
+    if (activeTab === 'SKINS' && nextTab !== 'SKINS' && previewSkinId !== null) {
+      setPreviewSkinId(null);
+      onPreviewForm(activeId, selectedTier, selectedSubMode, equippedSkinId);
+    }
+    setActiveTab(nextTab);
+  };
+
   const handleSelectForm = (tier: number, subMode: Gear4SubMode = selectedSubMode) => {
     setSelectedTier(tier);
     setSelectedSubMode(subMode);
     setPreviewingUlt(false);
-    onPreviewForm(activeId, tier, subMode, equippedSkinId);
+    onPreviewForm(activeId, tier, subMode, effectivePreviewSkinId);
+  };
+
+  const handlePreviewSkin = (skinId: string | null) => {
+    setPreviewSkinId(skinId);
+    onPreviewForm(activeId, selectedTier, selectedSubMode, skinId ?? equippedSkinId);
   };
 
   const runAction = async (fn: () => Promise<void>, msg?: string) => {
@@ -174,12 +230,9 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
           },
         });
       },
-      runeName ? `Đã lắp "${runeName}" vào ô ${slotIdx + 1}!` : `Đã tháo ngọc khỏi ô ${slotIdx + 1}.`
+      runeName ? `Đã lắp "${runeName}" vào ô #${slotIdx + 1}!` : `Đã tháo ngọc khỏi ô #${slotIdx + 1}.`
     );
   };
-
-  const activeSlotDef = RUNE_BOARD_SLOTS[selectedRuneSlot] ?? RUNE_BOARD_SLOTS[0];
-  const slotColorRunes = RUNE_CATALOG.filter((r) => r.color === activeSlotDef.color);
 
   const skillRows: Array<{ key: string; slot: SkillSlot }> = [
     { key: 'W + U', slot: 'W_U' },
@@ -233,27 +286,67 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
   const nextAwakenCost =
     nextAwakenTier < spec.forms.length ? AWAKEN_TIER_COSTS[nextAwakenTier] : undefined;
 
+  const previewSkinEntry =
+    SKIN_CATALOG.find((s) => s.id === effectivePreviewSkinId) ?? SKIN_CATALOG[0];
+
   return (
     <div className="fixed inset-0 z-50 flex flex-col lg:flex-row pointer-events-auto">
-      {/* LEFT 42%: TRANSPARENT LIVE 3D ARENA STAGE SHOWCASE + FORM CONTROLS */}
-      <div className="relative h-[38vh] lg:h-full lg:w-[42%] flex flex-col justify-between p-4 bg-gradient-to-r from-black/55 via-black/15 to-black/70 pointer-events-none">
-        {/* Top Left Live 3D Stage Header */}
-        <div className="pointer-events-auto flex items-center justify-between gap-2">
-          <div className="rounded-xl border border-amber-400/45 bg-[#090e1a]/90 px-3.5 py-2 shadow-xl">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
-              Sảnh 3D Trực Tiếp · Hạng {entry.tier}
+      {/* LEFT 42%: CRISP TRANSPARENT 3D INSPECTION STUDIO TURNTABLE + FORM CONTROLS */}
+      <div className="relative h-[38vh] lg:h-full lg:w-[42%] flex flex-col justify-between p-3.5 bg-transparent">
+        {/* Interactive 360° Drag Layer behind Top Header & Bottom Controls */}
+        <div
+          role="presentation"
+          onPointerDown={(e) => {
+            dragPointerRef.current = { active: true, pointerId: e.pointerId, lastX: e.clientX };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            if (!dragPointerRef.current.active) return;
+            const dx = e.clientX - dragPointerRef.current.lastX;
+            dragPointerRef.current.lastX = e.clientX;
+            if (dx !== 0) {
+              onRotateModel?.(dx * 0.01);
+            }
+          }}
+          onPointerUp={(e) => {
+            if (dragPointerRef.current.pointerId === e.pointerId) {
+              try {
+                e.currentTarget.releasePointerCapture(e.pointerId);
+              } catch {
+                // Ignore if capture already released
+              }
+            }
+            dragPointerRef.current = { active: false, pointerId: null, lastX: 0 };
+          }}
+          onPointerCancel={() => {
+            dragPointerRef.current = { active: false, pointerId: null, lastX: 0 };
+          }}
+          className="absolute inset-0 z-0 cursor-grab active:cursor-grabbing touch-none"
+        />
+
+        {/* Compact Top Left Live 3D Stage Header (never covers the center 3D model) */}
+        <div className="relative z-10 pointer-events-none flex items-start justify-between gap-2">
+          <div className="pointer-events-auto inline-flex items-center gap-2.5 rounded-xl border border-amber-400/45 bg-[#090e1a]/88 px-3 py-1.5 shadow-xl backdrop-blur-sm">
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300 leading-tight">
+                Sảnh 3D · Hạng {entry.tier}
+              </div>
+              <div className="font-display text-sm sm:text-base font-black text-white leading-tight">
+                {entry.commercialName} · {activeForm.name}
+                {activeId === 'luffy' && selectedTier === 3 ? ` (${selectedSubMode.toUpperCase()})` : ''}
+              </div>
             </div>
-            <div className="font-display text-lg font-black text-white leading-tight">
-              {entry.commercialName} — {activeForm.name}
-              {activeId === 'luffy' && selectedTier === 3 ? ` (${selectedSubMode.toUpperCase()})` : ''}
-            </div>
+            <span className="hidden sm:inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-1 text-[10px] font-semibold text-slate-200">
+              <RotateCw className="w-3 h-3 text-amber-300" />
+              Kéo chuột để xoay 360°
+            </span>
           </div>
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Đóng giao diện tướng"
-            className="lg:hidden rounded-lg border border-white/20 bg-[#090e1a]/90 p-2 text-slate-200 cursor-pointer"
+            className="pointer-events-auto lg:hidden rounded-lg border border-white/20 bg-[#090e1a]/90 p-2 text-slate-200 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -261,7 +354,7 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
 
         {/* Center Sakuga Ultimate Preview Overlay on Left Stage */}
         {previewingUlt && (
-          <div className="pointer-events-auto my-auto h-56 sm:h-64 w-full shadow-2xl">
+          <div className="relative z-20 pointer-events-auto my-auto h-56 sm:h-64 w-full shadow-2xl">
             <UltimateSakugaCinema
               previewMode
               isTraining
@@ -285,7 +378,7 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
         )}
 
         {/* Bottom Left Quick Form Switcher & Ultimate Preview Controls */}
-        <div className="pointer-events-auto space-y-2 rounded-xl border border-slate-700/80 bg-[#090e1a]/92 p-3 shadow-2xl">
+        <div className="relative z-10 pointer-events-auto space-y-2 rounded-xl border border-slate-700/80 bg-[#090e1a]/90 p-2.5 shadow-2xl backdrop-blur-sm">
           <div className="flex flex-wrap items-center gap-1.5">
             {formCards.map((fc) => {
               const isActive =
@@ -308,28 +401,35 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onPreviewForm(activeId, selectedTier, selectedSubMode, equippedSkinId)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-600 text-white text-xs font-bold cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-200" />
-              <span>Hiệu Ứng Biến Hình 3D</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setPreviewingUlt((v) => !v)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"
-            >
-              <Play className="w-3.5 h-3.5" />
-              <span>{previewingUlt ? 'Ẩn Chiêu Cuối' : 'Xem Thử Chiêu Cuối [O]'}</span>
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  onPreviewForm(activeId, selectedTier, selectedSubMode, effectivePreviewSkinId)
+                }
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-600 text-white text-xs font-bold cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-200" />
+                <span>Hiệu Ứng Biến Hình 3D</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewingUlt((v) => !v)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span>{previewingUlt ? 'Ẩn Chiêu Cuối' : 'Xem Thử Chiêu Cuối [O]'}</span>
+              </button>
+            </div>
+            <span className="sm:hidden text-[10px] font-semibold text-slate-300">
+              Kéo chuột để xoay 360°
+            </span>
           </div>
         </div>
       </div>
 
-      {/* RIGHT 58%: DEDICATED HERO DOSSIER, UNLOCK, FORMS, 6-SLOT RUNE BOARD & STATS */}
+      {/* RIGHT 58%: DEDICATED HERO DOSSIER, FORMS, 18-RUNE CONSTELLATION, RADAR STATS, SKINS & SCROLLS */}
       <div className="flex-1 lg:w-[58%] flex flex-col bg-[#0b101d] border-l border-amber-400/25 text-slate-100 overflow-hidden">
         {/* Top Hero Switcher & Currency Header */}
         <div className="border-b border-slate-800 bg-[#0e1628] px-5 py-3.5">
@@ -345,9 +445,10 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
               </button>
               <CharacterPortrait
                 id={activeId}
-                formId={activeForm.id === 'luffy_gear4' ? `luffy_gear4_${selectedSubMode}` : activeForm.id}
+                formId={activeFormId}
                 isGear5={activeId === 'luffy' && selectedTier === 4}
                 className="w-12 h-14 rounded-lg border border-amber-400/60 shrink-0"
+                imgClassName="w-full h-full object-cover object-[50%_15%]"
               />
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-[11px] font-bold text-amber-300">
@@ -387,7 +488,7 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
               )}
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleClose}
                 aria-label="Đóng"
                 className="hidden lg:inline-flex rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-300 hover:text-white cursor-pointer"
               >
@@ -451,7 +552,8 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
             ) : (
               <>
                 <div className="text-xs font-semibold text-emerald-300">
-                  Đã sở hữu vĩnh viễn · Đang lắp {equippedRuneIds.filter(Boolean).length}/6 Ngọc · Thức Tỉnh Cấp {unlockedMaxAwakenTier}
+                  Đã sở hữu vĩnh viễn · Đang lắp {equippedRuneCount}/18 Ngọc · Thức Tỉnh Cấp{' '}
+                  {unlockedMaxAwakenTier}
                 </div>
                 <div className="flex items-center gap-2">
                   <button
@@ -471,7 +573,7 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
                     type="button"
                     onClick={() => {
                       onSelectForMatch(activeId);
-                      onClose();
+                      handleClose();
                     }}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 hover:bg-red-500 px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
                   >
@@ -483,21 +585,22 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
             )}
           </div>
 
-          {/* 4 Dossier Navigation Tabs */}
+          {/* 5 Dossier Navigation Tabs */}
           <div className="mt-3 flex flex-wrap gap-1.5">
             {(
               [
                 { id: 'FORMS', label: `Các Dạng & Chiêu (${formCards.length})` },
-                { id: 'RUNES', label: `Bảng Ngọc 6 Ô (${equippedRuneIds.filter(Boolean).length}/6)` },
-                { id: 'STATS', label: 'Thông Số & Chí Mạng' },
-                { id: 'SKINS', label: 'Trang Phục 3D & Biến Thể' },
+                { id: 'RUNES', label: `Thiên Bàn Ngọc (${equippedRuneCount}/18)` },
+                { id: 'STATS', label: 'Thông Số & Biểu Đồ' },
+                { id: 'SKINS', label: 'Trang Phục 3D' },
+                { id: 'SCROLLS', label: `Bí Kíp Chiêu Thức (${fighterScrolls.length})` },
               ] as const
             ).map((tab) => (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap ${
+                onClick={() => handleSwitchTab(tab.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap ${
                   activeTab === tab.id
                     ? 'bg-amber-400 text-stone-950'
                     : 'bg-slate-900 text-slate-300 hover:text-white border border-slate-800'
@@ -520,109 +623,104 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
           {/* ==================== TAB 1: FORMS & PER-FORM ULTIMATES ==================== */}
           {activeTab === 'FORMS' && (
             <>
-              <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-                  Chọn Dạng Để Xem Ảnh Anime, Biến Hình 3D &amp; Bộ Chiêu Riêng:
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                  {formCards.map((fc) => {
-                    const isSelected =
-                      selectedTier === fc.tier &&
-                      (activeId !== 'luffy' || fc.tier !== 3 || selectedSubMode === fc.subMode);
-                    const isTierLocked = fc.tier > unlockedMaxAwakenTier;
+              {/* Prominent Selected Form Hero-Art Banner Card */}
+              <div className="relative overflow-hidden rounded-2xl border border-amber-400/45 bg-[#101628] shadow-2xl">
+                <div className="grid grid-cols-1 sm:grid-cols-12">
+                  {/* Sharp object-contain portrait over blurred/darkened backdrop */}
+                  <div className="relative sm:col-span-5 h-52 sm:h-auto min-h-[210px] overflow-hidden bg-slate-950">
+                    <img
+                      src={activeFormPortrait}
+                      alt=""
+                      aria-hidden="true"
+                      referrerPolicy="no-referrer"
+                      className="absolute inset-0 w-full h-full object-cover scale-125 blur-xl opacity-45 brightness-50"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#101628] via-transparent to-black/40 sm:bg-gradient-to-r sm:from-transparent sm:to-[#101628]" />
+                    <img
+                      src={activeFormPortrait}
+                      alt={`${entry.commercialName} - ${activeForm.name}`}
+                      referrerPolicy="no-referrer"
+                      className="relative z-10 w-full h-full object-contain object-center p-2 drop-shadow-[0_8px_18px_rgba(0,0,0,0.8)]"
+                    />
+                  </div>
 
-                    return (
-                      <button
-                        key={fc.key}
-                        type="button"
-                        onClick={() => handleSelectForm(fc.tier, fc.subMode)}
-                        className={`group relative aspect-[3/4] overflow-hidden rounded-xl border-2 text-left cursor-pointer transition-transform hover:-translate-y-0.5 ${
-                          isSelected
-                            ? 'border-amber-400 ring-2 ring-amber-300/60'
-                            : 'border-slate-800 hover:border-slate-600'
-                        }`}
-                      >
-                        <CharacterPortrait
-                          id={activeId}
-                          formId={fc.formId}
-                          isGear5={activeId === 'luffy' && fc.tier === 4}
-                          alt={fc.label}
-                          className="w-full h-full"
-                          imgClassName="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-200"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/30 to-transparent" />
-                        <div className="absolute top-2 left-2 right-2 flex items-center justify-between text-[10px] font-bold">
-                          <span className="px-1.5 py-0.5 rounded bg-black/75 text-amber-300">
-                            Phím {fc.hotkey}
+                  {/* Form Details, Multipliers & Signature [O] Ult Preview */}
+                  <div className="sm:col-span-7 p-4 flex flex-col justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-400/40 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                          Dạng Đang Chọn · Phím [{activeForm.hotkey}]
+                        </span>
+                        {selectedTier > unlockedMaxAwakenTier && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-300">
+                            <Lock className="w-3 h-3" /> Chưa mở khóa Đấu Hạng
                           </span>
-                          {isTierLocked && (
-                            <span className="p-1 rounded bg-black/75 text-amber-300">
-                              <Lock className="w-3 h-3" />
-                            </span>
-                          )}
+                        )}
+                      </div>
+                      <h3 className="mt-1.5 font-display text-xl sm:text-2xl font-black text-white">
+                        {activeForm.name}
+                        {activeId === 'luffy' && selectedTier === 3
+                          ? ` · ${selectedSubMode === 'boundman' ? 'Boundman' : 'Snakeman'}`
+                          : ''}
+                      </h3>
+                      <div className="mt-1 text-xs text-amber-200 font-semibold">
+                        Chiêu Cuối [O]: {activeSkills.O_ult.name}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                      <div className="rounded-lg bg-black/40 px-2.5 py-1.5 border border-white/10">
+                        <div className="text-[10px] text-slate-400">Sát Thương</div>
+                        <div className="font-mono font-bold text-amber-300">
+                          ×{activeForm.multipliers.damage.toFixed(2)}
                         </div>
-                        <div className="absolute bottom-0 inset-x-0 p-2.5">
-                          <div className="text-xs font-black text-white leading-tight line-clamp-2">
-                            {fc.label}
-                          </div>
+                      </div>
+                      <div className="rounded-lg bg-black/40 px-2.5 py-1.5 border border-white/10">
+                        <div className="text-[10px] text-slate-400">Tốc Độ</div>
+                        <div className="font-mono font-bold text-sky-300">
+                          ×{activeForm.multipliers.speed.toFixed(2)}
                         </div>
+                      </div>
+                      <div className="rounded-lg bg-black/40 px-2.5 py-1.5 border border-white/10">
+                        <div className="text-[10px] text-slate-400">Giáp Dạng</div>
+                        <div className="font-mono font-bold text-emerald-300">
+                          +{Math.round(activeForm.multipliers.armor * 100)}%
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-black/40 px-2.5 py-1.5 border border-white/10">
+                        <div className="text-[10px] text-slate-400">ST Chiêu [O]</div>
+                        <div className="font-mono font-bold text-rose-300">
+                          {activeSkills.O_ult.damage}
+                          {activeSkills.O_ult.hits ? ` (${activeSkills.O_ult.hits}H)` : ''}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewingUlt((v) => !v)}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        {previewingUlt ? 'Ẩn Chiêu Cuối [O]' : 'Xem Thử Chiêu Cuối [O]'}
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Active Form Ultimate [O] Spotlight + Multipliers */}
-              <div className="rounded-xl border border-amber-400/40 bg-gradient-to-br from-[#161c33] to-[#101526] p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                      Chiêu Cuối Riêng Của Dạng [{activeForm.name}] · Phím [O] (3 Nấc Nộ)
-                    </div>
-                    <h3 className="font-display text-lg font-black text-white">
-                      {activeSkills.O_ult.name}
-                    </h3>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewingUlt(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
-                  >
-                    <Play className="w-3.5 h-3.5" />
-                    Xem Thử Chiêu Cuối Dạng Này
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                  <div className="rounded-lg bg-black/35 px-3 py-2 border border-white/10">
-                    <div className="text-[10px] text-slate-400">Hệ Số Sát Thương</div>
-                    <div className="font-mono font-bold text-amber-300">
-                      x{activeForm.multipliers.damage.toFixed(2)}
-                    </div>
-                  </div>
-                  <div className="rounded-lg bg-black/35 px-3 py-2 border border-white/10">
-                    <div className="text-[10px] text-slate-400">Hệ Số Tốc Độ</div>
-                    <div className="font-mono font-bold text-sky-300">
-                      x{activeForm.multipliers.speed.toFixed(2)}
-                    </div>
-                  </div>
-                  <div className="rounded-lg bg-black/35 px-3 py-2 border border-white/10">
-                    <div className="text-[10px] text-slate-400">Giáp Dạng Biến Hình</div>
-                    <div className="font-mono font-bold text-emerald-300">
-                      +{Math.round(activeForm.multipliers.armor * 100)}%
-                    </div>
-                  </div>
-                  <div className="rounded-lg bg-black/35 px-3 py-2 border border-white/10">
-                    <div className="text-[10px] text-slate-400">Sát Thương Chiêu Cuối</div>
-                    <div className="font-mono font-bold text-rose-300">
-                      {activeSkills.O_ult.damage}
-                      {activeSkills.O_ult.hits ? ` (${activeSkills.O_ult.hits} Hits)` : ''}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onPreviewForm(activeId, selectedTier, selectedSubMode, effectivePreviewSkinId)
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-purple-700 hover:bg-purple-600 px-3 py-2 text-xs font-bold text-white cursor-pointer"
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-amber-200" />
+                        Biến Hình 3D
+                      </button>
                     </div>
                   </div>
                 </div>
 
                 {nextAwakenCost && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-t border-white/10 bg-black/25 text-xs">
                     <span className="text-slate-300">
                       Mở khóa <strong className="text-purple-300">Thức Tỉnh Cấp {nextAwakenTier}</strong> để dùng dạng cao hơn trong Đấu Hạng:
                     </span>
@@ -666,6 +764,60 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
                 )}
               </div>
 
+              {/* Form Cards Grid */}
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+                  Chọn Dạng Để Xem Ảnh Anime, Biến Hình 3D &amp; Bộ Chiêu Riêng:
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 content-start auto-rows-max">
+                  {formCards.map((fc) => {
+                    const isSelected =
+                      selectedTier === fc.tier &&
+                      (activeId !== 'luffy' || fc.tier !== 3 || selectedSubMode === fc.subMode);
+                    const isTierLocked = fc.tier > unlockedMaxAwakenTier;
+
+                    return (
+                      <button
+                        key={fc.key}
+                        type="button"
+                        onClick={() => handleSelectForm(fc.tier, fc.subMode)}
+                        className={`group relative w-full overflow-hidden rounded-xl border-2 text-left cursor-pointer transition-transform hover:-translate-y-0.5 ${
+                          isSelected
+                            ? 'border-amber-400 ring-2 ring-amber-300/60'
+                            : 'border-slate-800 hover:border-slate-600'
+                        }`}
+                      >
+                        <div className="relative w-full pb-[133.333%]">
+                          <CharacterPortrait
+                            id={activeId}
+                            formId={fc.formId}
+                            isGear5={activeId === 'luffy' && fc.tier === 4}
+                            alt={fc.label}
+                            className="absolute inset-0 w-full h-full"
+                            imgClassName="w-full h-full object-cover object-[50%_15%] group-hover:scale-105 transition-transform duration-200"
+                          />
+                          <div className="absolute inset-x-0 top-0 flex items-center justify-between px-2 py-1.5 bg-gradient-to-b from-black/75 to-transparent text-[10px] font-bold">
+                            <span className="px-1.5 py-0.5 rounded bg-black/70 text-amber-300">
+                              Phím {fc.hotkey}
+                            </span>
+                            {isTierLocked && (
+                              <span className="p-1 rounded bg-black/70 text-amber-300">
+                                <Lock className="w-3 h-3" />
+                              </span>
+                            )}
+                          </div>
+                          <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-2.5 pt-6 pb-2">
+                            <div className="text-xs font-black text-white leading-tight line-clamp-2">
+                              {fc.label}
+                            </div>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* 6 Active Skills List for Selected Form */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {skillRows.map(({ key, slot }) => {
@@ -694,257 +846,40 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
             </>
           )}
 
-          {/* ==================== TAB 2: 6-SLOT RUNE BOARD (18 RUNES) ==================== */}
+          {/* ==================== TAB 2: 3-RING 18-SLOT CONSTELLATION RUNE BOARD ==================== */}
           {activeTab === 'RUNES' && (
-            <div className="space-y-4">
-              {/* Total Equipped Rune Summary Strip */}
-              <div className="rounded-xl border border-amber-400/30 bg-[#12192d] p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                    Bảng Ngọc Chiến Thuật ({equippedRuneIds.filter(Boolean).length}/6 Ô) — Cộng Thẳng Vào Tướng
-                  </div>
-                  <button
-                    type="button"
-                    onClick={onOpenQuests}
-                    className="text-xs font-bold text-cyan-300 hover:underline cursor-pointer"
-                  >
-                    Làm Nhiệm Vụ Nhận Ngọc Thần Thoại →
-                  </button>
-                </div>
-                <div className="flex flex-wrap gap-2 text-xs font-mono">
-                  <span className="px-2.5 py-1 rounded bg-rose-500/15 border border-rose-500/30 text-rose-200">
-                    +{runeTotals.attackPct}% Công
-                  </span>
-                  <span className="px-2.5 py-1 rounded bg-amber-500/15 border border-amber-500/30 text-amber-200">
-                    +{runeTotals.critRatePct}% Chí Mạng
-                  </span>
-                  <span className="px-2.5 py-1 rounded bg-purple-500/15 border border-purple-500/30 text-purple-200">
-                    +{runeTotals.critDamagePct}% ST Chí Mạng
-                  </span>
-                  <span className="px-2.5 py-1 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-200">
-                    +{runeTotals.hpBonus} HP · +{runeTotals.defensePct}% Giáp
-                  </span>
-                  <span className="px-2.5 py-1 rounded bg-sky-500/15 border border-sky-500/30 text-sky-200">
-                    +{runeTotals.moveSpeedPct}% Tốc · +{runeTotals.cooldownHastePct}% Hồi Chiêu · +{runeTotals.lifestealPct}% Hút Máu
-                  </span>
-                </div>
-              </div>
-
-              {/* 6 Interactive Rune Sockets (2 RED, 2 PURPLE, 2 GREEN) */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {RUNE_BOARD_SLOTS.map((slot) => {
-                  const eqId = equippedRuneIds[slot.slotIndex];
-                  const eqRune = getRuneById(eqId);
-                  const isFocused = selectedRuneSlot === slot.slotIndex;
-                  const borderAccent =
-                    slot.color === 'RED'
-                      ? 'border-rose-500/55 bg-rose-950/20'
-                      : slot.color === 'PURPLE'
-                        ? 'border-purple-500/55 bg-purple-950/20'
-                        : 'border-emerald-500/55 bg-emerald-950/20';
-
-                  return (
-                    <div
-                      key={slot.slotIndex}
-                      onClick={() => setSelectedRuneSlot(slot.slotIndex)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => e.key === 'Enter' && setSelectedRuneSlot(slot.slotIndex)}
-                      className={`rounded-xl border-2 p-3 text-left transition-all cursor-pointer ${borderAccent} ${
-                        isFocused ? 'ring-2 ring-amber-400' : 'hover:border-white/40'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-[11px] font-bold">
-                        <span
-                          className={
-                            slot.color === 'RED'
-                              ? 'text-rose-300'
-                              : slot.color === 'PURPLE'
-                                ? 'text-purple-300'
-                                : 'text-emerald-300'
-                          }
-                        >
-                          {slot.label}
-                        </span>
-                        {eqRune && (
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleEquipRune(slot.slotIndex, null);
-                            }}
-                            className="text-[10px] text-slate-300 hover:text-rose-300 underline cursor-pointer"
-                          >
-                            Tháo
-                          </button>
-                        )}
-                      </div>
-
-                      {eqRune ? (
-                        <div className="mt-2">
-                          <div className="text-xs font-black text-white leading-snug">
-                            {eqRune.name}
-                          </div>
-                          <div className="mt-1 flex flex-wrap gap-1">
-                            {formatRuneBonuses(eqRune).map((stat) => (
-                              <span
-                                key={stat}
-                                className="px-1.5 py-0.5 rounded bg-black/45 text-[10px] font-mono text-amber-200"
-                              >
-                                {stat}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="mt-3 text-xs text-slate-400 italic">
-                          Ô trống — Bấm để lắp ngọc {slot.color === 'RED' ? 'Đỏ' : slot.color === 'PURPLE' ? 'Tím' : 'Xanh'}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Color-Filtered Rune Inventory, Shop & Mythic Quest List */}
-              <div className="space-y-2.5">
-                <div className="text-xs font-bold text-slate-200">
-                  Kho Ngọc Cho Ô {activeSlotDef.slotIndex + 1} ({activeSlotDef.label}):
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {slotColorRunes.map((rune) => {
-                    const isRuneOwned = ownedRunes.has(rune.id);
-                    const isEquippedHere = equippedRuneIds[activeSlotDef.slotIndex] === rune.id;
-                    const equippedElsewhere =
-                      !isEquippedHere && equippedRuneIds.includes(rune.id);
-                    const questTpl = rune.questUnlockId
-                      ? QUEST_TEMPLATES.find((q) => q.id === rune.questUnlockId)
-                      : undefined;
-                    const questProg = rune.questUnlockId
-                      ? profile?.quests?.[rune.questUnlockId]
-                      : undefined;
-
-                    return (
-                      <div
-                        key={rune.id}
-                        className={`flex flex-col justify-between rounded-xl border p-3.5 ${
-                          rune.rarity === 'MYTHIC_QUEST'
-                            ? 'border-amber-400/45 bg-amber-950/15'
-                            : 'border-slate-800 bg-[#11182c]'
-                        }`}
-                      >
-                        <div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span
-                              className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded"
-                              style={{
-                                backgroundColor: `${rune.accentHex}22`,
-                                color: rune.accentHex,
-                              }}
-                            >
-                              {rune.rarity === 'MYTHIC_QUEST' ? 'THẦN THOẠI · NHIỆM VỤ' : rune.rarity}
-                            </span>
-                            <span className="text-[10px] text-slate-400">Bậc {rune.tierLevel}</span>
-                          </div>
-                          <h4 className="mt-1.5 text-sm font-bold text-white">{rune.name}</h4>
-                          <p className="mt-0.5 text-[11px] text-slate-400">{rune.description}</p>
-                          <div className="mt-2 flex flex-wrap gap-1.5">
-                            {formatRuneBonuses(rune).map((stat) => (
-                              <span
-                                key={stat}
-                                className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-[11px] font-mono text-amber-200"
-                              >
-                                {stat}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="mt-3 pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
-                          {isRuneOwned ? (
-                            <button
-                              type="button"
-                              disabled={busy || isEquippedHere || equippedElsewhere}
-                              onClick={() => handleEquipRune(activeSlotDef.slotIndex, rune.id)}
-                              className={`w-full rounded-lg py-1.5 px-3 text-xs font-bold cursor-pointer ${
-                                isEquippedHere
-                                  ? 'bg-emerald-500/25 text-emerald-300'
-                                  : equippedElsewhere
-                                    ? 'bg-slate-800 text-slate-400'
-                                    : 'bg-amber-400 hover:bg-amber-300 text-stone-950'
-                              }`}
-                            >
-                              {isEquippedHere
-                                ? 'Đang Lắp Ở Ô Này'
-                                : equippedElsewhere
-                                  ? 'Đã Lắp Ở Ô Cùng Màu Khác'
-                                  : `Lắp Vào Ô ${activeSlotDef.slotIndex + 1}`}
-                            </button>
-                          ) : rune.questUnlockId ? (
-                            <div className="w-full space-y-1.5">
-                              <div className="text-[11px] text-amber-200">
-                                {rune.questHint}
-                                {questTpl && questProg ? ` (${questProg.progress}/${questTpl.target})` : ''}
-                              </div>
-                              <button
-                                type="button"
-                                onClick={onOpenQuests}
-                                className="w-full rounded-lg bg-purple-600 hover:bg-purple-500 py-1.5 px-3 text-xs font-bold text-white cursor-pointer"
-                              >
-                                Đi Làm / Nhận Nhiệm Vụ
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="w-full flex items-center gap-2">
-                              {rune.goldPrice !== null && (
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    void runAction(async () => {
-                                      await liveOpsClient.purchaseItem({
-                                        itemType: 'RUNE',
-                                        itemId: rune.id,
-                                        currency: 'GOLD',
-                                      });
-                                    }, `Đã mua ${rune.name}!`)
-                                  }
-                                  className="flex-1 rounded-lg bg-amber-400 hover:bg-amber-300 py-1.5 px-2.5 text-xs font-bold text-stone-950 cursor-pointer"
-                                >
-                                  Mua {rune.goldPrice.toLocaleString('en-US')} Vàng
-                                </button>
-                              )}
-                              {rune.diamondPrice !== null && (
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    void runAction(async () => {
-                                      await liveOpsClient.purchaseItem({
-                                        itemType: 'RUNE',
-                                        itemId: rune.id,
-                                        currency: 'DIAMONDS',
-                                      });
-                                    }, `Đã mua ${rune.name}!`)
-                                  }
-                                  className="flex-1 rounded-lg bg-cyan-400 hover:bg-cyan-300 py-1.5 px-2.5 text-xs font-bold text-stone-950 cursor-pointer"
-                                >
-                                  Mua {rune.diamondPrice} KC
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
+            <RuneConstellationBoard
+              fighterId={activeId}
+              profile={profile}
+              equippedRuneIds={equippedRuneIds}
+              busy={busy}
+              onEquip={handleEquipRune}
+              onUpgrade={(runeId, currency) => {
+                const runeName = getRuneById(runeId)?.name ?? runeId;
+                void runAction(async () => {
+                  await liveOpsClient.upgradeRune(runeId, currency);
+                }, `Đã nâng cấp "${runeName}" thành công!`);
+              }}
+              onUnlockRing={(currency) => {
+                void runAction(async () => {
+                  await liveOpsClient.unlockRuneRing(currency);
+                }, 'Đã khai mở Vòng Thiên Bàn Ngọc mới!');
+              }}
+              onBuy={(runeId, currency) => {
+                const runeName = getRuneById(runeId)?.name ?? runeId;
+                void runAction(async () => {
+                  await liveOpsClient.purchaseItem({
+                    itemType: 'RUNE',
+                    itemId: runeId,
+                    currency,
+                  });
+                }, `Đã sở hữu "${runeName}"!`);
+              }}
+              onOpenQuests={onOpenQuests}
+            />
           )}
 
-          {/* ==================== TAB 3: PER-FIGHTER COMBAT STATS & UNIQUE CRIT PASSIVE ==================== */}
+          {/* ==================== TAB 3: RADAR CHART, COMBAT STATS & UNIQUE CRIT PASSIVE ==================== */}
           {activeTab === 'STATS' && (
             <div className="space-y-4">
               {/* Unique Crit Passive Highlight Card */}
@@ -961,6 +896,9 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
                 </p>
               </div>
 
+              {/* 6-Axis Hexagonal Stat Radar Chart */}
+              <StatRadarChart fighterId={activeId} runeTotals={runeTotals} />
+
               {/* Detailed Stat Bars (Base + Runes) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
@@ -969,7 +907,7 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
                     label: 'Sinh Lực Tối Đa (HP)',
                     value: `${effHp}`,
                     sub: `Gốc ${baseStats.baseHp} + Ngọc ${runeTotals.hpBonus}`,
-                    pct: Math.min(100, (effHp / 1700) * 100),
+                    pct: Math.min(100, (effHp / 1850) * 100),
                     bar: 'bg-emerald-400',
                   },
                   {
@@ -977,7 +915,7 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
                     label: 'Công Kích Cơ Bản',
                     value: `${effAtk}`,
                     sub: `Gốc ${baseStats.attackPower} (+${runeTotals.attackPct}% Ngọc)`,
-                    pct: Math.min(100, (effAtk / 180) * 100),
+                    pct: Math.min(100, (effAtk / 220) * 100),
                     bar: 'bg-rose-400',
                   },
                   {
@@ -985,7 +923,7 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
                     label: 'Tỷ Lệ Chí Mạng',
                     value: `${effCritRate}%`,
                     sub: `Gốc ${baseStats.critRatePct}% + Ngọc ${runeTotals.critRatePct}%`,
-                    pct: Math.min(100, (effCritRate / 65) * 100),
+                    pct: Math.min(100, (effCritRate / 85) * 100),
                     bar: 'bg-amber-400',
                   },
                   {
@@ -993,7 +931,7 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
                     label: 'Sát Thương Chí Mạng',
                     value: `${effCritDmg}%`,
                     sub: `Gốc ${Math.round(baseStats.critDamageMult * 100)}% + Ngọc ${runeTotals.critDamagePct}%`,
-                    pct: Math.min(100, (effCritDmg / 280) * 100),
+                    pct: Math.min(100, (effCritDmg / 320) * 100),
                     bar: 'bg-orange-400',
                   },
                   {
@@ -1037,9 +975,114 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
             </div>
           )}
 
-          {/* ==================== TAB 4: 3D SKINS & SKILL VARIANTS ==================== */}
+          {/* ==================== TAB 4: 3D SKINS (LIVE PREVIEW BEFORE BUY) & SKILL VARIANTS ==================== */}
           {activeTab === 'SKINS' && (
             <div className="space-y-5">
+              {/* Live Form-Portrait + VisualOverride Color Wash Preview Banner */}
+              <div className="rounded-xl border border-amber-400/40 bg-[#101628] overflow-hidden">
+                <div className="flex flex-col sm:flex-row items-stretch">
+                  <div className="relative sm:w-44 h-44 sm:h-auto shrink-0 overflow-hidden bg-slate-950">
+                    <img
+                      src={activeFormPortrait}
+                      alt={`${entry.commercialName} preview`}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover object-[50%_15%]"
+                    />
+                    {previewSkinEntry.visualOverride && (
+                      <div
+                        className="absolute inset-0 mix-blend-color opacity-70 pointer-events-none"
+                        style={{
+                          background: `linear-gradient(135deg, ${hexNumToCss(
+                            previewSkinEntry.visualOverride.outfitPrimaryHex
+                          )}, ${hexNumToCss(
+                            previewSkinEntry.visualOverride.auraOuterHex
+                          )}, ${hexNumToCss(previewSkinEntry.visualOverride.accentHex)})`,
+                        }}
+                      />
+                    )}
+                    <div
+                      className="absolute inset-0 pointer-events-none"
+                      style={{
+                        boxShadow: `inset 0 0 28px ${previewSkinEntry.previewBadgeColor}66`,
+                      }}
+                    />
+                  </div>
+
+                  <div className="flex-1 p-4 flex flex-col justify-between gap-2.5">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span
+                          className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded"
+                          style={{
+                            backgroundColor: `${previewSkinEntry.previewBadgeColor}26`,
+                            color: previewSkinEntry.previewBadgeColor,
+                          }}
+                        >
+                          {previewSkinEntry.rarity} · Xem Trước Trực Tiếp Trên Sảnh 3D
+                        </span>
+                        {previewSkinId && previewSkinId !== equippedSkinId && (
+                          <button
+                            type="button"
+                            onClick={() => handlePreviewSkin(null)}
+                            className="text-[11px] font-bold text-amber-300 hover:text-amber-200 underline cursor-pointer"
+                          >
+                            Đang Xem Thử · [Bỏ Xem Thử]
+                          </button>
+                        )}
+                      </div>
+                      <h3 className="mt-1.5 font-display text-lg font-black text-white">
+                        {previewSkinEntry.name}
+                      </h3>
+                      <p className="text-xs text-slate-300 mt-0.5">
+                        Bấm <strong className="text-sky-300">Xem Thử</strong> ở bất kỳ trang phục nào bên dưới để đổi shader &amp; màu hiệu ứng VFX trực tiếp trên mô hình 3D bên trái trước khi mua!
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                      {previewSkinEntry.visualOverride ? (
+                        <>
+                          <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-black/40 border border-white/10">
+                            <span
+                              className="w-3 h-3 rounded-full border border-white/40"
+                              style={{
+                                backgroundColor: hexNumToCss(
+                                  previewSkinEntry.visualOverride.outfitPrimaryHex
+                                ),
+                              }}
+                            />
+                            Trang phục
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-black/40 border border-white/10">
+                            <span
+                              className="w-3 h-3 rounded-full border border-white/40"
+                              style={{
+                                backgroundColor: hexNumToCss(
+                                  previewSkinEntry.visualOverride.auraOuterHex
+                                ),
+                              }}
+                            />
+                            Hào quang Haki
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-black/40 border border-white/10">
+                            <span
+                              className="w-3 h-3 rounded-full border border-white/40"
+                              style={{
+                                backgroundColor: hexNumToCss(
+                                  previewSkinEntry.visualOverride.vfxPrimaryHex
+                                ),
+                              }}
+                            />
+                            Màu chiêu VFX
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-slate-400">Màu sắc nguyên bản anime chuẩn của nhân vật.</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <div>
                 <div className="mb-2 text-xs font-bold text-slate-200">
                   Trang Phục 3D &amp; Đổi Màu VFX (0% Pay-to-Win):
@@ -1048,17 +1091,42 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
                   {SKIN_CATALOG.map((sk) => {
                     const owned = profile?.ownedSkins.includes(sk.id) || sk.id === 'skin_default';
                     const equipped = equippedSkinId === sk.id;
+                    const isPreviewing = previewSkinId === sk.id;
+
                     return (
                       <div
                         key={sk.id}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#11182c] px-3.5 py-2.5 text-xs"
+                        className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-xs ${
+                          isPreviewing
+                            ? 'border-sky-400 bg-sky-950/25'
+                            : 'border-slate-800 bg-[#11182c]'
+                        }`}
                       >
-                        <div>
-                          <div className="font-bold text-white">
-                            {sk.name} · <span className="text-amber-300">{sk.rarity}</span>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className="w-4 h-4 rounded-full shrink-0 border border-white/40"
+                            style={{ backgroundColor: sk.previewBadgeColor }}
+                          />
+                          <div className="min-w-0">
+                            <div className="font-bold text-white truncate">
+                              {sk.name} · <span className="text-amber-300">{sk.rarity}</span>
+                            </div>
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handlePreviewSkin(isPreviewing ? null : sk.id)}
+                            className={`inline-flex items-center gap-1 rounded px-2.5 py-1 font-bold cursor-pointer ${
+                              isPreviewing
+                                ? 'bg-sky-400 text-stone-950'
+                                : 'bg-slate-800 hover:bg-slate-700 text-sky-200'
+                            }`}
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>{isPreviewing ? 'Bỏ Xem Thử' : 'Xem Thử'}</span>
+                          </button>
+
                           {owned ? (
                             <button
                               type="button"
@@ -1068,13 +1136,14 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
                                   await liveOpsClient.equipLoadout({
                                     fighterLoadout: { fighterId: activeId, equippedSkinId: sk.id },
                                   });
+                                  setPreviewSkinId(null);
                                   onPreviewForm(activeId, selectedTier, selectedSubMode, sk.id);
                                 }, `Đã trang bị ${sk.name}!`)
                               }
                               className={`rounded px-3 py-1 font-bold cursor-pointer ${
                                 equipped
                                   ? 'bg-emerald-500/25 text-emerald-300'
-                                  : 'bg-slate-800 text-white hover:bg-slate-700'
+                                  : 'bg-amber-400 text-stone-950 hover:bg-amber-300'
                               }`}
                             >
                               {equipped ? 'Đang Dùng' : 'Trang Bị'}
@@ -1092,6 +1161,8 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
                                         itemId: sk.id,
                                         currency: 'GOLD',
                                       });
+                                      setPreviewSkinId(null);
+                                      onPreviewForm(activeId, selectedTier, selectedSubMode, sk.id);
                                     }, `Đã mở khóa ${sk.name}!`)
                                   }
                                   className="rounded bg-amber-400 px-2.5 py-1 font-bold text-stone-950 cursor-pointer"
@@ -1109,6 +1180,8 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
                                       itemId: sk.id,
                                       currency: 'DIAMONDS',
                                     });
+                                    setPreviewSkinId(null);
+                                    onPreviewForm(activeId, selectedTier, selectedSubMode, sk.id);
                                   }, `Đã mở khóa ${sk.name}!`)
                                 }
                                 className="rounded bg-cyan-400 px-2.5 py-1 font-bold text-stone-950 cursor-pointer"
@@ -1214,6 +1287,225 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
                   })}
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* ==================== TAB 5: SKILL SCROLLS (BÍ KÍP CHIÊU THỨC) ==================== */}
+          {activeTab === 'SCROLLS' && (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-amber-400/30 bg-[#12192d] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300">
+                    <BookOpen className="w-4 h-4" />
+                    Bí Kíp Chiêu Thức Độc Quyền · {entry.commercialName}
+                  </div>
+                  <span className="text-[11px] text-slate-300">
+                    Thay thế trực tiếp chiêu tại ô <strong className="text-amber-300">[W+U]</strong>,{' '}
+                    <strong className="text-amber-300">[S+U]</strong> hoặc{' '}
+                    <strong className="text-amber-300">[S+I]</strong>
+                  </span>
+                </div>
+
+                {/* Active Scroll Slots Summary */}
+                <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {(['W_U', 'S_U', 'S_I'] as const).map((slotKey) => {
+                    const equippedId = equippedScrollIds[slotKey];
+                    const equippedObj = fighterScrolls.find((s) => s.id === equippedId);
+                    const defaultSkill = activeSkills[slotKey];
+                    return (
+                      <div
+                        key={slotKey}
+                        className="rounded-lg border border-white/10 bg-black/35 px-3 py-2 text-xs"
+                      >
+                        <div className="text-[10px] font-bold text-amber-300">
+                          Ô {SCROLL_SLOT_LABELS[slotKey]}
+                        </div>
+                        <div className="mt-0.5 font-bold text-white truncate">
+                          {equippedObj ? equippedObj.name : defaultSkill.name}
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          {equippedObj ? 'Đang dùng Bí Kíp' : 'Chiêu mặc định của dạng'}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {fighterScrolls.length === 0 ? (
+                <div className="rounded-xl border border-slate-800 bg-[#11182c] p-6 text-center text-xs text-slate-400">
+                  Hiện chưa có Bí Kíp Chiêu Thức cho tướng này.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-3.5">
+                  {fighterScrolls.map((scroll) => {
+                    const isScrollOwned = ownedScrolls.has(scroll.id);
+                    const isEquipped = equippedScrollIds[scroll.slot] === scroll.id;
+                    const replacedSkill = activeSkills[scroll.slot];
+
+                    return (
+                      <div
+                        key={scroll.id}
+                        className="rounded-xl border p-4 bg-[#11182c] space-y-3"
+                        style={{ borderColor: `${scroll.accentHex}55` }}
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                              <span
+                                className="px-2 py-0.5 rounded uppercase"
+                                style={{
+                                  backgroundColor: `${scroll.accentHex}24`,
+                                  color: scroll.accentHex,
+                                }}
+                              >
+                                {scroll.rarity}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded ${
+                                  scroll.animeTag === 'Canon'
+                                    ? 'bg-sky-500/20 text-sky-200'
+                                    : 'bg-purple-500/20 text-purple-200'
+                                }`}
+                              >
+                                {scroll.animeTag}
+                              </span>
+                              <span className="px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 font-mono">
+                                Thay ô {SCROLL_SLOT_LABELS[scroll.slot]}
+                              </span>
+                              <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+                                {scroll.minFormTier > 0
+                                  ? `Yêu cầu Dạng Tier ${scroll.minFormTier}+`
+                                  : 'Mọi Dạng (Tier 0+)'}
+                              </span>
+                            </div>
+                            <h4 className="font-display text-lg font-black text-white">
+                              {scroll.name}
+                            </h4>
+                            <p className="text-xs text-slate-300">{scroll.description}</p>
+                            <div className="text-[11px] text-slate-400">
+                              Chiêu gốc đang có tại {SCROLL_SLOT_LABELS[scroll.slot]}:{' '}
+                              <strong className="text-slate-200">{replacedSkill.name}</strong>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2 text-[11px] font-mono">
+                          <span className="px-2 py-1 rounded bg-black/40 border border-white/10 text-rose-300">
+                            Sát thương: {scroll.damage}
+                          </span>
+                          <span className="px-2 py-1 rounded bg-black/40 border border-white/10 text-sky-300">
+                            Tầm: {scroll.range}m
+                          </span>
+                          <span className="px-2 py-1 rounded bg-black/40 border border-white/10 text-amber-300">
+                            Hồi: {scroll.cd}s
+                          </span>
+                          {scroll.hits && (
+                            <span className="px-2 py-1 rounded bg-black/40 border border-white/10 text-purple-300">
+                              {scroll.hits} Hits
+                            </span>
+                          )}
+                          {scroll.guardBreak && (
+                            <span className="px-2 py-1 rounded bg-rose-950/50 border border-rose-500/30 text-rose-200">
+                              Phá Giáp
+                            </span>
+                          )}
+                          {scroll.burn && (
+                            <span className="px-2 py-1 rounded bg-orange-950/50 border border-orange-500/30 text-orange-200">
+                              Thiêu Đốt
+                            </span>
+                          )}
+                          {scroll.hakiLightning && (
+                            <span className="px-2 py-1 rounded bg-indigo-950/50 border border-indigo-500/30 text-indigo-200">
+                              Sét Haki
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="pt-2 border-t border-white/10 flex flex-wrap items-center gap-2">
+                          {isScrollOwned ? (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => {
+                                const nextScrolls: Partial<Record<ScrollSlot, string>> = {
+                                  ...equippedScrollIds,
+                                };
+                                if (isEquipped) {
+                                  delete nextScrolls[scroll.slot];
+                                } else {
+                                  nextScrolls[scroll.slot] = scroll.id;
+                                }
+                                void runAction(
+                                  async () => {
+                                    await liveOpsClient.equipLoadout({
+                                      fighterLoadout: {
+                                        fighterId: activeId,
+                                        equippedScrollIds: nextScrolls,
+                                      },
+                                    });
+                                  },
+                                  isEquipped
+                                    ? `Đã tháo Bí Kíp "${scroll.name}", khôi phục chiêu mặc định.`
+                                    : `Đã trang bị Bí Kíp "${scroll.name}" vào ô ${SCROLL_SLOT_LABELS[scroll.slot]}!`
+                                );
+                              }}
+                              className={`flex-1 rounded-lg py-2 px-3 text-xs font-bold cursor-pointer disabled:opacity-50 ${
+                                isEquipped
+                                  ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 hover:bg-rose-500/20 hover:border-rose-400/50 hover:text-rose-200'
+                                  : 'bg-amber-400 hover:bg-amber-300 text-stone-950'
+                              }`}
+                            >
+                              {isEquipped
+                                ? `Đang Trang Bị (${SCROLL_SLOT_LABELS[scroll.slot]}) · Bấm Để Tháo`
+                                : `Trang Bị Vào Ô ${SCROLL_SLOT_LABELS[scroll.slot]}`}
+                            </button>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  void runAction(async () => {
+                                    await liveOpsClient.purchaseItem({
+                                      itemType: 'SKILL_SCROLL',
+                                      itemId: scroll.id,
+                                      fighterId: activeId,
+                                      currency: 'GOLD',
+                                    });
+                                  }, `Đã lĩnh hội Bí Kíp "${scroll.name}"!`)
+                                }
+                                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 py-2 px-3 text-xs font-bold text-stone-950 cursor-pointer disabled:opacity-50"
+                              >
+                                <Coins className="w-3.5 h-3.5" />
+                                Mua {scroll.goldPrice.toLocaleString('en-US')} Vàng
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  void runAction(async () => {
+                                    await liveOpsClient.purchaseItem({
+                                      itemType: 'SKILL_SCROLL',
+                                      itemId: scroll.id,
+                                      fighterId: activeId,
+                                      currency: 'DIAMONDS',
+                                    });
+                                  }, `Đã lĩnh hội Bí Kíp "${scroll.name}"!`)
+                                }
+                                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 py-2 px-3 text-xs font-bold text-stone-950 cursor-pointer disabled:opacity-50"
+                              >
+                                <Gem className="w-3.5 h-3.5" />
+                                Mua {scroll.diamondPrice} KC
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -468,15 +468,16 @@ const GEAR4_SUBMODE_SKILLS: Record<Gear4SubMode, Record<SkillSlot, SkillSpec>> =
   },
   snakeman: {
     U_neutral: {
-      name: 'Black Mamba Gatling EX',
-      damage: 240,
+      name: 'Gomu Gomu no Black Mamba',
+      damage: 245,
       range: 14.0,
-      hits: 40,
+      hits: 36,
       homing: true,
+      aoeRadius: 4.8,
       cd: 3.2,
       rageCost: 100,
       tier: 'ex',
-      type: 'gatling_storm_ex',
+      type: 'black_mamba_sky_rain',
     },
     W_U: {
       name: 'Jetonomi Speed Blitz',
@@ -675,16 +676,18 @@ function assignTierAndRageCost(charId: CharacterId, formId: string, slot: SkillS
         sk.type = 'luffy_gear2_overdrive_ult';
       } else if (formId === 'luffy_gear3') {
         sk.name = 'Gomu Gomu no Elephant Roc Gatling';
-        sk.damage = 455;
-        sk.hits = 24;
+        sk.damage = 520;
+        sk.hits = 30;
         sk.range = 13.5;
+        sk.aoeRadius = 6.5;
         sk.guardBreak = true;
         sk.hakiLightning = true;
         sk.type = 'gear3_elephant_gatling_ult';
       } else if (formId === 'luffy_gear5') {
         sk.name = 'Gomu Gomu no Bajrang Gun';
-        sk.damage = 540;
-        sk.aoeRadius = 14.5;
+        sk.damage = 510;
+        sk.range = 17.0;
+        sk.aoeRadius = 10.0;
         sk.guardBreak = true;
         sk.hakiLightning = true;
         sk.type = 'luffy_bajrang_ult';

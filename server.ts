@@ -28,7 +28,9 @@ import {
   serializeClientProfile,
   settleMatchForPlayer,
   unlockPremiumBountyPass,
+  unlockRuneRing,
   updateLoadoutAndShowcase,
+  upgradeRune,
 } from './src/server/services.ts';
 import {
   capturePayPalRemoteOrder,
@@ -235,7 +237,7 @@ app.post(
     try {
       const { itemType, itemId, fighterId, currency, idempotencyKey } = req.body ?? {};
       if (
-        !['FIGHTER', 'SKIN', 'SKILL_VARIANT', 'AWAKEN_TIER', 'COSMETIC', 'RUNE'].includes(itemType) ||
+        !['FIGHTER', 'SKIN', 'SKILL_VARIANT', 'AWAKEN_TIER', 'COSMETIC', 'RUNE', 'SKILL_SCROLL'].includes(itemType) ||
         !['GOLD', 'DIAMONDS'].includes(currency) ||
         typeof itemId !== 'string' ||
         typeof idempotencyKey !== 'string'
@@ -266,6 +268,50 @@ app.post(
       res.json({ profile });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Không thể trang bị.' });
+    }
+  }
+);
+
+app.post(
+  '/api/runes/upgrade',
+  requireAuthMiddleware,
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { runeId, currency } = req.body ?? {};
+      if (
+        typeof runeId !== 'string' ||
+        !runeId.trim() ||
+        !['GOLD', 'DIAMONDS'].includes(currency)
+      ) {
+        res.status(400).json({ error: 'Thông tin nâng cấp ngọc không hợp lệ.' });
+        return;
+      }
+      const result = await upgradeRune(req.authUser!.uid, runeId.trim(), currency);
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Không thể nâng cấp ngọc.',
+      });
+    }
+  }
+);
+
+app.post(
+  '/api/runes/unlock-ring',
+  requireAuthMiddleware,
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { currency } = req.body ?? {};
+      if (!['GOLD', 'DIAMONDS'].includes(currency)) {
+        res.status(400).json({ error: 'Loại tiền tệ mở khóa vòng ngọc không hợp lệ.' });
+        return;
+      }
+      const result = await unlockRuneRing(req.authUser!.uid, currency);
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Không thể mở khóa vòng ngọc.',
+      });
     }
   }
 );

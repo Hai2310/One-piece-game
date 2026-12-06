@@ -11,7 +11,7 @@ import {
   signInWithPopup,
   updateDoc,
 } from '../lib/firebase';
-import type { FighterId } from '../../shared/economyCatalog';
+import type { FighterId, ScrollSlot } from '../../shared/economyCatalog';
 import type { BountyRankTier } from '../../shared/combatConstants';
 import type {
   ClientWsPacket,
@@ -29,6 +29,7 @@ export interface ClientFighterLoadout {
   equippedKoEffectId: string;
   unlockedMaxAwakenTier: number;
   equippedRuneIds: (string | null)[];
+  equippedScrollIds: Partial<Record<ScrollSlot, string>>;
 }
 
 export interface ClientUserProfile {
@@ -56,6 +57,9 @@ export interface ClientUserProfile {
   ownedSkillVariants: string[];
   ownedCosmetics: string[];
   ownedRunes: string[];
+  runeLevels: Record<string, number>;
+  unlockedRuneRings: number;
+  ownedSkillScrolls: string[];
   loadouts: Record<FighterId, ClientFighterLoadout>;
   vipActive: boolean;
   vipExpiresAtMs: number;
@@ -441,7 +445,14 @@ class LiveOpsClientController {
   }
 
   async purchaseItem(params: {
-    itemType: 'FIGHTER' | 'SKIN' | 'SKILL_VARIANT' | 'AWAKEN_TIER' | 'COSMETIC' | 'RUNE';
+    itemType:
+      | 'FIGHTER'
+      | 'SKIN'
+      | 'SKILL_VARIANT'
+      | 'AWAKEN_TIER'
+      | 'COSMETIC'
+      | 'RUNE'
+      | 'SKILL_SCROLL';
     itemId: string;
     fighterId?: FighterId;
     currency: 'GOLD' | 'DIAMONDS';
@@ -453,6 +464,32 @@ class LiveOpsClientController {
     this.profile = data.profile;
     this.emitProfile();
     return data.profile;
+  }
+
+  async upgradeRune(
+    runeId: string,
+    currency: 'GOLD' | 'DIAMONDS'
+  ): Promise<{ profile: ClientUserProfile }> {
+    const res = await this.apiRequest<{ profile: ClientUserProfile }>('/api/runes/upgrade', 'POST', {
+      runeId,
+      currency,
+    });
+    this.profile = res.profile;
+    this.emitProfile();
+    return res;
+  }
+
+  async unlockRuneRing(
+    currency: 'GOLD' | 'DIAMONDS'
+  ): Promise<{ profile: ClientUserProfile }> {
+    const res = await this.apiRequest<{ profile: ClientUserProfile }>(
+      '/api/runes/unlock-ring',
+      'POST',
+      { currency }
+    );
+    this.profile = res.profile;
+    this.emitProfile();
+    return res;
   }
 
   async equipLoadout(params: {
@@ -467,6 +504,7 @@ class LiveOpsClientController {
       equippedSkill2Id?: string;
       equippedKoEffectId?: string;
       equippedRuneIds?: (string | null)[];
+      equippedScrollIds?: Partial<Record<ScrollSlot, string>>;
     };
   }): Promise<ClientUserProfile> {
     const data = await this.apiRequest<{ profile: ClientUserProfile }>('/api/loadout/equip', 'POST', params);

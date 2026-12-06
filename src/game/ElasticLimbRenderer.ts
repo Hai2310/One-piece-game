@@ -440,6 +440,8 @@ export class GatlingStormPool {
   private stormColorHex = 0xeeb890;
   private stormTrailHex = 0xfef08a;
   private stormFlaming = false;
+  private stormPattern: 'forward' | 'sky_rain' = 'forward';
+  private stormTargetDist = 7.5;
 
   constructor() {
     const fistMat = new THREE.MeshStandardMaterial({
@@ -557,18 +559,26 @@ export class GatlingStormPool {
     formTier: number;
     isAwakened: boolean;
     fistScaleMultiplier?: number;
+    pattern?: 'forward' | 'sky_rain';
+    targetDistance?: number;
   }): void {
     this.stormActive = true;
     this.stormTimer = 0;
     this.stormDuration = opts.durationSec;
     this.spawnAccumulator = 0.06;
     this.stormReach = opts.reach;
+    this.stormPattern = opts.pattern ?? 'forward';
+    this.stormTargetDist = opts.targetDistance ?? 7.5;
     this.stormScaleMult =
       opts.fistScaleMultiplier ??
       (opts.formTier === 2 ? 3.2 : opts.formTier === 3 ? 1.7 : opts.formTier === 4 ? 1.55 : 1.0);
     this.stormFlaming = opts.isAwakened || opts.formTier === 1 || opts.formTier === 4;
 
-    if (opts.formTier === 4) {
+    if (this.stormPattern === 'sky_rain') {
+      // Snakeman Black Mamba: black-crimson Busoshoku Haki fists raining from the sky!
+      this.stormColorHex = 0x1a0508;
+      this.stormTrailHex = 0xf43f5e;
+    } else if (opts.formTier === 4) {
       this.stormColorHex = 0xfef9c3;
       this.stormTrailHex = 0xfbbf24;
     } else if (opts.formTier === 2) {
@@ -589,9 +599,15 @@ export class GatlingStormPool {
     this.group.visible = true;
   }
 
-  /** Spawns the colossal Final Finisher Fist at the end of the 40-hit Gatling Storm! */
-  public triggerFinisherPunch(reach: number): void {
-    const finScale = Math.max(2.6, this.stormScaleMult * 1.65);
+  /** Spawns the colossal Final Finisher Fist at the end of the Gatling Storm! */
+  public triggerFinisherPunch(reach: number, scaleOverride?: number): void {
+    const finScale = scaleOverride ?? Math.max(2.6, this.stormScaleMult * 1.65);
+    if (this.stormPattern === 'sky_rain') {
+      const oy = 9.0;
+      const dist = Math.abs(0.2 - oy);
+      this.spawnSingleFist(0, oy, this.stormTargetDist, 0, -1, 0, dist, finScale, 0xe11d48, 0.28);
+      return;
+    }
     this.spawnSingleFist(0, 2.25, 0.35, 0, 0.02, 1, reach * 1.14, finScale, 0xe11d48, 0.26);
   }
 
@@ -678,35 +694,71 @@ export class GatlingStormPool {
         const perBurst = this.stormScaleMult >= 2.5 ? 2 : 3;
         while (this.spawnAccumulator >= interval) {
           this.spawnAccumulator -= interval;
-          const coneRad = THREE.MathUtils.degToRad(this.stormScaleMult >= 2.5 ? 16 : 12.5);
-          for (let k = 0; k < perBurst; k++) {
-            const side = (this.spawnCursor + k) % 2 === 0 ? 1 : -1;
-            const seed = this.spawnCursor * 1.73 + k * 2.41 + elapsed * 19;
-            const yawSpread = Math.sin(seed) * coneRad;
-            const pitchSpread = Math.cos(seed * 1.37) * coneRad * 0.68;
+          if (this.stormPattern === 'sky_rain') {
+            for (let k = 0; k < perBurst; k++) {
+              const ox = (Math.random() - 0.5) * 5.2;
+              const oy = 7.5 + Math.random() * 2.0;
+              const oz = this.stormTargetDist + (Math.random() - 0.5) * 3.2;
 
-            const dx = Math.sin(yawSpread);
-            const dy = Math.sin(pitchSpread);
-            const dz = Math.cos(yawSpread) * Math.cos(pitchSpread);
+              const targetX = ox * 0.35 + (Math.random() - 0.5) * 1.2;
+              const targetY = 0.2;
+              const targetZ = this.stormTargetDist + (Math.random() - 0.5) * 2.4;
 
-            const ox = side * (0.38 + Math.abs(Math.cos(seed)) * 0.34);
-            const oy = 1.98 + Math.sin(seed * 0.9) * 0.42;
-            const oz = 0.25;
-            const reach = this.stormReach * (0.86 + (k % 3) * 0.09);
-            const scale = (1.12 + (k === 1 ? 0.22 : 0)) * this.stormScaleMult;
+              const vx = targetX - ox;
+              const vy = targetY - oy;
+              const vz = targetZ - oz;
+              const dist = Math.max(0.5, Math.hypot(vx, vy, vz));
+              const dx = vx / dist;
+              const dy = vy / dist;
+              const dz = vz / dist;
 
-            this.spawnSingleFist(
-              ox,
-              oy,
-              oz,
-              dx,
-              dy,
-              dz,
-              reach,
-              scale,
-              this.stormColorHex,
-              this.stormScaleMult >= 2.5 ? 0.16 : 0.135
-            );
+              const scale = (1.1 + (k === 1 ? 0.22 : 0)) * this.stormScaleMult;
+              const life = 0.21 + Math.random() * 0.03;
+
+              this.spawnSingleFist(
+                ox,
+                oy,
+                oz,
+                dx,
+                dy,
+                dz,
+                dist,
+                scale,
+                this.stormColorHex,
+                life
+              );
+            }
+          } else {
+            const coneRad = THREE.MathUtils.degToRad(this.stormScaleMult >= 2.5 ? 16 : 12.5);
+            for (let k = 0; k < perBurst; k++) {
+              const side = (this.spawnCursor + k) % 2 === 0 ? 1 : -1;
+              const seed = this.spawnCursor * 1.73 + k * 2.41 + elapsed * 19;
+              const yawSpread = Math.sin(seed) * coneRad;
+              const pitchSpread = Math.cos(seed * 1.37) * coneRad * 0.68;
+
+              const dx = Math.sin(yawSpread);
+              const dy = Math.sin(pitchSpread);
+              const dz = Math.cos(yawSpread) * Math.cos(pitchSpread);
+
+              const ox = side * (0.38 + Math.abs(Math.cos(seed)) * 0.34);
+              const oy = 1.98 + Math.sin(seed * 0.9) * 0.42;
+              const oz = 0.25;
+              const reach = this.stormReach * (0.86 + (k % 3) * 0.09);
+              const scale = (1.12 + (k === 1 ? 0.22 : 0)) * this.stormScaleMult;
+
+              this.spawnSingleFist(
+                ox,
+                oy,
+                oz,
+                dx,
+                dy,
+                dz,
+                reach,
+                scale,
+                this.stormColorHex,
+                this.stormScaleMult >= 2.5 ? 0.16 : 0.135
+              );
+            }
           }
         }
       }
@@ -783,20 +835,39 @@ export class GatlingStormPool {
         continue;
       }
       const phase = (elapsed * 16 + i * 0.37) % 1;
-      const ang = (i / GATLING_SPEEDLINE_POOL) * Math.PI * 2 + elapsed * 5;
-      const rCone = 0.45 + (i % 4) * 0.32 + phase * 0.85;
-      const z = 0.6 + phase * (this.stormReach * 0.92);
-      _dummy.position.set(Math.cos(ang) * rCone, 2.05 + Math.sin(ang) * rCone * 0.72, z);
-      _pt.set(_dummy.position.x * 1.12, _dummy.position.y, z + 2.0);
-      _dummy.lookAt(_pt);
-      const pulse = Math.sin(phase * Math.PI);
-      _dummy.scale.set(0.85, 0.85, (0.7 + (i % 3) * 0.35) * pulse);
-      _dummy.updateMatrix();
-      this.speedLineMesh.setMatrixAt(i, _dummy.matrix);
-      this.speedLineMesh.setColorAt(
-        i,
-        _color.setHex(this.stormFlaming && i % 3 === 0 ? 0xfde047 : 0xffffff)
-      );
+      if (this.stormPattern === 'sky_rain') {
+        const ang = (i / GATLING_SPEEDLINE_POOL) * Math.PI * 2 + elapsed * 3;
+        const rSpread = 0.6 + (i % 5) * 0.45;
+        const x = Math.cos(ang) * rSpread;
+        const z = this.stormTargetDist + Math.sin(ang) * rSpread * 0.8;
+        const y = 8.6 - phase * 8.2;
+        _dummy.position.set(x, y, z);
+        _pt.set(x * 0.9, y - 2.2, z);
+        _dummy.lookAt(_pt);
+        const pulse = Math.sin(phase * Math.PI);
+        _dummy.scale.set(0.9, 0.9, (0.85 + (i % 3) * 0.35) * pulse);
+        _dummy.updateMatrix();
+        this.speedLineMesh.setMatrixAt(i, _dummy.matrix);
+        this.speedLineMesh.setColorAt(
+          i,
+          _color.setHex(i % 2 === 0 ? 0xf43f5e : 0xffffff)
+        );
+      } else {
+        const ang = (i / GATLING_SPEEDLINE_POOL) * Math.PI * 2 + elapsed * 5;
+        const rCone = 0.45 + (i % 4) * 0.32 + phase * 0.85;
+        const z = 0.6 + phase * (this.stormReach * 0.92);
+        _dummy.position.set(Math.cos(ang) * rCone, 2.05 + Math.sin(ang) * rCone * 0.72, z);
+        _pt.set(_dummy.position.x * 1.12, _dummy.position.y, z + 2.0);
+        _dummy.lookAt(_pt);
+        const pulse = Math.sin(phase * Math.PI);
+        _dummy.scale.set(0.85, 0.85, (0.7 + (i % 3) * 0.35) * pulse);
+        _dummy.updateMatrix();
+        this.speedLineMesh.setMatrixAt(i, _dummy.matrix);
+        this.speedLineMesh.setColorAt(
+          i,
+          _color.setHex(this.stormFlaming && i % 3 === 0 ? 0xfde047 : 0xffffff)
+        );
+      }
     }
 
     this.fistMesh.instanceMatrix.needsUpdate = true;

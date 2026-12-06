@@ -25,6 +25,7 @@ import { getCharactersData } from '../game/specsLoader';
 import {
   EXCITEMENT_TIER_ORDER,
   FIGHTER_CATALOG,
+  normalizeRuneSlots,
   type ExcitementTier,
   type FighterId,
 } from '../../shared/economyCatalog';
@@ -477,7 +478,7 @@ export function TitleScreen({
                     className="col-span-2 flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-stone-950 text-xs font-black cursor-pointer whitespace-nowrap"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>Xem Từng Dạng &amp; Bảng Ngọc 6 Ô</span>
+                    <span>Xem Từng Dạng &amp; Thiên Bàn Ngọc 18 Ô</span>
                   </button>
                   <button
                     type="button"
@@ -723,7 +724,7 @@ export function TitleScreen({
           {/* Main Split: Tall Portrait Cards Grid + Selected Fighter Dossier */}
           <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Tall Anime Portrait Cards Grid (8 columns on desktop) */}
-            <div className="lg:col-span-8 xl:col-span-9 overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3.5 content-start">
+            <div className="lg:col-span-8 xl:col-span-9 overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3.5 content-start auto-rows-max">
               {filteredCharacters.map((char) => {
                 const catalog = FIGHTER_CATALOG[char.id];
                 const isUnlocked = playableSet.has(char.id);
@@ -749,7 +750,7 @@ export function TitleScreen({
                         onInspectHero(char.id);
                       }
                     }}
-                    className={`group relative flex flex-col overflow-hidden rounded-xl border-2 text-left transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer aspect-[3/4] ${
+                    className={`group relative w-full overflow-hidden rounded-xl border-2 text-left transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer ${
                       isCurrentFocus
                         ? 'border-amber-400 ring-2 ring-amber-300/60 shadow-xl'
                         : p1Role !== -1
@@ -759,42 +760,44 @@ export function TitleScreen({
                             : 'border-slate-800 hover:border-slate-600'
                     }`}
                   >
-                    <CharacterPortrait
-                      id={char.id}
-                      alt={`${char.name} anime portrait`}
-                      className="w-full h-full"
-                      imgClassName="w-full h-full object-cover object-top transition-transform duration-200 group-hover:scale-105"
-                    />
+                    <div className="relative w-full pb-[133.333%]">
+                      <CharacterPortrait
+                        id={char.id}
+                        alt={`${char.name} anime portrait`}
+                        className="absolute inset-0 w-full h-full"
+                        imgClassName="w-full h-full object-cover object-[50%_18%] transition-transform duration-200 group-hover:scale-105"
+                      />
 
-                    {/* Top Corner Tier & Rotation Text */}
-                    <div className="absolute inset-x-0 top-0 flex items-center justify-between px-2.5 py-2 bg-gradient-to-b from-black/80 to-transparent text-[11px] font-bold">
-                      <span className="text-amber-300">Hạng {catalog?.tier ?? 'S'}</span>
-                      {isWeeklyFree ? (
-                        <span className="text-emerald-300">Xoay Tua Tuần</span>
-                      ) : p1Role === 0 ? (
-                        <span className="text-red-300">P1 Chính</span>
-                      ) : p1Role > 0 && teamFormat === '3v3' ? (
-                        <span className="text-amber-200">Hỗ Trợ {p1Role}</span>
-                      ) : isP2Selected ? (
-                        <span className="text-sky-300">P2 / AI</span>
-                      ) : null}
-                    </div>
-
-                    {!isUnlocked && (
-                      <div className="absolute top-9 right-2.5 rounded-md bg-black/75 p-1.5 text-amber-300">
-                        <Lock className="w-3.5 h-3.5" />
+                      {/* Top Corner Tier & Rotation Text */}
+                      <div className="absolute inset-x-0 top-0 flex items-center justify-between px-2.5 py-1.5 bg-gradient-to-b from-black/75 to-transparent text-[11px] font-bold">
+                        <span className="text-amber-300">Hạng {catalog?.tier ?? 'S'}</span>
+                        {isWeeklyFree ? (
+                          <span className="text-emerald-300">Xoay Tua Tuần</span>
+                        ) : p1Role === 0 ? (
+                          <span className="text-red-300">P1 Chính</span>
+                        ) : p1Role > 0 && teamFormat === '3v3' ? (
+                          <span className="text-amber-200">Hỗ Trợ {p1Role}</span>
+                        ) : isP2Selected ? (
+                          <span className="text-sky-300">P2 / AI</span>
+                        ) : null}
                       </div>
-                    )}
 
-                    {/* Bottom Measured Scrim with Fighter Name & Forms */}
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3 pt-8 pb-2.5">
-                      <div className="font-display text-sm font-black text-white leading-tight truncate">
-                        {char.name}
-                      </div>
-                      <div className="text-[11px] text-slate-300 truncate mt-0.5">
-                        {isUnlocked
-                          ? `${char.forms.length} Dạng · CM ${catalog?.combatStats.critRatePct ?? 18}%`
-                          : `${(catalog?.goldPrice ?? 0).toLocaleString('en-US')} Vàng / ${catalog?.diamondPrice ?? 0} KC`}
+                      {!isUnlocked && (
+                        <div className="absolute top-8 right-2 rounded-md bg-black/75 p-1 text-amber-300">
+                          <Lock className="w-3.5 h-3.5" />
+                        </div>
+                      )}
+
+                      {/* Bottom Measured Scrim with Fighter Name & Forms */}
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3 pt-6 pb-2">
+                        <div className="font-display text-sm font-black text-white leading-tight truncate">
+                          {char.name}
+                        </div>
+                        <div className="text-[11px] text-slate-300 truncate mt-0.5">
+                          {isUnlocked
+                            ? `${char.forms.length} Dạng · CM ${catalog?.combatStats.critRatePct ?? 18}%`
+                            : `${(catalog?.goldPrice ?? 0).toLocaleString('en-US')} Vàng / ${catalog?.diamondPrice ?? 0} KC`}
+                        </div>
                       </div>
                     </div>
                   </button>
@@ -810,6 +813,7 @@ export function TitleScreen({
                     id={pickingSide === 1 ? p1Id : p2Id}
                     alt="Selected fighter portrait"
                     className="w-full h-full"
+                    imgClassName="w-full h-full object-cover object-[50%_18%]"
                   />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent p-3">
                     <div className="text-xs font-bold text-amber-300">
@@ -825,12 +829,14 @@ export function TitleScreen({
                   {(() => {
                     const activeInspectId = pickingSide === 1 ? p1Id : p2Id;
                     const activeCat = FIGHTER_CATALOG[activeInspectId] ?? FIGHTER_CATALOG.luffy;
-                    const equippedCount = (profile?.loadouts?.[activeInspectId]?.equippedRuneIds ?? []).filter(Boolean).length;
+                    const equippedCount = normalizeRuneSlots(
+                      profile?.loadouts?.[activeInspectId]?.equippedRuneIds
+                    ).filter(Boolean).length;
                     return (
                       <div className="rounded-lg border border-amber-400/30 bg-[#12192f] p-2.5 text-[11px] space-y-1">
                         <div className="flex items-center justify-between font-bold text-amber-300">
                           <span>Công {activeCat.combatStats.attackPower} · Chí Mạng {activeCat.combatStats.critRatePct}%</span>
-                          <span className="text-cyan-300">{equippedCount}/6 Ngọc</span>
+                          <span className="text-cyan-300">{equippedCount}/18 Ngọc</span>
                         </div>
                         <div className="text-slate-300 leading-snug">
                           <strong className="text-white">{activeCat.combatStats.critPassive.name}:</strong>{' '}

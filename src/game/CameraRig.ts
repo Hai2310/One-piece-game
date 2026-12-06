@@ -66,6 +66,63 @@ export class CameraRig {
     this.camera.updateProjectionMatrix();
   }
 
+  public setInspectionViewOffset(
+    enabled: boolean,
+    viewportW: number,
+    viewportH: number
+  ): void {
+    if (enabled && viewportW >= 1024 && viewportH > 0) {
+      this.camera.setViewOffset(
+        viewportW,
+        viewportH,
+        viewportW * 0.29,
+        0,
+        viewportW,
+        viewportH
+      );
+    } else {
+      this.camera.clearViewOffset();
+    }
+    this.camera.updateProjectionMatrix();
+  }
+
+  public updateInspectionStudio(
+    dt: number,
+    targetPos: THREE.Vector3,
+    modelScale: number,
+    viewportW: number,
+    viewportH: number
+  ): void {
+    const s = Math.max(0.85, Math.min(2.6, modelScale));
+    const lookY = targetPos.y + 1.15 * s;
+    const dist = 4.65 * Math.pow(s, 0.78);
+    const camY = targetPos.y + 1.42 * s;
+
+    _desiredLook.set(targetPos.x, lookY, targetPos.z);
+    _desiredPos.set(targetPos.x, camY, targetPos.z + dist);
+
+    const k = 1 - Math.exp(-8.5 * dt);
+    this.currentPos.lerp(_desiredPos, k);
+    this.currentLook.lerp(_desiredLook, k);
+    this.camera.position.copy(this.currentPos);
+    this.camera.lookAt(this.currentLook);
+
+    this.camera.fov = THREE.MathUtils.damp(this.camera.fov, 38, 7, dt);
+    if (viewportW >= 1024 && viewportH > 0) {
+      this.camera.setViewOffset(
+        viewportW,
+        viewportH,
+        viewportW * 0.29,
+        0,
+        viewportW,
+        viewportH
+      );
+    } else {
+      this.camera.clearViewOffset();
+    }
+    this.camera.updateProjectionMatrix();
+  }
+
   public setFreeCamera(enabled: boolean, domElement?: HTMLElement): void {
     this.freeCameraEnabled = enabled;
     if (enabled && domElement) {

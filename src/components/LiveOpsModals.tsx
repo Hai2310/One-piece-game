@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Award,
+  BookOpen,
   Coins,
   Copy,
   CreditCard,
@@ -28,15 +29,20 @@ import {
   QUEST_TEMPLATES,
   REFERRAL_CONFIG,
   RUNE_CATALOG,
+  RUNE_MAX_LEVEL,
   SEVEN_DAY_LOGIN_REWARDS,
+  SKILL_SCROLL_CATALOG,
   SKILL_VARIANTS,
   SKIN_CATALOG,
   TOPUP_PACKAGES,
   VIP_MONTHLY_CONFIG,
   getRuneById,
+  getRuneLevelMultiplier,
+  normalizeRuneSlots,
   type ExcitementTier,
   type FighterId,
   type RuneColor,
+  type ScrollSlot,
 } from '../../shared/economyCatalog';
 import { formatBountyCompact, getBountyTierMeta } from '../../shared/combatConstants';
 import {
@@ -149,8 +155,9 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
 }) => {
   const [tierFilter, setTierFilter] = useState<ExcitementTier | 'ALL'>('ALL');
   const [focusedFighter, setFocusedFighter] = useState<FighterId>(selectedFighter);
-  const [shopTab, setShopTab] = useState<'TOPUP' | 'RUNES' | 'COSMETICS' | 'WHEEL'>('TOPUP');
+  const [shopTab, setShopTab] = useState<'TOPUP' | 'RUNES' | 'SCROLLS' | 'COSMETICS' | 'WHEEL'>('TOPUP');
   const [runeColorFilter, setRuneColorFilter] = useState<RuneColor | 'ALL'>('ALL');
+  const [scrollFighterFilter, setScrollFighterFilter] = useState<FighterId | 'ALL'>('ALL');
   const [questTab, setQuestTab] = useState<'QUESTS' | 'LOGIN7' | 'REFERRAL'>('QUESTS');
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -292,21 +299,26 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
   const ownedFighters = new Set<FighterId>(['luffy', ...(profile?.ownedFighters ?? [])]);
   const weeklyFree = new Set<FighterId>(profile?.weeklyFreeFighters ?? []);
   const fMeta = FIGHTER_CATALOG[focusedFighter] ?? FIGHTER_CATALOG.luffy;
-  const fLoadout = profile?.loadouts?.[focusedFighter] ?? {
+  const rawLoadout = profile?.loadouts?.[focusedFighter];
+  const fLoadout = {
     fighterId: focusedFighter,
-    equippedSkinId: 'skin_default',
-    equippedSkill1Id: 'skill1_default',
-    equippedSkill2Id: 'skill2_default',
-    equippedKoEffectId: 'ko_default',
-    unlockedMaxAwakenTier: focusedFighter === 'luffy' ? 1 : 0,
-    equippedRuneIds: [
-      'rune_red_starter',
-      null,
-      'rune_purple_starter',
-      null,
-      'rune_green_starter',
-      null,
-    ],
+    equippedSkinId: rawLoadout?.equippedSkinId ?? 'skin_default',
+    equippedSkill1Id: rawLoadout?.equippedSkill1Id ?? 'skill1_default',
+    equippedSkill2Id: rawLoadout?.equippedSkill2Id ?? 'skill2_default',
+    equippedKoEffectId: rawLoadout?.equippedKoEffectId ?? 'ko_default',
+    unlockedMaxAwakenTier:
+      rawLoadout?.unlockedMaxAwakenTier ?? (focusedFighter === 'luffy' ? 1 : 0),
+    equippedRuneIds: normalizeRuneSlots(
+      rawLoadout?.equippedRuneIds ?? [
+        'rune_red_starter',
+        null,
+        'rune_purple_starter',
+        null,
+        'rune_green_starter',
+        null,
+      ]
+    ),
+    equippedScrollIds: rawLoadout?.equippedScrollIds ?? {},
   };
 
   return (
@@ -440,7 +452,11 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
                             : 'border-white/15 bg-[#10182b] hover:border-white/35'
                         }`}
                       >
-                        <CharacterPortrait id={fid} className="h-full w-full" />
+                        <CharacterPortrait
+                          id={fid}
+                          className="h-full w-full"
+                          imgClassName="h-full w-full object-cover object-[50%_18%] transition-transform duration-200 group-hover:scale-105"
+                        />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-transparent" />
                         <div className="absolute inset-x-0 top-0 flex items-center justify-between px-2.5 pt-2 text-[11px] font-bold">
                           <span className="font-mono text-amber-300 drop-shadow">
@@ -577,7 +593,7 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
                       HP {fMeta.combatStats.baseHp} · Công {fMeta.combatStats.attackPower} · Chí Mạng {fMeta.combatStats.critRatePct}%
                     </span>
                     <span className="text-cyan-300 font-mono">
-                      {(fLoadout.equippedRuneIds ?? []).filter(Boolean).length}/6 Ngọc
+                      {normalizeRuneSlots(fLoadout.equippedRuneIds).filter(Boolean).length}/18 Ngọc
                     </span>
                   </div>
                   <div className="text-slate-300">
@@ -890,6 +906,17 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
                   </button>
                   <button
                     type="button"
+                    onClick={() => setShopTab('SCROLLS')}
+                    className={`rounded-lg px-4 py-2 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+                      shopTab === 'SCROLLS'
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                    }`}
+                  >
+                    Bí Kíp Chiêu Thức ({SKILL_SCROLL_CATALOG.length})
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setShopTab('COSMETICS')}
                     className={`rounded-lg px-4 py-2 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer ${
                       shopTab === 'COSMETICS'
@@ -1198,6 +1225,12 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
                       (r) => runeColorFilter === 'ALL' || r.color === runeColorFilter
                     ).map((rune) => {
                       const owned = profile?.ownedRunes?.includes(rune.id) ?? false;
+                      const runeLv = owned
+                        ? Math.max(1, Math.min(RUNE_MAX_LEVEL, profile?.runeLevels?.[rune.id] ?? 1))
+                        : 1;
+                      const mult = getRuneLevelMultiplier(runeLv);
+                      const fmtPct = (v?: number) => (v ? Math.round(v * mult * 10) / 10 : 0);
+                      const fmtInt = (v?: number) => (v ? Math.round(v * mult) : 0);
                       return (
                         <div
                           key={rune.id}
@@ -1208,32 +1241,46 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
                               <span style={{ color: rune.accentHex }}>
                                 {rune.color} · {rune.rarity === 'MYTHIC_QUEST' ? 'THẦN THOẠI (NHIỆM VỤ)' : rune.rarity}
                               </span>
-                              <span className="text-slate-400">Bậc {rune.tierLevel}</span>
+                              <span className="text-slate-300 font-mono">
+                                Bậc {rune.tierLevel}
+                                {owned ? ` · Lv ${runeLv}/${RUNE_MAX_LEVEL}` : ''}
+                              </span>
                             </div>
                             <h4 className="mt-1 text-sm font-bold text-white">{rune.name}</h4>
                             <p className="mt-1 text-xs text-slate-400">{rune.description}</p>
                             <div className="mt-2 text-[11px] font-mono text-amber-200">
                               {[
-                                rune.bonuses.attackPct ? `+${rune.bonuses.attackPct}% Công` : null,
-                                rune.bonuses.critRatePct ? `+${rune.bonuses.critRatePct}% CM` : null,
-                                rune.bonuses.critDamagePct ? `+${rune.bonuses.critDamagePct}% ST CM` : null,
-                                rune.bonuses.hpBonus ? `+${rune.bonuses.hpBonus} HP` : null,
-                                rune.bonuses.defensePct ? `+${rune.bonuses.defensePct}% Giáp` : null,
-                                rune.bonuses.moveSpeedPct ? `+${rune.bonuses.moveSpeedPct}% Tốc` : null,
-                                rune.bonuses.rageGainPct ? `+${rune.bonuses.rageGainPct}% Nộ` : null,
-                                rune.bonuses.cooldownHastePct ? `+${rune.bonuses.cooldownHastePct}% Hồi Chiêu` : null,
-                                rune.bonuses.lifestealPct ? `+${rune.bonuses.lifestealPct}% Hút Máu` : null,
+                                rune.bonuses.attackPct ? `+${fmtPct(rune.bonuses.attackPct)}% Công` : null,
+                                rune.bonuses.critRatePct ? `+${fmtPct(rune.bonuses.critRatePct)}% CM` : null,
+                                rune.bonuses.critDamagePct ? `+${fmtPct(rune.bonuses.critDamagePct)}% ST CM` : null,
+                                rune.bonuses.hpBonus ? `+${fmtInt(rune.bonuses.hpBonus)} HP` : null,
+                                rune.bonuses.defensePct ? `+${fmtPct(rune.bonuses.defensePct)}% Giáp` : null,
+                                rune.bonuses.moveSpeedPct ? `+${fmtPct(rune.bonuses.moveSpeedPct)}% Tốc` : null,
+                                rune.bonuses.rageGainPct ? `+${fmtPct(rune.bonuses.rageGainPct)}% Nộ` : null,
+                                rune.bonuses.cooldownHastePct ? `+${fmtPct(rune.bonuses.cooldownHastePct)}% Hồi Chiêu` : null,
+                                rune.bonuses.lifestealPct ? `+${fmtPct(rune.bonuses.lifestealPct)}% Hút Máu` : null,
                               ]
                                 .filter(Boolean)
                                 .join(' · ')}
                             </div>
                           </div>
 
-                          <div className="mt-3 pt-2.5 border-t border-white/10 flex flex-wrap gap-2">
+                          <div className="mt-3 pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
                             {owned ? (
-                              <span className="rounded-md bg-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-300">
-                                Đã Sở Hữu
-                              </span>
+                              <>
+                                <span className="rounded-md bg-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-300">
+                                  Đã Sở Hữu · Lv {runeLv}/{RUNE_MAX_LEVEL}
+                                </span>
+                                {onInspectHero && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onInspectHero(focusedFighter)}
+                                    className="text-[11px] font-bold text-amber-300 hover:underline cursor-pointer"
+                                  >
+                                    Lắp / Nâng Cấp →
+                                  </button>
+                                )}
+                              </>
                             ) : rune.questUnlockId ? (
                               <button
                                 type="button"
@@ -1280,6 +1327,178 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
                                     {rune.diamondPrice} KC
                                   </button>
                                 )}
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {shopTab === 'SCROLLS' && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setScrollFighterFilter('ALL')}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                          scrollFighterFilter === 'ALL'
+                            ? 'bg-amber-500 text-slate-950'
+                            : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                        }`}
+                      >
+                        Tất Cả ({SKILL_SCROLL_CATALOG.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setScrollFighterFilter(focusedFighter)}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                          scrollFighterFilter === focusedFighter
+                            ? 'bg-amber-500 text-slate-950'
+                            : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                        }`}
+                      >
+                        {FIGHTER_CATALOG[focusedFighter]?.commercialName ?? focusedFighter}
+                      </button>
+                      <select
+                        value={scrollFighterFilter}
+                        onChange={(e) =>
+                          setScrollFighterFilter(e.target.value as FighterId | 'ALL')
+                        }
+                        aria-label="Lọc bí kíp theo tướng"
+                        className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 focus:outline-none focus:border-amber-400"
+                      >
+                        <option value="ALL">Lọc theo Tướng (23)</option>
+                        {ALL_FIGHTER_IDS.map((fid) => (
+                          <option key={fid} value={fid}>
+                            {FIGHTER_CATALOG[fid].commercialName}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {onInspectHero && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onInspectHero(
+                            scrollFighterFilter === 'ALL' ? focusedFighter : scrollFighterFilter
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer"
+                      >
+                        <BookOpen className="w-3.5 h-3.5" />
+                        Trang Bị Bí Kíp Cho Tướng
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                    {SKILL_SCROLL_CATALOG.filter(
+                      (sc) =>
+                        scrollFighterFilter === 'ALL' || sc.fighterId === scrollFighterFilter
+                    ).map((scroll) => {
+                      const owned = profile?.ownedSkillScrolls?.includes(scroll.id) ?? false;
+                      const fighterMeta = FIGHTER_CATALOG[scroll.fighterId];
+                      const slotMap: Record<ScrollSlot, string> = {
+                        W_U: '[W+U]',
+                        S_U: '[S+U]',
+                        S_I: '[S+I]',
+                      };
+                      return (
+                        <div
+                          key={scroll.id}
+                          className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#10182b] p-4"
+                        >
+                          <div>
+                            <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-bold">
+                              <span style={{ color: scroll.accentHex }}>
+                                {fighterMeta?.commercialName ?? scroll.fighterId} · {scroll.rarity}
+                              </span>
+                              <div className="flex items-center gap-1">
+                                <span
+                                  className={`px-1.5 py-0.5 rounded ${
+                                    scroll.animeTag === 'Canon'
+                                      ? 'bg-sky-500/20 text-sky-200'
+                                      : 'bg-purple-500/20 text-purple-200'
+                                  }`}
+                                >
+                                  {scroll.animeTag}
+                                </span>
+                                <span className="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 font-mono">
+                                  {slotMap[scroll.slot]}
+                                </span>
+                              </div>
+                            </div>
+                            <h4 className="mt-1.5 text-sm font-bold text-white">{scroll.name}</h4>
+                            <p className="mt-1 text-xs text-slate-400">{scroll.description}</p>
+                            <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-mono text-amber-200">
+                              <span>ST {scroll.damage}</span>
+                              <span>· Tầm {scroll.range}m</span>
+                              <span>· CD {scroll.cd}s</span>
+                              {scroll.hits ? <span>· {scroll.hits} Hits</span> : null}
+                              {scroll.minFormTier > 0 ? (
+                                <span className="text-rose-300">
+                                  · Tier {scroll.minFormTier}+
+                                </span>
+                              ) : null}
+                            </div>
+                          </div>
+
+                          <div className="mt-3 pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+                            {owned ? (
+                              <>
+                                <span className="rounded-md bg-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-300">
+                                  Đã Lĩnh Hội
+                                </span>
+                                {onInspectHero && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onInspectHero(scroll.fighterId)}
+                                    className="text-[11px] font-bold text-amber-300 hover:underline cursor-pointer"
+                                  >
+                                    Lắp Cho {fighterMeta?.commercialName} →
+                                  </button>
+                                )}
+                              </>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void runAction(async () => {
+                                      await liveOpsClient.purchaseItem({
+                                        itemType: 'SKILL_SCROLL',
+                                        itemId: scroll.id,
+                                        fighterId: scroll.fighterId,
+                                        currency: 'GOLD',
+                                      });
+                                    }, `Đã lĩnh hội Bí Kíp "${scroll.name}"!`)
+                                  }
+                                  className="flex-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 cursor-pointer"
+                                >
+                                  {scroll.goldPrice.toLocaleString('en-US')} Vàng
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void runAction(async () => {
+                                      await liveOpsClient.purchaseItem({
+                                        itemType: 'SKILL_SCROLL',
+                                        itemId: scroll.id,
+                                        fighterId: scroll.fighterId,
+                                        currency: 'DIAMONDS',
+                                      });
+                                    }, `Đã lĩnh hội Bí Kíp "${scroll.name}"!`)
+                                  }
+                                  className="flex-1 rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-400 cursor-pointer"
+                                >
+                                  {scroll.diamondPrice} KC
+                                </button>
                               </>
                             )}
                           </div>

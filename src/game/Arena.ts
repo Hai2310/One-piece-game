@@ -1635,7 +1635,7 @@ export class Arena {
       rimLight.intensity = 0.95;
 
       scene.background = new THREE.Color(0xc97b58);
-      scene.fog = new THREE.FogExp2(0xc47858, 0.0028);
+      scene.fog = new THREE.FogExp2(0xc47858, 0.0019);
     } else if (weather === 'storm') {
       const phi = THREE.MathUtils.degToRad(90 - 38);
       const theta = THREE.MathUtils.degToRad(160);
@@ -1663,7 +1663,7 @@ export class Arena {
       rimLight.intensity = 1.05;
 
       scene.background = new THREE.Color(0x1e293b);
-      scene.fog = new THREE.FogExp2(0x243247, 0.0052);
+      scene.fog = new THREE.FogExp2(0x243247, 0.0036);
     } else {
       // Moonlight ('moonlight' — Wano Onigashima Night Raid vibe)
       const phi = THREE.MathUtils.degToRad(90 + 6);
@@ -1691,7 +1691,7 @@ export class Arena {
       rimLight.intensity = 0.88;
 
       scene.background = new THREE.Color(0x0f1b33);
-      scene.fog = new THREE.FogExp2(0x132342, 0.0042);
+      scene.fog = new THREE.FogExp2(0x132342, 0.0029);
     }
 
     if (this.currentStage === 'shibuya_neo') {
@@ -1703,7 +1703,7 @@ export class Arena {
       rimLight.color.setHex(0x22d3ee);
       rimLight.intensity = 1.32;
       scene.background = new THREE.Color(0x111a30);
-      scene.fog = new THREE.FogExp2(0x141f38, 0.0044);
+      scene.fog = new THREE.FogExp2(0x141f38, 0.0031);
     } else if (this.currentStage === 'onigashima') {
       // Wano Onigashima Rooftop Full-Moon Purple-Crimson Night Raid!
       this.oceanMat.color.setHex(0x13112e);
@@ -1718,7 +1718,7 @@ export class Arena {
       rimLight.color.setHex(0xf43f5e);
       rimLight.intensity = 1.25;
       scene.background = new THREE.Color(0x160f29);
-      scene.fog = new THREE.FogExp2(0x1a1130, 0.0042);
+      scene.fog = new THREE.FogExp2(0x1a1130, 0.0029);
     } else if (this.currentStage === 'marineford') {
       // Marineford Fiery Sunset & Glacial Bay Contrast
       this.oceanMat.color.setHex(0x0c5c8a);
@@ -1727,7 +1727,7 @@ export class Arena {
       rimLight.color.setHex(0xf97316);
       rimLight.intensity = 1.18;
       scene.background = new THREE.Color(0xc26546);
-      scene.fog = new THREE.FogExp2(0xbd6244, 0.003);
+      scene.fog = new THREE.FogExp2(0xbd6244, 0.0021);
     } else if (this.currentStage === 'dressrosa') {
       // Dressrosa Bright Mediterranean Golden Sunlight
       const phi = THREE.MathUtils.degToRad(90 - 44);
@@ -1746,7 +1746,7 @@ export class Arena {
       rimLight.color.setHex(0xfbbf24);
       rimLight.intensity = 1.05;
       scene.background = new THREE.Color(0x60a5fa);
-      scene.fog = new THREE.FogExp2(0x93c5fd, 0.0022);
+      scene.fog = new THREE.FogExp2(0x93c5fd, 0.0015);
     } else if (this.currentStage === 'grandline' && weather !== 'storm') {
       // Sunny Turquoise Grand Line Tropical Ocean!
       const phi = THREE.MathUtils.degToRad(90 - 36);
@@ -1762,7 +1762,7 @@ export class Arena {
       sunLight.intensity = 1.68;
       rimLight.color.setHex(0x38bdf8);
       scene.background = new THREE.Color(0x38bdf8);
-      scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0022);
+      scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0015);
     }
   }
 

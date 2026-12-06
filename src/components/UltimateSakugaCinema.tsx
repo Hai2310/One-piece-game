@@ -1020,23 +1020,79 @@ export function UltimateSakugaCinema({
             }
             drawAnimeColossalFist(ctx, W * (0.35 + p * 0.42), H * 0.5, 0.8 + p * 0.4, false, '#f97316', false, t, 0.15);
             break;
-          case 'luffy_gear4_king_cobra':
-            // 5-bend zigzagging crimson Snakeman python path!
-            ctx.strokeStyle = '#e11d48';
-            ctx.lineWidth = 20;
+          case 'luffy_gear4_king_cobra': {
+            // Distinct zigzag crimson Snakeman cobra strikes + black-red impact rings!
+            const cobraX = W * (0.55 + p * 0.35);
+            const cobraY = H * 0.5;
+            const bends: Array<[number, number]> = [
+              [50, H * 0.8],
+              [W * 0.25, H * 0.2],
+              [W * 0.48, H * 0.82],
+              [W * 0.72, H * 0.22],
+              [cobraX, cobraY],
+            ];
+            // Dark obsidian-crimson outer snake coil
+            ctx.save();
+            ctx.strokeStyle = '#1f040b';
+            ctx.lineWidth = 28;
             ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
             ctx.beginPath();
-            ctx.moveTo(60, H * 0.78);
-            ctx.lineTo(W * 0.28, H * 0.22);
-            ctx.lineTo(W * 0.52, H * 0.78);
-            ctx.lineTo(W * 0.74, H * 0.25);
-            ctx.lineTo(W * (0.55 + p * 0.35), H * 0.5);
+            bends.forEach(([bx, by], idx) => (idx === 0 ? ctx.moveTo(bx, by) : ctx.lineTo(bx, by)));
             ctx.stroke();
-            drawAnimeColossalFist(ctx, W * (0.55 + p * 0.35), H * 0.5, 0.75 + p * 0.55, false, '#f43f5e', false, t);
+            // Glowing crimson cobra core
+            ctx.strokeStyle = '#f43f5e';
+            ctx.lineWidth = 14;
+            ctx.stroke();
+            // Black-red impact rings at each python ricochet node
+            for (let b = 1; b < bends.length; b++) {
+              const [nx, ny] = bends[b];
+              const ringR = 26 + ((p * 48 + b * 14) % 44);
+              ctx.strokeStyle = b % 2 === 0 ? '#090205' : '#e11d48';
+              ctx.lineWidth = 5;
+              ctx.beginPath();
+              ctx.arc(nx, ny, ringR, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            ctx.restore();
+            drawAnimeColossalFist(ctx, cobraX, cobraY, 0.78 + p * 0.56, false, '#f43f5e', false, t);
             break;
+          }
+          case 'luffy_gear5_bajrang': {
+            // Colossal island-sized Bajrang Gun descending with golden-white Conqueror Haki lightning + shockwaves!
+            const fistX = W * 0.52;
+            const fistY = H * (0.14 + p * 0.34);
+            const bajrangScale = (0.65 + p * 0.75) * 1.6;
+            ctx.save();
+            for (let s = 0; s < 4; s++) {
+              const ringR = (110 + s * 48) * (0.65 + p * 0.55);
+              ctx.strokeStyle = s % 2 === 0 ? '#ffffff' : '#fef08a';
+              ctx.lineWidth = 6 - s;
+              ctx.globalAlpha = 0.75 - s * 0.12;
+              ctx.beginPath();
+              ctx.ellipse(fistX, fistY, ringR * 1.45, ringR * 0.78, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            ctx.restore();
+            for (let b = 0; b < 6; b++) {
+              const ang = (b / 6) * Math.PI * 2 + t * 4;
+              drawHakiLightningBolt2D(
+                ctx,
+                fistX,
+                fistY,
+                fistX + Math.cos(ang) * 380,
+                fistY + Math.sin(ang) * 210,
+                t * 14 + b * 2.1,
+                '#ffffff',
+                '#fef08a',
+                5
+              );
+            }
+            drawAnimeColossalFist(ctx, fistX, fistY, bajrangScale, true, '#fef08a', false, t);
+            break;
+          }
           case 'luffy_base_red_roc':
           case 'luffy_gear4_king_kong':
-          case 'luffy_gear5_bajrang':
             drawAnimeColossalFist(ctx, W * 0.55, H * (0.18 + p * 0.32), 0.65 + p * 0.75, c.isGear5, c.accent, false, t);
             break;
           case 'zoro_asura_nine':
@@ -1127,16 +1183,98 @@ export function UltimateSakugaCinema({
             // Continuous giant Bone-Balloon fist storm pounding the camera!
             drawElephantGatlingBarrage(ctx, W, H, p, c.accent, impactBW, t * 1.4, true);
             break;
-          case 'luffy_gear2_overdrive':
-          case 'luffy_base_red_roc':
-          case 'luffy_gear4_king_kong':
-          case 'luffy_gear4_king_cobra':
-          case 'luffy_gear5_bajrang':
+          case 'luffy_gear4_king_cobra': {
+            // Converging zigzag crimson Snakeman cobra strikes + black-red impact rings!
+            ctx.save();
+            for (let s = 0; s < 4; s++) {
+              const side = s % 2 === 0 ? -1 : 1;
+              const startX = side < 0 ? -30 : W + 30;
+              const startY = H * (0.15 + s * 0.22);
+              const midX = W * (0.5 + side * 0.22);
+              const midY = startY + (s < 2 ? 75 : -75);
+              ctx.strokeStyle = impactBW ? '#ffffff' : '#1a0308';
+              ctx.lineWidth = 18;
+              ctx.lineCap = 'round';
+              ctx.lineJoin = 'round';
+              ctx.beginPath();
+              ctx.moveTo(startX, startY);
+              ctx.lineTo(midX, midY);
+              ctx.lineTo(W * 0.5, H * 0.52);
+              ctx.stroke();
+              ctx.strokeStyle = impactBW ? '#000000' : '#f43f5e';
+              ctx.lineWidth = 8;
+              ctx.stroke();
+            }
+            for (let r = 0; r < 4; r++) {
+              const rr = 90 + r * 42 + p * 120;
+              ctx.strokeStyle = impactBW
+                ? r % 2 === 0
+                  ? '#ffffff'
+                  : '#000000'
+                : r % 2 === 0
+                  ? '#e11d48'
+                  : '#090205';
+              ctx.lineWidth = 6 - r;
+              ctx.beginPath();
+              ctx.arc(W * 0.5, H * 0.52, rr, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            ctx.restore();
+            drawAnimeColossalFist(ctx, W * 0.5, H * 0.52, zoomScale, false, '#f43f5e', impactBW, t);
+            break;
+          }
+          case 'luffy_gear5_bajrang': {
+            // Frame-filling colossal Bajrang Gun (scale * 1.6) + golden-white Conqueror Haki lightning & shockwaves!
+            ctx.save();
+            for (let s = 0; s < 5; s++) {
+              const ringR = (130 + s * 55) * (0.55 + p * 0.85);
+              ctx.strokeStyle = impactBW
+                ? s % 2 === 0
+                  ? '#ffffff'
+                  : '#000000'
+                : s % 2 === 0
+                  ? '#ffffff'
+                  : '#fef08a';
+              ctx.lineWidth = Math.max(2, 8 - s);
+              ctx.beginPath();
+              ctx.ellipse(W * 0.5, H * 0.52, ringR * 1.5, ringR * 0.85, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            ctx.restore();
+            for (let b = 0; b < 8; b++) {
+              const ang = (b / 8) * Math.PI * 2 + t * 6;
+              drawHakiLightningBolt2D(
+                ctx,
+                W * 0.5,
+                H * 0.52,
+                W * 0.5 + Math.cos(ang) * 520,
+                H * 0.52 + Math.sin(ang) * 280,
+                t * 18 + b * 2.7,
+                impactBW ? '#000000' : '#ffffff',
+                impactBW ? '#ffffff' : '#fef08a',
+                6.5
+              );
+            }
             drawAnimeColossalFist(
               ctx,
               W * 0.5,
               H * 0.52,
-              variant === 'luffy_gear5_bajrang' ? zoomScale * 1.22 : zoomScale,
+              zoomScale * 1.6,
+              true,
+              '#fef08a',
+              impactBW,
+              t
+            );
+            break;
+          }
+          case 'luffy_gear2_overdrive':
+          case 'luffy_base_red_roc':
+          case 'luffy_gear4_king_kong':
+            drawAnimeColossalFist(
+              ctx,
+              W * 0.5,
+              H * 0.52,
+              zoomScale,
               c.isGear5,
               c.accent,
               impactBW,
