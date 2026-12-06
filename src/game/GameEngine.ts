@@ -1143,6 +1143,7 @@ export class GameEngine {
       this.scene.background = this.studioBgTexture;
       this.scene.fog = null;
       this.arena.group.visible = false;
+      this.rapierWorld.group.visible = false;
       this.sunLight.intensity = 0.25;
       this.hemiLight.intensity = 0.22;
       this.rimLight.intensity = 0.18;
@@ -1162,6 +1163,7 @@ export class GameEngine {
       this.cameraRig.setInspectionViewOffset(true, w, h);
     } else {
       if (this.studioGroup) this.studioGroup.visible = false;
+      this.rapierWorld.group.visible = true;
       if (this.savedStudioSceneState) {
         this.scene.background = this.savedStudioSceneState.background;
         this.scene.fog = this.savedStudioSceneState.fog;
