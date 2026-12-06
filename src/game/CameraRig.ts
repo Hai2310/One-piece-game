@@ -43,6 +43,8 @@ export class CameraRig {
   // Interactive Free Orbit Camera powered by `camera-controls` (Training Mode / Photo Inspect)
   public freeCameraEnabled = false;
   private orbitControls: CameraControls | null = null;
+  private inspectionZoom = 1;
+  private titleZoom = 1;
 
   // GSAP Awakening 150-Degree Heroic Low-Angle Orbit Cutscene (`[E]` Awaken)
   private gsapAwaken = {
@@ -86,6 +88,18 @@ export class CameraRig {
     this.camera.updateProjectionMatrix();
   }
 
+  public adjustInspectionZoom(delta: number): void {
+    this.inspectionZoom = THREE.MathUtils.clamp(this.inspectionZoom + delta, 0.55, 2.2);
+  }
+
+  public resetInspectionZoom(): void {
+    this.inspectionZoom = 1;
+  }
+
+  public adjustTitleZoom(delta: number): void {
+    this.titleZoom = THREE.MathUtils.clamp(this.titleZoom + delta, 0.6, 1.8);
+  }
+
   public updateInspectionStudio(
     dt: number,
     targetPos: THREE.Vector3,
@@ -94,9 +108,10 @@ export class CameraRig {
     viewportH: number
   ): void {
     const s = Math.max(0.85, Math.min(2.6, modelScale));
-    const lookY = targetPos.y + 1.15 * s;
-    const dist = 4.65 * Math.pow(s, 0.78);
-    const camY = targetPos.y + 1.42 * s;
+    const zoomNorm = THREE.MathUtils.clamp((this.inspectionZoom - 0.55) / (2.2 - 0.55), 0, 1);
+    const lookY = targetPos.y + THREE.MathUtils.lerp(1.22 * s, 0.95 * s, zoomNorm);
+    const dist = 5.6 * Math.pow(s, 0.8) * this.inspectionZoom;
+    const camY = targetPos.y + THREE.MathUtils.lerp(1.48 * s, 1.25 * s, zoomNorm);
 
     _desiredLook.set(targetPos.x, lookY, targetPos.z);
     _desiredPos.set(targetPos.x, camY, targetPos.z + dist);
@@ -297,10 +312,11 @@ export class CameraRig {
       2.12,
       THREE.MathUtils.lerp(midZ, focus.z, 0.22)
     );
+    const orbitRadius = 10.6 * this.titleZoom;
     _desiredPos.set(
-      _desiredLook.x + Math.sin(orbit) * 10.6,
+      _desiredLook.x + Math.sin(orbit) * orbitRadius,
       3.15 + Math.sin(elapsed * 0.5) * 0.16,
-      _desiredLook.z + Math.cos(orbit) * 10.6
+      _desiredLook.z + Math.cos(orbit) * orbitRadius
     );
 
     const k = 1 - Math.exp(-4.5 * dt);

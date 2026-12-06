@@ -59,9 +59,11 @@ export function CharacterPortrait({
     setImgFailed(false);
   }, [src]);
 
+  const posClass = /\b(absolute|fixed)\b/.test(className) ? '' : 'relative';
+
   if (!imgFailed) {
     return (
-      <div className={`relative overflow-hidden bg-slate-950 ${className}`}>
+      <div className={`${posClass} overflow-hidden bg-slate-950 ${className}`.trim()}>
         <img
           src={src}
           alt={label}
@@ -76,7 +78,7 @@ export function CharacterPortrait({
 
   return (
     <div
-      className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 text-amber-300 font-display font-black text-lg ${className}`}
+      className={`${posClass} flex items-center justify-center overflow-hidden bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 text-amber-300 font-display font-black text-lg ${className}`.trim()}
     >
       {entry.commercialName.slice(0, 2).toUpperCase()}
     </div>

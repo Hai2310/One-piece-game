@@ -21,6 +21,8 @@ import type { CharacterId, GameMode, HudSnapshot } from './game/types';
 const ShowcaseModalWithRotate = HeroShowcaseModal as React.FC<
   React.ComponentProps<typeof HeroShowcaseModal> & {
     onRotateModel?: (deltaYaw: number) => void;
+    onZoomModel?: (delta: number) => void;
+    onResetZoom?: () => void;
   }
 >;
 
@@ -401,6 +403,7 @@ export default function App() {
             onStart={handleStartOfflineMatch}
             onOpenMoveList={() => setShowMoveList(true)}
             onOpenSettings={() => setShowSettings(true)}
+            onZoomLobby={(d) => engineRef.current?.zoomTitleCamera(d)}
             onToggleMute={() => engineRef.current?.toggleMute()}
             onToggleVideoRecord={() => engineRef.current?.toggleVideoRecording()}
             onTestShowcaseAwaken={() => engineRef.current?.triggerShowcaseTestAwaken()}
@@ -580,6 +583,8 @@ export default function App() {
             engineRef.current?.previewShowcaseFighterForm(fId, formTier, subMode, skinId);
           }}
           onRotateModel={(dy) => engineRef.current?.rotateInspectionModel(dy)}
+          onZoomModel={(d) => engineRef.current?.zoomInspectionModel(d)}
+          onResetZoom={() => engineRef.current?.resetInspectionZoom()}
           onSelectForMatch={(id) => {
             engineRef.current?.selectSquadMember(1, 0, id);
             void engineRef.current?.refreshStudioModelOverrides();

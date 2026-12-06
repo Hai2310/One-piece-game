@@ -1204,6 +1204,23 @@ export class GameEngine {
     }
   }
 
+  public zoomInspectionModel(delta: number): void {
+    this.cameraRig?.adjustInspectionZoom(delta);
+  }
+
+  public resetInspectionZoom(): void {
+    this.studioYaw = 0;
+    this.cameraRig?.resetInspectionZoom();
+    if (this.inspectionStudio && this.p1) {
+      this.p1.facingYaw = 0;
+      this.p1.rig.root.rotation.y = 0;
+    }
+  }
+
+  public zoomTitleCamera(delta: number): void {
+    this.cameraRig?.adjustTitleZoom(delta);
+  }
+
   public previewShowcaseFighterForm(
     fighterId: CharacterId,
     formTier: number,

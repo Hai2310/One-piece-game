@@ -20,6 +20,8 @@ import {
   Volume2,
   VolumeX,
   X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { STAGE_LABELS, STAGE_ORDER } from '../game/combatRules';
 import { getCharactersData } from '../game/specsLoader';
@@ -77,6 +79,7 @@ interface TitleScreenProps {
   onStart: () => void;
   onOpenMoveList: () => void;
   onOpenSettings?: () => void;
+  onZoomLobby?: (delta: number) => void;
   onToggleMute: () => void;
   onToggleVideoRecord: () => void;
   onTestShowcaseAwaken: () => void;
@@ -120,6 +123,7 @@ export function TitleScreen({
   onStart,
   onOpenMoveList,
   onOpenSettings,
+  onZoomLobby,
   onToggleMute,
   onToggleVideoRecord,
   onTestShowcaseAwaken,
@@ -229,7 +233,7 @@ export function TitleScreen({
       />
 
       {/* ==================== PERSISTENT 3-ZONE TOP NAVIGATION BAR ==================== */}
-      <header className="pointer-events-auto flex items-center justify-between gap-8 px-6 py-3 bg-[#090d18]/95 border-b border-amber-400/25">
+      <header className="relative z-10 pointer-events-auto flex items-center justify-between gap-8 px-6 py-3 bg-[#090d18]/95 border-b border-amber-400/25">
         {/* Zone 1: Single-line Brand Wordmark */}
         <button
           type="button"
@@ -429,9 +433,15 @@ export function TitleScreen({
       {/* SCREEN 1: UNOBSTRUCTED 3D LIVE SHOWCASE LOBBY                         */}
       {/* ===================================================================== */}
       {hubScreen === 'LOBBY_3D' && !activeLiveOpsModal && (
-        <div className="flex-1 flex flex-col justify-between p-5 md:p-7 pointer-events-none">
+        <div className="relative flex-1 flex flex-col justify-between p-5 md:p-7 pointer-events-none">
+          {/* Transparent background wheel zoom layer for unobstructed 3D lobby */}
+          <div
+            role="presentation"
+            onWheel={(e) => onZoomLobby?.(e.deltaY * 0.0012)}
+            className="pointer-events-auto fixed inset-0 z-0"
+          />
           {/* Top-Left Minimal Stage & Zen Toggle Strip */}
-          <div className="flex items-start justify-between gap-4">
+          <div className="relative z-10 flex items-start justify-between gap-4">
             {!zenHidden && (
               <div className="pointer-events-auto flex flex-col gap-3 w-72 rounded-xl border border-amber-400/35 bg-[#0b101d]/92 p-4 shadow-2xl">
                 <div className="flex items-center gap-3.5">
@@ -581,6 +591,28 @@ export function TitleScreen({
                   <Settings className="w-4 h-4" />
                 </button>
               )}
+              {onZoomLobby && (
+                <div className="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => onZoomLobby(-0.14)}
+                    aria-label="Phóng to sảnh 3D"
+                    title="Phóng to"
+                    className="p-2 rounded-lg border border-slate-700 bg-[#0b101d]/92 text-amber-300 hover:border-amber-400 cursor-pointer"
+                  >
+                    <ZoomIn className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onZoomLobby(0.14)}
+                    aria-label="Thu nhỏ sảnh 3D"
+                    title="Thu nhỏ"
+                    className="p-2 rounded-lg border border-slate-700 bg-[#0b101d]/92 text-amber-300 hover:border-amber-400 cursor-pointer"
+                  >
+                    <ZoomOut className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => setZenHidden((v) => !v)}
@@ -594,7 +626,7 @@ export function TitleScreen({
 
           {/* Bottom Showcase Bar: Stage Selector + Primary Battle Launch */}
           {!zenHidden && (
-            <div className="pointer-events-auto flex flex-wrap items-end justify-between gap-4">
+            <div className="relative z-10 pointer-events-auto flex flex-wrap items-end justify-between gap-4">
               {/* Quick Stage World Switcher */}
               <div className="rounded-xl border border-slate-700/80 bg-[#0b101d]/92 px-4 py-3">
                 <div className="text-[11px] text-slate-400 mb-1.5">
@@ -797,17 +829,25 @@ export function TitleScreen({
                             : 'border-slate-800 hover:border-slate-600'
                     }`}
                   >
-                    <div className="relative w-full pb-[133.333%]">
+                    <div className="relative w-full aspect-[3/4]">
                       <CharacterPortrait
                         id={char.id}
                         alt={`${char.name} anime portrait`}
                         className="absolute inset-0 w-full h-full"
-                        imgClassName="w-full h-full object-cover object-[50%_18%] transition-transform duration-200 group-hover:scale-105"
+                        imgClassName="w-full h-full object-cover object-[50%_18%] transition-transform duration-300 group-hover:scale-105"
                       />
 
-                      {/* Top Corner Tier & Rotation Text */}
-                      <div className="absolute inset-x-0 top-0 flex items-center justify-between px-2.5 py-1.5 bg-gradient-to-b from-black/75 to-transparent text-[11px] font-bold">
-                        <span className="text-amber-300">Hạng {catalog?.tier ?? 'S'}</span>
+                      {/* Subtle Hover Shine Sweep */}
+                      <div className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-gradient-to-tr from-transparent via-white/10 to-transparent" />
+
+                      {/* Top Corner Tier Ribbon & Rotation Text */}
+                      <div className="absolute inset-x-0 top-0 flex items-center justify-between px-2.5 py-1.5 bg-gradient-to-b from-black/80 to-transparent text-[11px] font-bold">
+                        <span
+                          className="px-1.5 py-0.5 rounded text-[10px] font-black tracking-wider border border-white/15 bg-black/60"
+                          style={{ color: catalog?.accentColor ?? '#fcd34d' }}
+                        >
+                          Hạng {catalog?.tier ?? 'S'}
+                        </span>
                         {isWeeklyFree ? (
                           <span className="text-emerald-300">Xoay Tua Tuần</span>
                         ) : p1Role === 0 ? (
@@ -826,8 +866,8 @@ export function TitleScreen({
                       )}
 
                       {/* Bottom Measured Scrim with Fighter Name & Forms */}
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3 pt-6 pb-2">
-                        <div className="font-display text-sm font-black text-white leading-tight truncate">
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent px-3 pt-7 pb-2.5">
+                        <div className="font-display text-sm font-black text-white leading-tight truncate drop-shadow">
                           {char.name}
                         </div>
                         <div className="text-[11px] text-slate-300 truncate mt-0.5">

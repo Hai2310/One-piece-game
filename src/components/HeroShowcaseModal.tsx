@@ -10,12 +10,15 @@ import {
   Gem,
   Lock,
   Play,
+  RotateCcw,
   RotateCw,
   Shield,
   Sparkles,
   Swords,
   X,
   Zap,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import {
   ALL_FIGHTER_IDS,
@@ -54,6 +57,8 @@ interface HeroShowcaseModalProps {
     skinId?: string
   ) => void;
   onRotateModel?: (deltaYaw: number) => void;
+  onZoomModel?: (delta: number) => void;
+  onResetZoom?: () => void;
   onSelectForMatch: (fighterId: FighterId) => void;
   onOpenQuests: () => void;
 }
@@ -76,6 +81,8 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
   onChangeFighter,
   onPreviewForm,
   onRotateModel,
+  onZoomModel,
+  onResetZoom,
   onSelectForMatch,
   onOpenQuests,
 }) => {
@@ -92,6 +99,8 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
     pointerId: null,
     lastX: 0,
   });
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const lastPinchDistRef = useRef<number | null>(null);
 
   const activeId: FighterId = fighterId ?? 'luffy';
   const entry = FIGHTER_CATALOG[activeId] ?? FIGHTER_CATALOG.luffy;
@@ -293,15 +302,42 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
     <div className="fixed inset-0 z-50 flex flex-col lg:flex-row pointer-events-auto">
       {/* LEFT 42%: CRISP TRANSPARENT 3D INSPECTION STUDIO TURNTABLE + FORM CONTROLS */}
       <div className="relative h-[38vh] lg:h-full lg:w-[42%] flex flex-col justify-between p-3.5 bg-transparent">
-        {/* Interactive 360° Drag Layer behind Top Header & Bottom Controls */}
+        {/* Interactive 360° Drag + Pinch/Wheel Zoom Layer behind Top Header & Bottom Controls */}
         <div
           role="presentation"
+          onWheel={(e) => {
+            onZoomModel?.(e.deltaY * 0.0012);
+          }}
           onPointerDown={(e) => {
-            dragPointerRef.current = { active: true, pointerId: e.pointerId, lastX: e.clientX };
+            activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (activePointersRef.current.size === 1) {
+              dragPointerRef.current = { active: true, pointerId: e.pointerId, lastX: e.clientX };
+            } else if (activePointersRef.current.size === 2) {
+              dragPointerRef.current.active = false;
+              const pts = Array.from(activePointersRef.current.values());
+              lastPinchDistRef.current = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            }
             e.currentTarget.setPointerCapture(e.pointerId);
           }}
           onPointerMove={(e) => {
-            if (!dragPointerRef.current.active) return;
+            if (activePointersRef.current.has(e.pointerId)) {
+              activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            }
+            if (activePointersRef.current.size === 2) {
+              const pts = Array.from(activePointersRef.current.values());
+              const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+              if (lastPinchDistRef.current !== null && dist > 0) {
+                const diff = dist - lastPinchDistRef.current;
+                if (Math.abs(diff) > 0.5) {
+                  onZoomModel?.(-diff * 0.0045);
+                }
+              }
+              lastPinchDistRef.current = dist;
+              return;
+            }
+            if (!dragPointerRef.current.active || dragPointerRef.current.pointerId !== e.pointerId) {
+              return;
+            }
             const dx = e.clientX - dragPointerRef.current.lastX;
             dragPointerRef.current.lastX = e.clientX;
             if (dx !== 0) {
@@ -309,16 +345,22 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
             }
           }}
           onPointerUp={(e) => {
+            activePointersRef.current.delete(e.pointerId);
+            if (activePointersRef.current.size < 2) {
+              lastPinchDistRef.current = null;
+            }
             if (dragPointerRef.current.pointerId === e.pointerId) {
               try {
                 e.currentTarget.releasePointerCapture(e.pointerId);
               } catch {
                 // Ignore if capture already released
               }
+              dragPointerRef.current = { active: false, pointerId: null, lastX: 0 };
             }
-            dragPointerRef.current = { active: false, pointerId: null, lastX: 0 };
           }}
-          onPointerCancel={() => {
+          onPointerCancel={(e) => {
+            activePointersRef.current.delete(e.pointerId);
+            lastPinchDistRef.current = null;
             dragPointerRef.current = { active: false, pointerId: null, lastX: 0 };
           }}
           className="absolute inset-0 z-0 cursor-grab active:cursor-grabbing touch-none"
@@ -326,7 +368,7 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
 
         {/* Compact Top Left Live 3D Stage Header (never covers the center 3D model) */}
         <div className="relative z-10 pointer-events-none flex items-start justify-between gap-2">
-          <div className="pointer-events-auto inline-flex items-center gap-2.5 rounded-xl border border-amber-400/45 bg-[#090e1a]/88 px-3 py-1.5 shadow-xl backdrop-blur-sm">
+          <div className="pointer-events-auto inline-flex flex-wrap items-center gap-2 rounded-xl border border-amber-400/45 bg-[#090e1a]/88 px-3 py-1.5 shadow-xl backdrop-blur-sm">
             <div>
               <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300 leading-tight">
                 Sảnh 3D · Hạng {entry.tier}
@@ -338,8 +380,37 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
             </div>
             <span className="hidden sm:inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-1 text-[10px] font-semibold text-slate-200">
               <RotateCw className="w-3 h-3 text-amber-300" />
-              Kéo chuột để xoay 360°
+              Kéo xoay 360° · Cuộn để phóng to/thu nhỏ
             </span>
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => onZoomModel?.(-0.18)}
+                aria-label="Phóng to nhân vật"
+                title="Phóng to"
+                className="p-1.5 rounded-md bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-amber-300 cursor-pointer"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onZoomModel?.(0.18)}
+                aria-label="Thu nhỏ nhân vật"
+                title="Thu nhỏ"
+                className="p-1.5 rounded-md bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-amber-300 cursor-pointer"
+              >
+                <ZoomOut className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onResetZoom?.()}
+                aria-label="Đặt lại góc nhìn"
+                title="Đặt lại góc nhìn"
+                className="p-1.5 rounded-md bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-slate-200 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
           <button
@@ -787,7 +858,7 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
                             : 'border-slate-800 hover:border-slate-600'
                         }`}
                       >
-                        <div className="relative w-full pb-[133.333%]">
+                        <div className="relative w-full aspect-[3/4]">
                           <CharacterPortrait
                             id={activeId}
                             formId={fc.formId}
