@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  .font-mono-tech {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+/* Custom sleek range slider for timeline scrubbing */
+input[type='range'].luffy-scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type='range'].luffy-scrubber::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+input[type='range'].luffy-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #f59e0b;
+  border: 2px solid #fffbeb;
+  margin-top: -4px;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.55);
+  transition: transform 0.12s ease;
+}
+
+input[type='range'].luffy-scrubber:hover::-webkit-slider-thumb {
+  transform: scale(1.18);
+}
+
+input[type='range'].luffy-scrubber::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+input[type='range'].luffy-scrubber::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #f59e0b;
+  border: 2px solid #fffbeb;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.55);
+}
