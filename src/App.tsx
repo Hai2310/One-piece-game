@@ -11,6 +11,8 @@ import { WantedPosterModal } from './components/WantedPosterModal';
 import { ModelStudioModal } from './components/ModelStudioModal';
 import { HeroShowcaseModal } from './components/HeroShowcaseModal';
 import { SettingsModal } from './components/SettingsModal';
+import { AuthModal } from './components/AuthModal';
+import { getAppLanguage } from './i18n';
 import {
   liveOpsClient,
   type ClientUserProfile,
@@ -92,6 +94,10 @@ export default function App() {
   const [initError, setInitError] = useState<string | null>(null);
   const [showMoveList, setShowMoveList] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authInitialTab, setAuthInitialTab] = useState<'LOGIN' | 'REGISTER'>('LOGIN');
+  const [authReason, setAuthReason] = useState<string | null>(null);
+  const pendingAuthActionRef = useRef<(() => void) | null>(null);
   const [showWantedPoster, setShowWantedPoster] = useState(false);
   const [showModelStudio, setShowModelStudio] = useState(false);
   const [inspectedHeroId, setInspectedHeroId] = useState<FighterId | null>(null);
@@ -258,6 +264,29 @@ export default function App() {
     engineRef.current?.setInspectionStudio(Boolean(inspectedHeroId));
   }, [inspectedHeroId]);
 
+  const requirePirateAccount = (
+    reasonVi: string,
+    reasonEn: string,
+    action: () => void
+  ) => {
+    const cur = profileRef.current;
+    if (cur && !cur.isGuest) {
+      action();
+      return;
+    }
+    pendingAuthActionRef.current = action;
+    setAuthReason(getAppLanguage() === 'en' ? reasonEn : reasonVi);
+    setAuthInitialTab('LOGIN');
+    setShowAuthModal(true);
+  };
+
+  const openAuthModalDirectly = (tab: 'LOGIN' | 'REGISTER' = 'LOGIN', reason: string | null = null) => {
+    pendingAuthActionRef.current = null;
+    setAuthReason(reason);
+    setAuthInitialTab(tab);
+    setShowAuthModal(true);
+  };
+
   const handleLinkGoogle = async () => {
     try {
       const updated = await liveOpsClient.linkGoogleAccount();
@@ -412,18 +441,32 @@ export default function App() {
             onOpenModelStudio={() => setShowModelStudio(true)}
             onInspectHero={(id) => setInspectedHeroId(id)}
             onLinkGoogle={() => void handleLinkGoogle()}
+            onOpenAuth={() => openAuthModalDirectly('LOGIN', null)}
             onJoinOnlineQueue={(onlineMode) =>
-              liveOpsClient.joinMatchmakingQueue(
-                onlineMode,
-                hud.p1.characterId,
-                hud.p1SquadIds
+              requirePirateAccount(
+                'Đăng nhập hoặc Đăng ký Hải Tặc để đấu trực tuyến & lưu điểm Xếp Hạng vĩnh viễn!',
+                'Sign in or register your Pirate Account to join online battles & save Ranked RP!',
+                () =>
+                  liveOpsClient.joinMatchmakingQueue(
+                    onlineMode,
+                    hud.p1.characterId,
+                    hud.p1SquadIds
+                  )
               )
             }
             onCreatePrivateRoom={(onlineMode) =>
-              liveOpsClient.createPrivateRoom(onlineMode, hud.p1.characterId)
+              requirePirateAccount(
+                'Đăng nhập Thuyền Trưởng để tạo Phòng Riêng mời bạn bè!',
+                'Sign in as Captain to create a Private Room and invite friends!',
+                () => liveOpsClient.createPrivateRoom(onlineMode, hud.p1.characterId)
+              )
             }
             onJoinPrivateRoom={(code) =>
-              liveOpsClient.joinPrivateRoom(code, hud.p1.characterId)
+              requirePirateAccount(
+                'Đăng nhập Thuyền Trưởng để tham gia Phòng Riêng trực tuyến!',
+                'Sign in as Captain to join this online Private Room!',
+                () => liveOpsClient.joinPrivateRoom(code, hud.p1.characterId)
+              )
             }
           />
         )}
@@ -545,6 +588,9 @@ export default function App() {
           onSwitchModal={(modal) => setActiveLiveOpsModal(modal)}
           profile={profile}
           selectedFighter={activeShowcaseFighter}
+          onRequireAuth={(reasonVi, reasonEn, afterAuth) =>
+            requirePirateAccount(reasonVi, reasonEn, afterAuth)
+          }
           onSelectShowcaseFighter={(id, skinId) => {
             engineRef.current?.selectSquadMember(1, 0, id);
             if (skinId) {
@@ -622,6 +668,32 @@ export default function App() {
           open={showSettings}
           onClose={() => setShowSettings(false)}
           onPlayClick={() => engineRef.current?.playUiSound()}
+        />
+
+        {/* One Piece Wanted-Registry Login / Register Modal (Browse-First Flow) */}
+        <AuthModal
+          open={showAuthModal}
+          initialTab={authInitialTab}
+          reasonMessage={authReason}
+          profile={profile}
+          showcaseFighterId={activeShowcaseFighter}
+          onClose={() => {
+            setShowAuthModal(false);
+            pendingAuthActionRef.current = null;
+          }}
+          onOpenWantedPoster={() => setShowWantedPoster(true)}
+          onAuthenticated={(updatedProfile) => {
+            setToastNotice(
+              getAppLanguage() === 'en'
+                ? `Welcome aboard, Captain ${updatedProfile.username}!`
+                : `Chào mừng thuyền trưởng ${updatedProfile.username} ra khơi!`
+            );
+            const nextAction = pendingAuthActionRef.current;
+            pendingAuthActionRef.current = null;
+            if (nextAction) {
+              window.setTimeout(() => nextAction(), 120);
+            }
+          }}
         />
       </main>
     </AppErrorBoundary>

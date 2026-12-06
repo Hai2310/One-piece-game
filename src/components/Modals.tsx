@@ -13,6 +13,7 @@ import type { MatchSettlementPayload } from '../../shared/protocol';
 import { getCharacterSpec, getCombosData } from '../game/specsLoader';
 import { CharacterPortrait } from './FighterEmblem';
 import { RankEmblem } from './RankEmblem';
+import { useI18n } from '../i18n';
 import type {
   CharacterId,
   Gear4SubMode,
@@ -281,6 +282,7 @@ export function PauseModal({
   onOpenSettings?: () => void;
   onTitle: () => void;
 }) {
+  const { isEn, stageLabel } = useI18n();
   return (
     <div
       className="fixed inset-0 z-30 flex items-center justify-center bg-black/70 p-4"
@@ -291,17 +293,17 @@ export function PauseModal({
       <div className="w-full max-w-md bg-[#0f1422] border-2 border-amber-400 rounded-xl p-6 shadow-[0_10px_0_#07090f] flex flex-col gap-3">
         <div className="text-center pb-2 border-b border-stone-800">
           <h2 className="font-display text-3xl font-black text-amber-300 tracking-wider">
-            PAUSED
+            {isEn ? 'PAUSED' : 'TẠM DỪNG'}
           </h2>
           <p className="text-xs text-stone-400 mt-1">
-            Grand Line Duel 3D · {STAGE_LABELS[stage]}
+            Grand Line Duel 3D · {stageLabel(stage)}
           </p>
         </div>
 
         <div className="flex flex-col gap-2.5 py-2 border-b border-stone-800">
           <div className="flex flex-col gap-1">
             <span className="text-xs font-impact uppercase tracking-wider text-stone-300">
-              Sàn Đấu 3D (5 Worlds)
+              {isEn ? '3D Arena (5 Worlds)' : 'Sàn Đấu 3D (5 Thế Giới)'}
             </span>
             <div className="flex flex-wrap items-center gap-1">
               {STAGE_ORDER.map((stId) => (
@@ -315,7 +317,7 @@ export function PauseModal({
                       : 'bg-stone-800 text-stone-300 hover:text-white'
                   }`}
                 >
-                  {STAGE_LABELS[stId]}
+                  {stageLabel(stId)}
                 </button>
               ))}
             </div>
@@ -446,6 +448,7 @@ export function GameOverModal({
   onRematch: () => void;
   onTitle: () => void;
 }) {
+  const { isEn } = useI18n();
   const p1Won = hud.winnerSlot === 1;
   const winner = p1Won ? hud.p1 : hud.p2;
   const rankMeta = settlement ? getBountyTierMeta(settlement.newRankTier) : null;
@@ -464,8 +467,12 @@ export function GameOverModal({
             {hud.mode === '2p_local'
               ? `Player ${hud.winnerSlot} Wins`
               : p1Won
-                ? 'Chiến Thắng Đại Hải Trình!'
-                : 'Thất Bại Trên Biển'}
+                ? isEn
+                  ? 'Grand Line Victory!'
+                  : 'Chiến Thắng Đại Hải Trình!'
+                : isEn
+                  ? 'Defeated at Sea'
+                  : 'Thất Bại Trên Biển'}
           </span>
         </div>
 
@@ -593,7 +600,7 @@ export function GameOverModal({
             className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-red-600 hover:bg-red-500 text-white border-2 border-amber-300 font-impact text-base font-bold uppercase tracking-wider rounded-lg cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
-            <span>Tái Đấu</span>
+            <span>{isEn ? 'Rematch' : 'Tái Đấu'}</span>
           </button>
           <button
             type="button"
@@ -601,7 +608,7 @@ export function GameOverModal({
             className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-stone-800 hover:bg-stone-700 text-stone-100 font-impact text-base font-bold uppercase tracking-wider rounded-lg cursor-pointer"
           >
             <Home className="w-4 h-4" />
-            <span>Về Sảnh 3D</span>
+            <span>{isEn ? '3D Lobby' : 'Về Sảnh 3D'}</span>
           </button>
         </div>
       </div>

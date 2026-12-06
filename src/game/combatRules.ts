@@ -881,6 +881,34 @@ export function getFormHpBonusPct(tier: number): number {
   return FORM_HP_BONUS_PCT[idx] ?? 0;
 }
 
+export const ARENA_RADIUS = 22;
+export const WIDE_ARENA_SCALE = 1.48; // ~32.56m radius -> 2.19x playable area for 2v2 / 3v3 / Boss Raid
+
+let activeArenaRadius = ARENA_RADIUS;
+
+export function getActiveArenaRadius(): number {
+  return activeArenaRadius;
+}
+
+export function setActiveArenaRadius(radius: number): void {
+  activeArenaRadius = Math.max(16, Math.min(48, radius));
+}
+
+export function computeArenaScaleForMode(
+  teamFormat: '1v1' | '3v3',
+  onlineMode?: string | null
+): number {
+  if (
+    teamFormat === '3v3' ||
+    onlineMode === 'TREASURE_RUSH_2V2' ||
+    onlineMode === 'RANKED_TAG_3V3' ||
+    onlineMode === 'COOP_BOSS_RAID'
+  ) {
+    return WIDE_ARENA_SCALE;
+  }
+  return 1.0;
+}
+
 export function computeSharedHpTransfer(
   outgoingHp: number,
   outgoingTrailHp: number,

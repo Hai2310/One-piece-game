@@ -59,6 +59,8 @@ export interface PaymentOrderRecord {
   transferCode: string;
   paypalOrderId?: string;
   paypalCaptureId?: string;
+  buyerReportedTransferAt?: string;
+  externalTxRef?: string;
   createdAt: string;
   paidAt?: string;
 }
@@ -67,6 +69,8 @@ export interface ServerUserAccount {
   uid: string;
   firebaseUid?: string;
   email?: string;
+  passwordHash?: string;
+  passwordSalt?: string;
   isGuest: boolean;
   username: string;
   gold: number;
@@ -123,6 +127,7 @@ export interface LiveOpsDatabaseSchema {
   users: Record<string, ServerUserAccount>;
   referralCodeIndex: Record<string, string>;
   firebaseUidIndex: Record<string, string>;
+  emailIndex: Record<string, string>;
   ledger: CurrencyLedgerEntry[];
   idempotencyKeys: Record<string, number>;
   orders: Record<string, PaymentOrderRecord>;
@@ -455,10 +460,17 @@ class LiveOpsStore {
             }
           }
         }
+        const emailIndex: Record<string, string> = { ...(parsed.emailIndex ?? {}) };
+        for (const user of Object.values(users)) {
+          if (user.email && !user.isGuest) {
+            emailIndex[user.email.trim().toLowerCase()] = user.uid;
+          }
+        }
         return {
           users,
           referralCodeIndex: parsed.referralCodeIndex ?? {},
           firebaseUidIndex: parsed.firebaseUidIndex ?? {},
+          emailIndex,
           ledger: parsed.ledger ?? [],
           idempotencyKeys: parsed.idempotencyKeys ?? {},
           orders: parsed.orders ?? {},
@@ -471,6 +483,7 @@ class LiveOpsStore {
       users: {},
       referralCodeIndex: {},
       firebaseUidIndex: {},
+      emailIndex: {},
       ledger: [],
       idempotencyKeys: {},
       orders: {},
@@ -530,6 +543,8 @@ class LiveOpsStore {
     isGuest: boolean;
     firebaseUid?: string;
     email?: string;
+    passwordHash?: string;
+    passwordSalt?: string;
     referralCodeInput?: string;
   }): ServerUserAccount {
     const nowIso = new Date().toISOString();
@@ -544,6 +559,9 @@ class LiveOpsStore {
 
     if (opts.firebaseUid) {
       this.data.firebaseUidIndex[opts.firebaseUid] = opts.uid;
+    }
+    if (opts.email && !opts.isGuest) {
+      this.data.emailIndex[opts.email.trim().toLowerCase()] = opts.uid;
     }
 
     // Check referral code binding with anti-clone IP hash protection!
@@ -573,6 +591,8 @@ class LiveOpsStore {
       uid: opts.uid,
       firebaseUid: opts.firebaseUid,
       email: opts.email,
+      passwordHash: opts.passwordHash,
+      passwordSalt: opts.passwordSalt,
       isGuest: opts.isGuest,
       username: opts.username,
       gold: startingGold,

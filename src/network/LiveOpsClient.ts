@@ -101,13 +101,24 @@ export interface CreatedPaymentOrderResponse {
     createdAt: string;
   };
   vietQrInstructions: {
+    bankCode: string;
+    bankBin: string;
     bankName: string;
     accountNumber: string;
     accountHolder: string;
     amountVnd: number;
     transferContent: string;
+    qrImageUrl: string;
+    fallbackQrAsset: string;
   };
   sandboxAvailable: boolean;
+}
+
+export interface VietQrVerifyOrderResponse {
+  status: 'PAID' | 'PENDING_VERIFICATION';
+  order: CreatedPaymentOrderResponse['order'];
+  profile: ClientUserProfile | null;
+  message: string;
 }
 
 export interface PayPalConfigResponse {
@@ -281,6 +292,7 @@ class LiveOpsClientController {
     const res = await fetch(path, {
       method,
       headers,
+      credentials: 'same-origin',
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
     const payload = (await res.json().catch(() => ({}))) as Record<string, unknown>;
@@ -317,6 +329,60 @@ class LiveOpsClientController {
       console.warn('[LiveOpsClient] Offline fallback active:', err);
       return null;
     }
+  }
+
+  async registerAccount(params: {
+    email: string;
+    username: string;
+    password: string;
+  }): Promise<ClientUserProfile> {
+    const data = await this.apiRequest<{ token: string; profile: ClientUserProfile }>(
+      '/api/auth/register',
+      'POST',
+      {
+        email: params.email,
+        username: params.username,
+        password: params.password,
+        referralCode: capturedReferralCode ?? undefined,
+      }
+    );
+    inMemorySessionToken = data.token;
+    this.profile = data.profile;
+    this.emitProfile();
+    this.sendWs({ type: 'auth', token: data.token });
+    return data.profile;
+  }
+
+  async loginAccount(params: {
+    identifier: string;
+    password: string;
+  }): Promise<ClientUserProfile> {
+    const data = await this.apiRequest<{ token: string; profile: ClientUserProfile }>(
+      '/api/auth/login',
+      'POST',
+      {
+        identifier: params.identifier,
+        password: params.password,
+      }
+    );
+    inMemorySessionToken = data.token;
+    this.profile = data.profile;
+    this.emitProfile();
+    this.sendWs({ type: 'auth', token: data.token });
+    return data.profile;
+  }
+
+  async logoutToGuest(): Promise<ClientUserProfile> {
+    const data = await this.apiRequest<{ token: string; profile: ClientUserProfile }>(
+      '/api/auth/logout',
+      'POST',
+      {}
+    );
+    inMemorySessionToken = data.token;
+    this.profile = data.profile;
+    this.emitProfile();
+    this.sendWs({ type: 'auth', token: data.token });
+    return data.profile;
   }
 
   async linkGoogleAccount(): Promise<ClientUserProfile> {
@@ -660,6 +726,22 @@ class LiveOpsClientController {
       this.emitProfile();
     }
     return res.profile;
+  }
+
+  async verifyVietQrOrder(
+    orderId: string,
+    txRef?: string
+  ): Promise<VietQrVerifyOrderResponse> {
+    const res = await this.apiRequest<VietQrVerifyOrderResponse>(
+      '/api/payments/vietqr/verify-order',
+      'POST',
+      { orderId, txRef: txRef || undefined }
+    );
+    if (res.profile) {
+      this.profile = res.profile;
+      this.emitProfile();
+    }
+    return res;
   }
 
   async fetchLeaderboard(): Promise<LeaderboardEntry[]> {

@@ -151,6 +151,15 @@ export class RapierDestructionWorld {
     this.rebuildPhysicsWorld();
   }
 
+  public setArenaRadius(nextRadius: number): void {
+    const clamped = Math.max(16, Math.min(48, nextRadius));
+    if (Math.abs(clamped - this.arenaRadius) < 0.05) return;
+    this.arenaRadius = clamped;
+    if (this.world) {
+      this.rebuildPhysicsWorld();
+    }
+  }
+
   private rebuildPhysicsWorld(): void {
     if (this.world) {
       for (const s of this.pool) {

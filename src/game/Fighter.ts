@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { LoadedAssets } from './AssetManager';
 import { buildCharacterRig, type FighterRig } from './CharacterRigBuilder';
-import { ARENA_RADIUS } from './Arena';
+import { getActiveArenaRadius } from './Arena';
 import type { VFXManager } from './VFXManager';
 import type { SoundManager } from './SoundManager';
 import type { ProjectileManager } from './ProjectileManager';
@@ -2639,15 +2639,16 @@ export class Fighter {
             _tmpDir.copy(opponent.position).sub(this.position).setY(0);
             if (_tmpDir.lengthSq() < 0.01) this.getForwardVector(_tmpDir);
             else _tmpDir.normalize();
+            const activeR = getActiveArenaRadius();
             const blinkX = THREE.MathUtils.clamp(
               opponent.position.x - _tmpDir.x * 2.1,
-              -(ARENA_RADIUS - 2),
-              ARENA_RADIUS - 2
+              -(activeR - 2),
+              activeR - 2
             );
             const blinkZ = THREE.MathUtils.clamp(
               opponent.position.z - _tmpDir.z * 2.1,
-              -(ARENA_RADIUS - 2),
-              ARENA_RADIUS - 2
+              -(activeR - 2),
+              activeR - 2
             );
             this.position.set(blinkX, opponent.position.y, blinkZ);
             this.faceTarget(opponent.position);
@@ -2753,7 +2754,7 @@ export class Fighter {
             this.getForwardVector(_fwd);
             _tmpCrack.copy(this.position).addScaledVector(_fwd, 6.0);
             _tmpCrack.y = 0;
-            if (Math.hypot(_tmpCrack.x, _tmpCrack.z) <= ARENA_RADIUS - 1.2) {
+            if (Math.hypot(_tmpCrack.x, _tmpCrack.z) <= getActiveArenaRadius() - 1.2) {
               this.cb.onGroundImpact?.(_tmpCrack, 9.0, 0x9333ea);
               this.vfx.spawnShockwave(_tmpCrack, 0x9333ea, 1.4, 13.5, 0.52);
             }
@@ -2785,7 +2786,7 @@ export class Fighter {
                     : 2.3
             );
           _tmpCrack.y = 0;
-          if (Math.hypot(_tmpCrack.x, _tmpCrack.z) <= ARENA_RADIUS - 1.2) {
+          if (Math.hypot(_tmpCrack.x, _tmpCrack.z) <= getActiveArenaRadius() - 1.2) {
             const isGiantMove =
               atk.isUltimate ||
               atk.motionStyle === 'thumb_blow_giant' ||
@@ -2928,7 +2929,7 @@ export class Fighter {
     }
 
     const distFromCenter = Math.hypot(this.position.x, this.position.z);
-    const overIsland = distFromCenter <= ARENA_RADIUS + 0.35;
+    const overIsland = distFromCenter <= getActiveArenaRadius() + 0.35;
 
     this.velocity.y -= 34 * dt;
     this.position.addScaledVector(this.velocity, dt);

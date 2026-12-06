@@ -21,6 +21,7 @@ import {
   type InputAction,
   type InputGroup,
 } from '../game/GameSettings';
+import { useI18n } from '../i18n';
 
 interface SettingsModalProps {
   open: boolean;
@@ -36,6 +37,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onPlayClick,
 }) => {
   const settings = useGameSettings();
+  const { lang, setLang, isEn, t } = useI18n();
   const [activeTab, setActiveTab] = useState<SettingsTab>('controls');
   const [keyGroup, setKeyGroup] = useState<InputGroup>('P1');
   const [capturingAction, setCapturingAction] = useState<InputAction | null>(null);
@@ -141,7 +143,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             : 'bg-slate-800 border-slate-700 text-slate-400'
         }`}
       >
-        {checked ? 'Bật' : 'Tắt'}
+        {checked ? (isEn ? 'ON' : 'Bật') : isEn ? 'OFF' : 'Tắt'}
       </span>
     </button>
   );
@@ -151,42 +153,67 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 pointer-events-auto"
       role="dialog"
       aria-modal="true"
-      aria-label="Cài đặt trò chơi"
+      aria-label={t('settings.title')}
     >
       <div className="w-full max-w-4xl max-h-[90vh] bg-[#0a0f1d] border border-amber-500/35 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-800/90 flex items-center justify-between bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950">
+        <div className="px-5 py-4 border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950">
           <div>
             <h2 className="font-impact text-xl sm:text-2xl tracking-wider text-amber-300 uppercase">
-              Cài Đặt Hệ Thống & Phím Tắt
+              {t('settings.title')}
             </h2>
             <p className="text-[11px] text-slate-400">
-              Tự động lưu vào trình duyệt · Áp dụng ngay lập tức trong trận
+              {t('settings.subtitle')}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              onPlayClick?.();
-              setCapturingAction(null);
-              setKeyCaptureActive(false);
-              onClose();
-            }}
-            aria-label="Đóng cài đặt"
-            className="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2.5">
+            <div
+              role="group"
+              aria-label={t('settings.languageLabel')}
+              className="inline-flex items-center rounded-lg border border-amber-400/40 bg-slate-900 p-0.5 text-xs font-bold"
+            >
+              {(['vi', 'en'] as const).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => {
+                    onPlayClick?.();
+                    setLang(code);
+                  }}
+                  className={`px-2.5 py-1 rounded-md uppercase transition-colors cursor-pointer ${
+                    lang === code
+                      ? 'bg-amber-400 text-slate-950 font-black'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {code === 'vi' ? 'VN Tiếng Việt' : 'EN English'}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onPlayClick?.();
+                setCapturingAction(null);
+                setKeyCaptureActive(false);
+                onClose();
+              }}
+              aria-label="Close settings"
+              className="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Top Tabs */}
         <div className="px-4 sm:px-5 pt-3 pb-2 border-b border-slate-800/80 flex flex-wrap gap-2 bg-slate-950/50">
           {(
             [
-              { id: 'controls', label: 'Điều Khiển', Icon: Keyboard },
-              { id: 'audio', label: 'Âm Thanh', Icon: Volume2 },
-              { id: 'graphics', label: 'Đồ Họa', Icon: Monitor },
-              { id: 'gameplay', label: 'Lối Chơi', Icon: Gamepad2 },
+              { id: 'controls', label: t('settings.tabControls'), Icon: Keyboard },
+              { id: 'audio', label: t('settings.tabAudio'), Icon: Volume2 },
+              { id: 'graphics', label: t('settings.tabGraphics'), Icon: Monitor },
+              { id: 'gameplay', label: t('settings.tabGameplay'), Icon: Gamepad2 },
             ] as const
           ).map(({ id, label, Icon }) => (
             <button
@@ -538,7 +565,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         {/* Footer */}
         <div className="px-5 py-3 border-t border-slate-800 bg-slate-950/75 flex items-center justify-between text-[11px] text-slate-400">
-          <span>Thay đổi được áp dụng tức thì không cần khởi động lại trận</span>
+          <span>
+            {isEn
+              ? 'Changes take effect immediately without restarting the match'
+              : 'Thay đổi được áp dụng tức thì không cần khởi động lại trận'}
+          </span>
           <button
             type="button"
             onClick={() => {
@@ -549,7 +580,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             }}
             className="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold cursor-pointer"
           >
-            Xong
+            {t('settings.done')}
           </button>
         </div>
       </div>

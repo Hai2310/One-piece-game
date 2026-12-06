@@ -28,7 +28,31 @@ export interface SessionPayload {
   exp: number;
 }
 
-export function issueSessionToken(uid: string, ttlMs = 7 * 24 * 60 * 60 * 1000): string {
+export const SESSION_COOKIE_NAME = 'gld_session';
+const DEFAULT_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function hashPassword(
+  plainPassword: string,
+  providedSalt?: string
+): { hash: string; salt: string } {
+  const salt = providedSalt ?? crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(plainPassword, salt, 64).toString('hex');
+  return { hash: derived, salt };
+}
+
+export function verifyPassword(
+  plainPassword: string,
+  storedHash: string,
+  storedSalt: string
+): boolean {
+  if (!plainPassword || !storedHash || !storedSalt) return false;
+  const derived = crypto.scryptSync(plainPassword, storedSalt, 64);
+  const expected = Buffer.from(storedHash, 'hex');
+  if (derived.length !== expected.length) return false;
+  return crypto.timingSafeEqual(derived, expected);
+}
+
+export function issueSessionToken(uid: string, ttlMs = DEFAULT_SESSION_TTL_MS): string {
   const payload: SessionPayload = {
     uid,
     exp: Date.now() + ttlMs,
@@ -109,17 +133,70 @@ export interface AuthenticatedRequest extends Request {
   authUser?: ServerUserAccount;
 }
 
+function parseCookieValue(cookieHeader: string | undefined, name: string): string | null {
+  if (!cookieHeader) return null;
+  const parts = cookieHeader.split(';');
+  for (const part of parts) {
+    const eq = part.indexOf('=');
+    if (eq <= 0) continue;
+    const k = part.slice(0, eq).trim();
+    if (k === name) {
+      try {
+        return decodeURIComponent(part.slice(eq + 1).trim());
+      } catch {
+        return part.slice(eq + 1).trim();
+      }
+    }
+  }
+  return null;
+}
+
+export function extractRequestSessionToken(req: Request): string | null {
+  const header = req.headers.authorization;
+  if (header && header.startsWith('Bearer ')) {
+    const bearer = header.slice('Bearer '.length).trim();
+    if (bearer) return bearer;
+  }
+  return parseCookieValue(req.headers.cookie, SESSION_COOKIE_NAME);
+}
+
+export function setSessionCookie(
+  req: Request,
+  res: Response,
+  token: string,
+  ttlMs = DEFAULT_SESSION_TTL_MS
+): void {
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').toLowerCase();
+  const isSecure = req.secure || forwardedProto.includes('https');
+  const maxAgeSec = Math.max(60, Math.floor(ttlMs / 1000));
+  const attrs = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${maxAgeSec}`,
+  ];
+  if (isSecure) attrs.push('Secure');
+  res.setHeader('Set-Cookie', attrs.join('; '));
+}
+
+export function clearSessionCookie(res: Response): void {
+  res.setHeader(
+    'Set-Cookie',
+    `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`
+  );
+}
+
 export function requireAuthMiddleware(
   req: AuthenticatedRequest,
   res: Response,
   next: NextFunction
 ): void {
-  const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) {
+  const token = extractRequestSessionToken(req);
+  if (!token) {
     res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ. Vui lòng thử lại.' });
     return;
   }
-  const token = header.slice('Bearer '.length).trim();
   const session = verifySessionToken(token);
   if (!session) {
     res.status(401).json({ error: 'Phiên đăng nhập đã hết hạn.' });

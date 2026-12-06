@@ -2,15 +2,18 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Award,
   BookOpen,
+  Check,
   Coins,
   Copy,
   CreditCard,
   Crown,
+  ExternalLink,
   Gem,
   Gift,
   Lock,
   Play,
   QrCode,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   Trophy,
@@ -54,6 +57,8 @@ import {
   type PayPalConfigResponse,
 } from '../network/LiveOpsClient';
 import { CharacterPortrait } from './FighterEmblem';
+import { useI18n } from '../i18n';
+import { VIETQR_MB_CONFIG } from '../../shared/vietqrConfig';
 
 export type ActiveLiveOpsModal =
   | null
@@ -75,6 +80,7 @@ interface PayPalButtonsNamespace {
       color?: 'gold' | 'blue' | 'silver' | 'white' | 'black';
       shape?: 'rect' | 'pill';
       label?: 'paypal' | 'checkout' | 'buynow' | 'pay';
+      tagline?: boolean;
       height?: number;
     };
     createOrder: () => Promise<string>;
@@ -130,6 +136,7 @@ interface LiveOpsModalsProps {
   onSwitchModal?: (modal: ActiveLiveOpsModal) => void;
   profile: ClientUserProfile | null;
   selectedFighter: FighterId;
+  onRequireAuth?: (reasonVi: string, reasonEn: string, afterAuth: () => void) => void;
   onSelectShowcaseFighter: (id: FighterId, skinId?: string) => void;
   onInspectHero?: (id: FighterId) => void;
   onTestShowcaseAwaken?: () => void;
@@ -149,10 +156,12 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
   onSwitchModal,
   profile,
   selectedFighter,
+  onRequireAuth,
   onSelectShowcaseFighter,
   onInspectHero,
   onTestShowcaseAwaken,
 }) => {
+  const { t, isEn } = useI18n();
   const [tierFilter, setTierFilter] = useState<ExcitementTier | 'ALL'>('ALL');
   const [focusedFighter, setFocusedFighter] = useState<FighterId>(selectedFighter);
   const [shopTab, setShopTab] = useState<'TOPUP' | 'RUNES' | 'SCROLLS' | 'COSMETICS' | 'WHEEL'>('TOPUP');
@@ -167,6 +176,9 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
   const [paypalSdkReady, setPaypalSdkReady] = useState(false);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [copiedRef, setCopiedRef] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [useStaticMbQr, setUseStaticMbQr] = useState(false);
+  const [bankTxRef, setBankTxRef] = useState('');
 
   const paypalButtonsContainerRef = useRef<HTMLDivElement | null>(null);
 
@@ -226,6 +238,7 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
         color: 'gold',
         shape: 'rect',
         label: 'paypal',
+        tagline: false,
         height: 42,
       },
       createOrder: async () => remoteOrderId,
@@ -264,7 +277,34 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
     };
   }, [activePayPalOrder, paypalSdkReady]);
 
+  // Poll VietQR order payment status automatically every 6s when an active VietQR order is displayed
+  useEffect(() => {
+    if (!activeOrder || activeModal !== 'SHOP_VIP') return;
+    const timer = window.setInterval(() => {
+      void liveOpsClient
+        .verifyVietQrOrder(activeOrder.order.orderId)
+        .then((res) => {
+          if (res.status === 'PAID') {
+            setActiveOrder(null);
+            setFeedback(res.message);
+          }
+        })
+        .catch(() => {
+          // Ignore background poll errors
+        });
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [activeOrder, activeModal]);
+
   if (!activeModal) return null;
+
+  const copyTextValue = (key: string, val: string) => {
+    void navigator.clipboard?.writeText(val);
+    setCopiedField(key);
+    window.setTimeout(() => {
+      setCopiedField((prev) => (prev === key ? null : prev));
+    }, 1800);
+  };
 
   const runAction = async (fn: () => Promise<void>, successMessage?: string) => {
     if (busy) return;
@@ -280,7 +320,7 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
     }
   };
 
-  const handleStartPayPalCheckout = (packageId: string) => {
+  const startPayPalOrderDirect = (packageId: string) => {
     void runAction(async () => {
       setActiveOrder(null);
       const created = await liveOpsClient.createPayPalOrder(packageId);
@@ -288,12 +328,38 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
     });
   };
 
-  const handleStartVietQrCheckout = (packageId: string) => {
+  const startVietQrOrderDirect = (packageId: string) => {
     void runAction(async () => {
       setActivePayPalOrder(null);
+      setUseStaticMbQr(false);
+      setBankTxRef('');
       const ord = await liveOpsClient.createTopUpOrder(packageId, 'VIETQR');
       setActiveOrder(ord);
     });
+  };
+
+  const handleStartPayPalCheckout = (packageId: string) => {
+    if (profile?.isGuest !== false && onRequireAuth) {
+      onRequireAuth(
+        'Vui lòng Đăng nhập hoặc Đăng ký tài khoản Hải Tặc trước khi thanh toán PayPal để bảo vệ Kim Cương & VIP vĩnh viễn!',
+        'Please Sign In or Register your Pirate Account before PayPal checkout so your Gems & VIP are permanently protected!',
+        () => startPayPalOrderDirect(packageId)
+      );
+      return;
+    }
+    startPayPalOrderDirect(packageId);
+  };
+
+  const handleStartVietQrCheckout = (packageId: string) => {
+    if (profile?.isGuest !== false && onRequireAuth) {
+      onRequireAuth(
+        'Vui lòng Đăng nhập hoặc Đăng ký tài khoản Hải Tặc trước khi quét mã VietQR MB Bank để lưu Kim Cương vĩnh viễn!',
+        'Please Sign In or Register your Pirate Account before VietQR MB Bank transfer so your Gems are permanently saved!',
+        () => startVietQrOrderDirect(packageId)
+      );
+      return;
+    }
+    startVietQrOrderDirect(packageId);
   };
 
   const ownedFighters = new Set<FighterId>(['luffy', ...(profile?.ownedFighters ?? [])]);
@@ -361,7 +427,13 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
 
           {onSwitchModal && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              {MODAL_NAV_ITEMS.map((nav) => {
+              {[
+                { id: 'ROSTER' as const, label: t('shop.navRoster') },
+                { id: 'SHOP_VIP' as const, label: t('shop.navShop') },
+                { id: 'BOUNTY_PASS' as const, label: t('shop.navPass') },
+                { id: 'QUESTS_LOGIN' as const, label: t('shop.navQuests') },
+                { id: 'LEADERBOARD' as const, label: t('shop.navTop100') },
+              ].map((nav) => {
                 const isCurrent = activeModal === nav.id;
                 return (
                   <button
@@ -916,7 +988,7 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
                         : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
                     }`}
                   >
-                    Thanh Toán PayPal, VIP & Nạp KC
+                    {t('shop.tabTopup')}
                   </button>
                   <button
                     type="button"
@@ -927,7 +999,7 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
                         : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
                     }`}
                   >
-                    Cửa Hàng Ngọc ({RUNE_CATALOG.length} Viên)
+                    {t('shop.tabRunes', { count: RUNE_CATALOG.length })}
                   </button>
                   <button
                     type="button"
@@ -938,7 +1010,7 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
                         : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
                     }`}
                   >
-                    Bí Kíp Chiêu Thức ({SKILL_SCROLL_CATALOG.length})
+                    {t('shop.tabScrolls', { count: SKILL_SCROLL_CATALOG.length })}
                   </button>
                   <button
                     type="button"
@@ -949,7 +1021,7 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
                         : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
                     }`}
                   >
-                    Hiệu Ứng K.O. & Khung Truy Nã
+                    {t('shop.tabCosmetics')}
                   </button>
                   <button
                     type="button"
@@ -960,16 +1032,19 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
                         : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
                     }`}
                   >
-                    Vòng Quay Hải Tặc Miễn Phí
+                    {t('shop.tabWheel')}
                   </button>
                 </div>
 
                 <div className="text-xs text-slate-400">
-                  Cổng thanh toán hỗ trợ:{' '}
+                  {t('shop.gateways')}{' '}
                   <span className="font-semibold text-sky-300">
-                    PayPal ({paypalConfig?.configured ? `Trực tiếp · ${paypalConfig.env.toUpperCase()}` : 'Chế độ xem trước Sandbox'})
+                    PayPal ({paypalConfig?.configured ? `${paypalConfig.env.toUpperCase()}` : 'Sandbox'})
                   </span>{' '}
-                  · <span className="font-semibold text-cyan-300">VietQR 24/7</span>
+                  ·{' '}
+                  <span className="font-semibold text-cyan-300">
+                    VietQR MB Bank ({VIETQR_MB_CONFIG.accountNumber})
+                  </span>
                 </div>
               </div>
 
@@ -977,12 +1052,15 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
                 <>
                   {/* Active PayPal Checkout Sheet */}
                   {activePayPalOrder && (
-                    <div className="rounded-xl border border-sky-400/45 bg-[#0c182c] p-5">
+                    <div
+                      data-testid="paypal-checkout-panel"
+                      className="rounded-xl border border-sky-400/50 bg-[#0c182c] p-5 shadow-xl"
+                    >
                       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <div className="inline-flex items-center gap-2 text-xs font-bold text-sky-300">
                             <CreditCard className="h-4 w-4" />
-                            THANH TOÁN PAYPAL AN TOÀN · ĐƠN #{activePayPalOrder.order.orderId}
+                            PAYPAL {paypalConfig?.env === 'live' ? 'LIVE' : 'CHECKOUT'} · #{activePayPalOrder.order.orderId}
                           </div>
                           <h4 className="font-display text-lg font-bold text-white">
                             {activePayPalOrder.packageName} ·{' '}
@@ -990,14 +1068,16 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
                               ${activePayPalOrder.order.amountUsd.toFixed(2)} USD
                             </span>
                           </h4>
-                          <p className="text-xs text-slate-300">
+                          <p className="text-xs text-slate-300 max-w-2xl">
                             {activePayPalOrder.livePayPalConfigured
-                              ? 'Bấm nút PayPal bên phải để đăng nhập và xác nhận thanh toán trực tiếp qua PayPal Orders API v2.'
-                              : 'Máy chủ đang ở chế độ xem trước (chưa cài PAYPAL_CLIENT_ID & PAYPAL_CLIENT_SECRET trong Settings -> Secrets). Bạn có thể bấm nút xác nhận thử nghiệm bên phải để kiểm tra luồng cộng Kim Cương / VIP tức thì.'}
+                              ? isEn
+                                ? 'Pay directly via the official PayPal button on the right, or open the PayPal checkout page in a new tab and click Verify once approved.'
+                                : 'Thanh toán trực tiếp bằng nút PayPal chính thức bên phải, hoặc mở trang PayPal Quốc Tế ở tab mới rồi bấm Kiểm Tra sau khi hoàn tất.'
+                              : 'Chế độ xem trước thanh toán PayPal.'}
                           </p>
                         </div>
 
-                        <div className="flex flex-col items-stretch gap-2.5 sm:min-w-[280px]">
+                        <div className="flex flex-col items-stretch gap-2.5 sm:min-w-[300px]">
                           {activePayPalOrder.livePayPalConfigured &&
                           activePayPalOrder.paypalOrderId ? (
                             <div
@@ -1005,6 +1085,39 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
                               className="min-h-[44px] w-full rounded-lg bg-white/5 p-1.5"
                             />
                           ) : null}
+
+                          {activePayPalOrder.approveUrl && (
+                            <a
+                              href={activePayPalOrder.approveUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#ffc439] hover:bg-[#f4b728] px-4 py-2.5 text-xs font-black text-slate-950 transition-colors"
+                            >
+                              <ExternalLink className="h-4 w-4" />
+                              <span>{t('shop.openPayPalTab')} (${activePayPalOrder.order.amountUsd.toFixed(2)})</span>
+                            </a>
+                          )}
+
+                          {activePayPalOrder.livePayPalConfigured &&
+                            activePayPalOrder.paypalOrderId && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  void runAction(async () => {
+                                    await liveOpsClient.capturePayPalOrder(
+                                      activePayPalOrder.order.orderId,
+                                      activePayPalOrder.paypalOrderId
+                                    );
+                                    setActivePayPalOrder(null);
+                                  }, isEn ? 'PayPal payment verified! Gems / VIP credited!' : 'Xác nhận thanh toán PayPal thành công! Đã cộng Kim Cương / VIP vào tài khoản!')
+                                }
+                                className="inline-flex items-center justify-center gap-2 rounded-lg border border-sky-400/50 bg-sky-500/20 hover:bg-sky-500/30 px-4 py-2 text-xs font-bold text-sky-200 cursor-pointer"
+                              >
+                                <RefreshCw className="h-3.5 w-3.5" />
+                                <span>{t('shop.verifyPayPalBtn')}</span>
+                              </button>
+                            )}
 
                           {!activePayPalOrder.livePayPalConfigured &&
                             activePayPalOrder.sandboxAvailable && (
@@ -1018,7 +1131,7 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
                                       activePayPalOrder.paypalOrderId
                                     );
                                     setActivePayPalOrder(null);
-                                  }, 'Đã xác nhận thanh toán PayPal (Sandbox) thành công! Đã cộng Kim Cương / Đặc quyền VIP vào tài khoản!')
+                                  }, 'Đã xác nhận thanh toán PayPal (Sandbox) thành công!')
                                 }
                                 className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#ffc439] px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-[#f4b728] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                               >
@@ -1032,63 +1145,248 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
                             onClick={() => setActivePayPalOrder(null)}
                             className="rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer"
                           >
-                            Đóng Đơn PayPal
+                            {isEn ? 'Close PayPal Order' : 'Đóng Đơn PayPal'}
                           </button>
                         </div>
                       </div>
                     </div>
                   )}
 
-                  {/* Active VietQR Checkout Panel */}
+                  {/* Active VietQR MB Bank (0363688435 - HOANG MINH HAI) Checkout Card */}
                   {activeOrder && (
-                    <div className="rounded-xl border border-cyan-400/40 bg-[#0e192d] p-5">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                          <div className="text-xs font-bold text-cyan-300">
-                            ĐƠN THANH TOÁN #{activeOrder.order.orderId} · CHUYỂN KHOẢN VIETQR 24/7
+                    <div
+                      data-testid="vietqr-checkout-panel"
+                      className="rounded-2xl border-2 border-cyan-400/55 bg-gradient-to-br from-[#0b162a] via-[#0e1b33] to-[#091222] p-5 shadow-2xl"
+                    >
+                      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center">
+                        {/* Left 4 cols: Scannable VietQR Image + Original MB Card Toggle */}
+                        <div className="lg:col-span-4 flex flex-col items-center">
+                          <div className="w-full max-w-[260px] rounded-2xl bg-white p-3 text-slate-900 shadow-xl">
+                            <div className="flex items-center justify-between px-1 pb-2 border-b border-slate-200 text-[11px] font-black">
+                              <span className="text-rose-600">VIETQR · NAPAS 247</span>
+                              <span className="text-blue-700">MB BANK</span>
+                            </div>
+                            <img
+                              src={
+                                useStaticMbQr
+                                  ? activeOrder.vietQrInstructions.fallbackQrAsset ||
+                                    VIETQR_MB_CONFIG.fallbackQrAsset
+                                  : activeOrder.vietQrInstructions.qrImageUrl ||
+                                    VIETQR_MB_CONFIG.fallbackQrAsset
+                              }
+                              onError={() => setUseStaticMbQr(true)}
+                              alt="VietQR MB Bank 0363688435 HOANG MINH HAI"
+                              className="mt-2 w-full aspect-square object-contain rounded-lg bg-white"
+                            />
+                            <div className="mt-2 text-center">
+                              <div className="text-xs font-black tracking-wide text-slate-900">
+                                {activeOrder.vietQrInstructions.accountHolder}
+                              </div>
+                              <div className="font-mono text-sm font-bold text-blue-700">
+                                {activeOrder.vietQrInstructions.accountNumber}
+                              </div>
+                            </div>
                           </div>
-                          <div className="mt-1 text-sm text-slate-200">
-                            Ngân hàng: <strong>{activeOrder.vietQrInstructions.bankName}</strong> · STK:{' '}
-                            <strong className="font-mono">{activeOrder.vietQrInstructions.accountNumber}</strong> ·
-                            Số tiền:{' '}
-                            <strong className="font-mono text-amber-300 tabular-nums">
-                              {activeOrder.vietQrInstructions.amountVnd.toLocaleString('en-US')}đ
-                            </strong>
-                          </div>
-                          <div className="mt-1 text-xs text-slate-300">
-                            Nội dung chuyển khoản chính xác:{' '}
-                            <strong className="font-mono text-amber-300">
-                              {activeOrder.vietQrInstructions.transferContent}
-                            </strong>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setUseStaticMbQr((v) => !v)}
+                            className="mt-2 text-[11px] font-semibold text-cyan-300 hover:underline cursor-pointer"
+                          >
+                            {useStaticMbQr
+                              ? isEn
+                                ? 'Switch to Auto-Amount VietQR'
+                                : 'Chuyển sang QR điền sẵn số tiền & nội dung'
+                              : isEn
+                                ? 'View Original MB Bank QR Card'
+                                : 'Xem thẻ QR MB Bank gốc'}
+                          </button>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          {activeOrder.sandboxAvailable && (
+                        {/* Right 8 cols: Copyable Bank Details + Verification Controls */}
+                        <div className="lg:col-span-8 space-y-3.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="inline-flex items-center gap-2 text-xs font-black tracking-wider text-cyan-300 uppercase">
+                              <QrCode className="h-4 w-4" />
+                              <span>{t('shop.vietqrScanTitle')}</span>
+                            </div>
+                            <span className="rounded-full border border-amber-400/40 bg-amber-400/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-amber-300">
+                              #{activeOrder.order.orderId}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                            <div className="rounded-xl border border-slate-700/80 bg-slate-950/80 p-3">
+                              <div className="text-[10px] font-bold uppercase text-slate-400">
+                                {t('shop.bankLabel')}
+                              </div>
+                              <div className="mt-0.5 font-bold text-white">
+                                {activeOrder.vietQrInstructions.bankName}
+                              </div>
+                            </div>
+
+                            <div className="rounded-xl border border-slate-700/80 bg-slate-950/80 p-3">
+                              <div className="text-[10px] font-bold uppercase text-slate-400">
+                                {t('shop.holderLabel')}
+                              </div>
+                              <div className="mt-0.5 font-bold text-amber-300">
+                                {activeOrder.vietQrInstructions.accountHolder}
+                              </div>
+                            </div>
+
+                            <div className="rounded-xl border border-slate-700/80 bg-slate-950/80 p-3 flex items-center justify-between gap-2">
+                              <div>
+                                <div className="text-[10px] font-bold uppercase text-slate-400">
+                                  {t('shop.accountLabel')}
+                                </div>
+                                <div className="mt-0.5 font-mono text-sm font-black text-cyan-300">
+                                  {activeOrder.vietQrInstructions.accountNumber}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  copyTextValue(
+                                    'stk',
+                                    activeOrder.vietQrInstructions.accountNumber
+                                  )
+                                }
+                                className="inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 text-[11px] font-bold text-slate-200 cursor-pointer"
+                              >
+                                {copiedField === 'stk' ? (
+                                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                                ) : (
+                                  <Copy className="h-3.5 w-3.5" />
+                                )}
+                                <span>
+                                  {copiedField === 'stk' ? t('shop.copiedBtn') : t('shop.copyBtn')}
+                                </span>
+                              </button>
+                            </div>
+
+                            <div className="rounded-xl border border-slate-700/80 bg-slate-950/80 p-3 flex items-center justify-between gap-2">
+                              <div>
+                                <div className="text-[10px] font-bold uppercase text-slate-400">
+                                  {t('shop.amountLabel')}
+                                </div>
+                                <div className="mt-0.5 font-mono text-sm font-black text-amber-300 tabular-nums">
+                                  {activeOrder.vietQrInstructions.amountVnd.toLocaleString('en-US')}đ
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  copyTextValue(
+                                    'amt',
+                                    String(activeOrder.vietQrInstructions.amountVnd)
+                                  )
+                                }
+                                className="inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 text-[11px] font-bold text-slate-200 cursor-pointer"
+                              >
+                                {copiedField === 'amt' ? (
+                                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                                ) : (
+                                  <Copy className="h-3.5 w-3.5" />
+                                )}
+                                <span>
+                                  {copiedField === 'amt' ? t('shop.copiedBtn') : t('shop.copyBtn')}
+                                </span>
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Exact Transfer Memo Banner */}
+                          <div className="rounded-xl border border-amber-400/50 bg-amber-500/12 p-3 flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <div className="text-[10px] font-bold uppercase text-amber-200">
+                                {t('shop.memoLabel')}
+                              </div>
+                              <div className="mt-0.5 font-mono text-base font-black tracking-wider text-amber-300">
+                                {activeOrder.vietQrInstructions.transferContent}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                copyTextValue(
+                                  'memo',
+                                  activeOrder.vietQrInstructions.transferContent
+                                )
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-xs font-black text-stone-950 cursor-pointer"
+                            >
+                              {copiedField === 'memo' ? (
+                                <Check className="h-3.5 w-3.5" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                              <span>
+                                {copiedField === 'memo' ? t('shop.copiedBtn') : t('shop.copyBtn')}
+                              </span>
+                            </button>
+                          </div>
+
+                          {/* Optional Bank Reference + Verify / Sandbox Actions */}
+                          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                            <input
+                              type="text"
+                              value={bankTxRef}
+                              onChange={(e) => setBankTxRef(e.target.value)}
+                              placeholder={
+                                isEn
+                                  ? 'Optional bank FT/ref code...'
+                                  : 'Mã giao dịch ngân hàng FT... (tùy chọn)'
+                              }
+                              maxLength={40}
+                              className="flex-1 min-w-[180px] rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-mono text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                            />
                             <button
                               type="button"
                               disabled={busy}
+                              data-testid="vietqr-verify-btn"
                               onClick={() =>
                                 void runAction(async () => {
-                                  await liveOpsClient.completeSandboxOrder(
-                                    activeOrder.order.orderId
+                                  const res = await liveOpsClient.verifyVietQrOrder(
+                                    activeOrder.order.orderId,
+                                    bankTxRef
                                   );
-                                  setActiveOrder(null);
-                                }, 'Thanh toán thử nghiệm (Sandbox) thành công! Đã cộng Kim Cương / VIP vào tài khoản!')
+                                  if (res.status === 'PAID') {
+                                    setActiveOrder(null);
+                                  }
+                                  setFeedback(res.message);
+                                })
                               }
-                              className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 whitespace-nowrap shrink-0 cursor-pointer"
+                              className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 px-4 py-2.5 text-xs font-black text-slate-950 cursor-pointer whitespace-nowrap"
                             >
                               <ShieldCheck className="h-4 w-4" />
-                              Xác Nhận Đã Chuyển Khoản (Sandbox)
+                              <span>{t('shop.iHaveTransferred')}</span>
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setActiveOrder(null)}
-                            className="rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 cursor-pointer"
-                          >
-                            Đóng Đơn
-                          </button>
+
+                            {activeOrder.sandboxAvailable && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  void runAction(async () => {
+                                    await liveOpsClient.completeSandboxOrder(
+                                      activeOrder.order.orderId
+                                    );
+                                    setActiveOrder(null);
+                                  }, 'Thanh toán thử nghiệm (Sandbox) thành công!')
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/50 bg-emerald-500/20 px-3 py-2 text-xs font-bold text-emerald-200 cursor-pointer whitespace-nowrap"
+                              >
+                                Sandbox Test
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => setActiveOrder(null)}
+                              className="rounded-xl border border-white/15 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer"
+                            >
+                              {isEn ? 'Close' : 'Đóng'}
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>

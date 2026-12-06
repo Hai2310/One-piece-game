@@ -7,7 +7,21 @@ import { RubberWorldShaderController } from './shaders/RubberWorldShader';
 import type { BossTelegraphZone, TreasureZoneNetState } from '../../shared/protocol';
 import type { GraphicsQuality, StageId, WeatherId } from './types';
 
-export const ARENA_RADIUS = 22;
+import {
+  ARENA_RADIUS,
+  WIDE_ARENA_SCALE,
+  computeArenaScaleForMode,
+  getActiveArenaRadius,
+  setActiveArenaRadius,
+} from './combatRules';
+
+export {
+  ARENA_RADIUS,
+  WIDE_ARENA_SCALE,
+  computeArenaScaleForMode,
+  getActiveArenaRadius,
+  setActiveArenaRadius,
+};
 
 interface DestructibleItem {
   group: THREE.Group;
@@ -61,7 +75,9 @@ export class Arena {
   public currentStage: StageId = 'onigashima';
   public onPropShattered?: (worldPos: THREE.Vector3, kind: 'crate' | 'pillar') => void;
 
-  // 5 Multi-World Jump Force / One Piece Stage Vistas
+  // 5 Multi-World Jump Force / One Piece Stage Vistas + Dynamic 2v2/3v3 Scale Root
+  private arenaScale = 1.0;
+  private islandScaleGroup = new THREE.Group();
   private pirateVistaGroup = new THREE.Group();
   private onigashimaSkullGroup = new THREE.Group();
   private timesSquareVistaGroup = new THREE.Group();
@@ -70,6 +86,14 @@ export class Arena {
   private dressrosaPetals!: THREE.Points;
   private dressrosaPetalGeo!: THREE.BufferGeometry;
   private dressrosaPetalMat!: THREE.PointsMaterial;
+  private fightingFishActors: Array<{ root: THREE.Group; phase: number; radius: number; speed: number }> = [];
+  private onigashimaLanterns: Array<{ mesh: THREE.Group; baseY: number; phase: number }> = [];
+  private floorEmblemMat!: THREE.MeshBasicMaterial;
+  private floorEmblemTex: THREE.CanvasTexture | null = null;
+  private marineBannerTex: THREE.CanvasTexture | null = null;
+  private stageEmbers!: THREE.Points;
+  private stageEmberGeo!: THREE.BufferGeometry;
+  private stageEmberMat!: THREE.PointsMaterial;
   private topDeckMat!: THREE.MeshStandardMaterial;
   private skyPortalGroup = new THREE.Group();
   private skyscraperTex: THREE.CanvasTexture | null = null;
@@ -164,6 +188,8 @@ export class Arena {
   ) {
     this.sharedCrackGeo.rotateX(-Math.PI / 2);
 
+    this.group.add(this.islandScaleGroup);
+
     this.pirateVistaGroup.visible = false;
     this.group.add(this.pirateVistaGroup);
     this.onigashimaSkullGroup.visible = true;
@@ -178,6 +204,8 @@ export class Arena {
     this.buildSkyAndAtmosphere();
     this.buildOcean();
     this.buildBattleIsland();
+    this.buildEngravedBattleFloorInlay();
+    this.buildStageAtmosphereEmbers();
     this.buildCoastalFoliageAndTrees();
     this.buildCliffWaterfall();
     this.buildPirateDockAndShip();
@@ -197,7 +225,7 @@ export class Arena {
   private buildSkyAndAtmosphere(): void {
     // Physical atmospheric scattering sky (`three/addons/objects/Sky.js`)
     this.sky = new Sky();
-    this.sky.scale.setScalar(440);
+    this.sky.scale.setScalar(560);
     const skyUniforms = this.sky.material.uniforms;
     skyUniforms['turbidity'].value = 6.5;
     skyUniforms['rayleigh'].value = 2.4;
@@ -264,7 +292,7 @@ export class Arena {
     // Single-pass GPU-shader-animated Grand Line Ocean:
     // Eliminates Water.js's full second scene render pass AND prevents blinding white HDR sun-glare behind P2!
     this.oceanTex = this.assets.oceanWater;
-    this.oceanGeo = new THREE.PlaneGeometry(380, 380, 48, 48);
+    this.oceanGeo = new THREE.PlaneGeometry(520, 520, 56, 56);
     this.oceanGeo.rotateX(-Math.PI / 2);
 
     this.oceanMat = new THREE.MeshStandardMaterial({
@@ -334,7 +362,7 @@ export class Arena {
     });
     const foamRing = new THREE.Mesh(foamGeo, this.foamMat);
     foamRing.position.y = -2.0;
-    this.group.add(foamRing);
+    this.islandScaleGroup.add(foamRing);
 
     // 3. Surging Cataclysm Ocean Flood Disc (rises across arena stone deck during Kaido Ultimate / Desperation!)
     const floodGeo = new THREE.CircleGeometry(ARENA_RADIUS - 0.15, 48);
@@ -371,7 +399,7 @@ export class Arena {
 
     this.tsunamiFloodGroup.position.y = -1.6;
     this.tsunamiFloodGroup.visible = false;
-    this.group.add(this.tsunamiFloodGroup);
+    this.islandScaleGroup.add(this.tsunamiFloodGroup);
   }
 
   public triggerTsunamiFlood(durationSec = 2.6): void {
@@ -495,7 +523,156 @@ export class Arena {
     innerRing.position.y = 0.022;
     islandGroup.add(innerRing);
 
-    this.group.add(islandGroup);
+    this.islandScaleGroup.add(islandGroup);
+  }
+
+  /**
+   * High-Resolution Procedural Anime Battle Medallion & Tactical Zone Rings (`1024x1024`).
+   * Gives every duel & 2v2/3v3 clash crisp visual orientation, West/East team crests, and Haki rune lines.
+   */
+  private buildEngravedBattleFloorInlay(): void {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 1024;
+    const ctx = canvas.getContext('2d')!;
+    const cx = 512;
+    const cy = 512;
+
+    ctx.clearRect(0, 0, 1024, 1024);
+    ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+
+    // Outer tactical boundary ring + 72 precision degree ticks
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 466, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 444, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (let i = 0; i < 72; i++) {
+      const a = (i / 72) * Math.PI * 2;
+      const major = i % 9 === 0;
+      const rIn = major ? 426 : 446;
+      const rOut = 466;
+      ctx.lineWidth = major ? 4.5 : 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * rIn, cy + Math.sin(a) * rIn);
+      ctx.lineTo(cx + Math.cos(a) * rOut, cy + Math.sin(a) * rOut);
+      ctx.stroke();
+    }
+
+    // Mid-range tactical ring (marks 2v2/3v3 flanking ring)
+    ctx.setLineDash([18, 12]);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 310, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // West & East Squad Spawn Sigils
+    for (const side of [-1, 1]) {
+      const sx = cx + side * 205;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(sx, cy, 46, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sx, cy, 34, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Center Grand Line Log Pose Compass Star
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 118, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      const tipR = k % 2 === 0 ? 114 : 78;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a + 0.2) * 26, cy + Math.sin(a + 0.2) * 26);
+      ctx.lineTo(cx + Math.cos(a) * tipR, cy + Math.sin(a) * tipR);
+      ctx.lineTo(cx + Math.cos(a - 0.2) * 26, cy + Math.sin(a - 0.2) * 26);
+      ctx.closePath();
+      ctx.stroke();
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    this.floorEmblemTex = tex;
+
+    const geo = new THREE.PlaneGeometry(ARENA_RADIUS * 1.9, ARENA_RADIUS * 1.9);
+    geo.rotateX(-Math.PI / 2);
+    this.floorEmblemMat = new THREE.MeshBasicMaterial({
+      map: tex,
+      color: 0xc084fc,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -2,
+    });
+    const inlayMesh = new THREE.Mesh(geo, this.floorEmblemMat);
+    inlayMesh.position.y = 0.026;
+    this.islandScaleGroup.add(inlayMesh);
+  }
+
+  /**
+   * 220 Floating Stage Atmosphere Embers / Haki Sparks / Ice Crystals / Sea Fireflies
+   */
+  private buildStageAtmosphereEmbers(): void {
+    const count = 220;
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 4 + Math.random() * 34;
+      pos[i * 3] = Math.cos(a) * r;
+      pos[i * 3 + 1] = 0.4 + Math.random() * 18;
+      pos[i * 3 + 2] = Math.sin(a) * r;
+    }
+    this.stageEmberGeo = new THREE.BufferGeometry();
+    this.stageEmberGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    this.stageEmberMat = new THREE.PointsMaterial({
+      color: 0xc084fc,
+      size: 0.32,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.stageEmbers = new THREE.Points(this.stageEmberGeo, this.stageEmberMat);
+    this.stageEmbers.frustumCulled = false;
+    this.group.add(this.stageEmbers);
+  }
+
+  public setArenaScale(scale: number): void {
+    const clamped = THREE.MathUtils.clamp(scale, 1.0, 1.65);
+    this.arenaScale = clamped;
+    setActiveArenaRadius(ARENA_RADIUS * clamped);
+
+    this.islandScaleGroup.scale.set(clamped, 1, clamped);
+    const vScaleY = 1 + (clamped - 1) * 0.36;
+    this.pirateVistaGroup.scale.set(clamped, vScaleY, clamped);
+    this.onigashimaSkullGroup.scale.set(clamped, vScaleY, clamped);
+    this.timesSquareVistaGroup.scale.set(clamped, vScaleY, clamped);
+    this.marinefordVistaGroup.scale.set(clamped, vScaleY, clamped);
+    this.dressrosaColosseumGroup.scale.set(clamped, vScaleY, clamped);
+
+    this.spawnProps();
+  }
+
+  public getArenaScale(): number {
+    return this.arenaScale;
   }
 
   /**
@@ -897,7 +1074,7 @@ export class Arena {
         halo,
         phase: i * 1.37,
       });
-      this.group.add(tGroup);
+      this.islandScaleGroup.add(tGroup);
     }
   }
 
@@ -1258,7 +1435,81 @@ export class Arena {
     }
 
     citadel.add(bastionBase, mainKeep, pagodaTier1, pagodaTier2, gullCrest);
+
+    // Painted "MARINE" + Gull Crest Banner across the Citadel Keep facade
+    const mCanvas = document.createElement('canvas');
+    mCanvas.width = 512;
+    mCanvas.height = 160;
+    const mCtx = mCanvas.getContext('2d')!;
+    mCtx.fillStyle = '#f8fafc';
+    mCtx.fillRect(0, 0, 512, 160);
+    mCtx.strokeStyle = '#1e3a8a';
+    mCtx.lineWidth = 10;
+    mCtx.strokeRect(5, 5, 502, 150);
+    mCtx.fillStyle = '#1e3a8a';
+    mCtx.font = '900 78px Impact, Arial Black, sans-serif';
+    mCtx.textAlign = 'center';
+    mCtx.textBaseline = 'middle';
+    mCtx.fillText('MARINE', 256, 86);
+    const mTex = new THREE.CanvasTexture(mCanvas);
+    mTex.colorSpace = THREE.SRGBColorSpace;
+    this.marineBannerTex = mTex;
+    const marineFacadeSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(14.5, 4.4),
+      new THREE.MeshBasicMaterial({ map: mTex })
+    );
+    marineFacadeSign.position.set(0, 12.2, 3.28);
+    citadel.add(marineFacadeSign);
+
+    // Sengoku Execution Scaffold Towers flanking the Citadel Plaza
+    for (const side of [-1, 1]) {
+      const scaffold = new THREE.Group();
+      scaffold.position.set(side * 10.5, 0, 5.2);
+      for (const lx of [-1.1, 1.1]) {
+        for (const lz of [-1.1, 1.1]) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 11.5, 6), ironMat);
+          leg.position.set(lx, 5.75, lz);
+          scaffold.add(leg);
+        }
+      }
+      const platform = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.45, 3.2), goldCrestMat);
+      platform.position.y = 11.5;
+      scaffold.add(platform);
+      citadel.add(scaffold);
+    }
+
     this.marinefordVistaGroup.add(citadel);
+
+    // Anchored Marine Battleships in the Bay Horizon
+    const shipHullMat = new THREE.MeshStandardMaterial({
+      color: 0x334155,
+      roughness: 0.58,
+      metalness: 0.35,
+    });
+    const shipSailMat = new THREE.MeshToonMaterial({
+      color: 0xf8fafc,
+      gradientMap: this.assets.toonGradient3,
+      side: THREE.DoubleSide,
+    });
+    for (const bCfg of [
+      { x: -30, z: -26, rotY: 0.55 },
+      { x: 31, z: -25, rotY: -0.58 },
+      { x: 36, z: 12, rotY: -1.85 },
+    ]) {
+      const warship = new THREE.Group();
+      const hull = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 1.7, 13.5, 10), shipHullMat);
+      hull.rotation.x = Math.PI / 2;
+      hull.scale.set(1, 1, 0.6);
+      hull.position.y = 0.8;
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.4, 4.8), wallStoneMat);
+      bridge.position.set(0, 2.8, -1.5);
+      const sail = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 5.4), shipSailMat);
+      sail.position.set(0, 6.8, 1.2);
+      warship.add(hull, bridge, sail);
+      warship.position.set(bCfg.x, -2.1, bCfg.z);
+      warship.rotation.y = bCfg.rotY;
+      this.marinefordVistaGroup.add(warship);
+    }
 
     // 2. 6 Colossal Frozen Tsunami Ice Glaciers ringing the bay
     const glacierMat = new THREE.MeshStandardMaterial({
@@ -1385,7 +1636,56 @@ export class Arena {
     toriiCross.position.set(0, 28.4, 5.5);
     skullRoot.add(toriiPillarL, toriiPillarR, toriiCross);
 
+    // Conqueror Haki Violet-Crimson Halo Ring + Magma Base Fissure behind Skull Dome
+    const hakiHalo = new THREE.Mesh(
+      new THREE.RingGeometry(17.5, 21.5, 48),
+      new THREE.MeshBasicMaterial({
+        color: 0xa855f7,
+        transparent: true,
+        opacity: 0.38,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    hakiHalo.position.set(0, 14.5, -2.5);
+    skullRoot.add(hakiHalo);
+
+    const magmaRim = new THREE.Mesh(
+      new THREE.RingGeometry(14.5, 19.2, 40),
+      new THREE.MeshBasicMaterial({
+        color: 0xf97316,
+        transparent: true,
+        opacity: 0.46,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    magmaRim.rotation.x = -Math.PI / 2;
+    magmaRim.position.set(0, 1.65, 2.5);
+    skullRoot.add(magmaRim);
+
     this.onigashimaSkullGroup.add(skullRoot);
+
+    // 8 Drifting Wano Sky Lanterns ("Chochin") around Onigashima Night Sky
+    const lanternBodyMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+    const lanternCapMat = new THREE.MeshBasicMaterial({ color: 0x7f1d1d });
+    for (let l = 0; l < 8; l++) {
+      const ang = -Math.PI * 0.85 + (l / 7) * Math.PI * 1.7;
+      const dist = 26 + (l % 3) * 5.5;
+      const baseY = 6.5 + (l % 4) * 2.8;
+      const lg = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.05, 10), lanternBodyMat);
+      const capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.14, 10), lanternCapMat);
+      capTop.position.y = 0.55;
+      const capBot = capTop.clone();
+      capBot.position.y = -0.55;
+      lg.add(body, capTop, capBot);
+      lg.position.set(Math.cos(ang) * dist, baseY, Math.sin(ang) * dist);
+      this.onigashimaSkullGroup.add(lg);
+      this.onigashimaLanterns.push({ mesh: lg, baseY, phase: l * 1.15 });
+    }
 
     // 2. Jagged Obsidian Rooftop Spires around the island rim
     const cragMat = new THREE.MeshToonMaterial({
@@ -1456,6 +1756,45 @@ export class Arena {
       this.dressrosaColosseumGroup.add(segment);
     }
 
+    // 6 Horned Fighting Fish ("Cá Đấu Sĩ") circling in the Corrida Colosseum water moat!
+    const fishBodyMat = new THREE.MeshToonMaterial({
+      color: 0x1e293b,
+      gradientMap: this.assets.toonGradient3,
+    });
+    const fishHornMat = new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      roughness: 0.3,
+      metalness: 0.25,
+    });
+    const fishEyeMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+    for (let f = 0; f < 6; f++) {
+      const fish = new THREE.Group();
+      const dorsalFin = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.2, 4), fishBodyMat);
+      dorsalFin.position.set(0, 0.75, 0);
+      dorsalFin.rotation.x = -0.35;
+      const backHump = new THREE.Mesh(new THREE.SphereGeometry(1.35, 10, 8), fishBodyMat);
+      backHump.scale.set(0.75, 0.65, 1.75);
+      backHump.position.y = -0.35;
+      for (const sx of [-0.55, 0.55]) {
+        const bullHorn = new THREE.Mesh(new THREE.ConeGeometry(0.2, 1.45, 7), fishHornMat);
+        bullHorn.position.set(sx, 0.35, 1.55);
+        bullHorn.rotation.x = 0.65;
+        bullHorn.rotation.z = sx * -0.45;
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), fishEyeMat);
+        eye.position.set(sx * 0.85, 0.05, 1.4);
+        fish.add(bullHorn, eye);
+      }
+      fish.add(dorsalFin, backHump);
+      fish.scale.setScalar(1.65);
+      this.dressrosaColosseumGroup.add(fish);
+      this.fightingFishActors.push({
+        root: fish,
+        phase: (f / 6) * Math.PI * 2,
+        radius: 26.2 + (f % 2) * 2.8,
+        speed: 0.34 + (f % 3) * 0.06,
+      });
+    }
+
     // Drifting Dressrosa Sunflower Petals
     const petalCount = 180;
     const petalPos = new Float32Array(petalCount * 3);
@@ -1496,22 +1835,32 @@ export class Arena {
       this.topDeckMat.color.setHex(0x64748b);
       this.topDeckMat.roughness = 0.36; // Wet asphalt reflection!
       this.dangerRingMat.color.setHex(0x38bdf8);
+      this.floorEmblemMat?.color.setHex(0x38bdf8);
+      this.stageEmberMat?.color.setHex(0x38bdf8);
     } else if (stage === 'marineford') {
       this.topDeckMat.color.setHex(0xe2e8f0);
       this.topDeckMat.roughness = 0.72;
       this.dangerRingMat.color.setHex(0xf97316);
+      this.floorEmblemMat?.color.setHex(0xfbbf24);
+      this.stageEmberMat?.color.setHex(0xbae6fd);
     } else if (stage === 'onigashima') {
       this.topDeckMat.color.setHex(0x94a3b8);
       this.topDeckMat.roughness = 0.84;
       this.dangerRingMat.color.setHex(0xa855f7);
+      this.floorEmblemMat?.color.setHex(0xc084fc);
+      this.stageEmberMat?.color.setHex(0xe879f9);
     } else if (stage === 'dressrosa') {
       this.topDeckMat.color.setHex(0xfef3c7);
       this.topDeckMat.roughness = 0.76;
       this.dangerRingMat.color.setHex(0xf59e0b);
+      this.floorEmblemMat?.color.setHex(0xf59e0b);
+      this.stageEmberMat?.color.setHex(0xfde047);
     } else {
       this.topDeckMat.color.setHex(0xffffff);
       this.topDeckMat.roughness = 0.84;
       this.dangerRingMat.color.setHex(0xff5a2a);
+      this.floorEmblemMat?.color.setHex(0x2dd4bf);
+      this.stageEmberMat?.color.setHex(0x67e8f9);
     }
 
     this.applyWeather(this.currentWeather, scene, sunLight, hemiLight, rimLight);
@@ -1571,7 +1920,7 @@ export class Arena {
    * Spawns a radial fractured stone crater decal (`nứt sàn`) on heavy slams & Ultimates!
    */
   public spawnGroundCrack(worldPos: THREE.Vector3, radiusScale = 4.2, glowHex = 0xf59e0b): void {
-    if (Math.hypot(worldPos.x, worldPos.z) > ARENA_RADIUS - 1.2) return;
+    if (Math.hypot(worldPos.x, worldPos.z) > getActiveArenaRadius() - 1.2) return;
     const slot = this.groundCracks[this.nextCrackIdx];
     this.nextCrackIdx = (this.nextCrackIdx + 1) % this.groundCracks.length;
 
@@ -1954,9 +2303,11 @@ export class Arena {
     }
     this.props = [];
 
-    for (let i = 0; i < 8; i++) {
-      const angle = (i / 8) * Math.PI * 2 + 0.28;
-      const r = 15.2 + (i % 2) * 2.2;
+    const s = this.arenaScale;
+    const crateCount = s > 1.2 ? 12 : 8;
+    for (let i = 0; i < crateCount; i++) {
+      const angle = (i / crateCount) * Math.PI * 2 + 0.28;
+      const r = (15.2 + (i % 2) * 2.2) * s;
       const x = Math.cos(angle) * r;
       const z = Math.sin(angle) * r;
 
@@ -1994,9 +2345,10 @@ export class Arena {
       });
     }
 
-    for (let i = 0; i < 4; i++) {
-      const angle = (i / 4) * Math.PI * 2 + Math.PI / 4;
-      const r = 18.2;
+    const pillarCount = s > 1.2 ? 6 : 4;
+    for (let i = 0; i < pillarCount; i++) {
+      const angle = (i / pillarCount) * Math.PI * 2 + Math.PI / 4;
+      const r = 18.2 * s;
       const x = Math.cos(angle) * r;
       const z = Math.sin(angle) * r;
 
@@ -2202,6 +2554,46 @@ export class Arena {
         pPos.setY(i, py);
       }
       pPos.needsUpdate = true;
+
+      for (const fish of this.fightingFishActors) {
+        const fa = elapsed * fish.speed + fish.phase;
+        const fx = Math.cos(fa) * fish.radius;
+        const fz = Math.sin(fa) * fish.radius;
+        const rawWave = Math.sin(elapsed * 2.4 + fish.phase * 3);
+        const breach = rawWave > 0 ? rawWave * 2.35 : rawWave * 0.45;
+        fish.root.position.set(fx, -1.25 + breach, fz);
+        fish.root.rotation.y = -fa;
+        fish.root.rotation.x = Math.cos(elapsed * 2.4 + fish.phase * 3) * -0.28;
+      }
+    }
+
+    if (this.onigashimaSkullGroup.visible) {
+      for (const l of this.onigashimaLanterns) {
+        l.mesh.position.y = l.baseY + Math.sin(elapsed * 1.3 + l.phase) * 0.75;
+        l.mesh.rotation.y = elapsed * 0.4 + l.phase;
+      }
+    }
+
+    if (this.stageEmberGeo && this.currentQuality !== 'low') {
+      this.stageEmbers.visible = true;
+      const ePos = this.stageEmberGeo.attributes.position as THREE.BufferAttribute;
+      const maxR = getActiveArenaRadius() * 1.35;
+      for (let i = 0; i < ePos.count; i++) {
+        let ey = ePos.getY(i) + (0.85 + (i % 3) * 0.35) * dt;
+        let ex = ePos.getX(i) + Math.sin(elapsed * 1.1 + i) * 0.45 * dt;
+        if (ey > 19) {
+          ey = 0.3;
+          const a = Math.random() * Math.PI * 2;
+          const r = 3 + Math.random() * maxR;
+          ex = Math.cos(a) * r;
+          ePos.setZ(i, Math.sin(a) * r);
+        }
+        ePos.setX(i, ex);
+        ePos.setY(i, ey);
+      }
+      ePos.needsUpdate = true;
+    } else if (this.stageEmbers) {
+      this.stageEmbers.visible = false;
     }
     this.dangerRingMat.opacity =
       0.34 + edgeDangerFactor * 0.45 + Math.sin(elapsed * 5.2) * 0.1;
@@ -2248,7 +2640,7 @@ export class Arena {
 
       if (
         d.mesh.position.y < 0.22 &&
-        Math.hypot(d.mesh.position.x, d.mesh.position.z) < ARENA_RADIUS
+        Math.hypot(d.mesh.position.x, d.mesh.position.z) < getActiveArenaRadius()
       ) {
         d.mesh.position.y = 0.22;
         d.vel.y *= -0.35;
@@ -2289,6 +2681,11 @@ export class Arena {
     this.waterfallMat.dispose();
     this.topDeckMat.dispose();
     this.rubberDeckCapGeo?.dispose();
+    this.floorEmblemTex?.dispose();
+    this.floorEmblemMat?.dispose();
+    this.marineBannerTex?.dispose();
+    this.stageEmberGeo?.dispose();
+    this.stageEmberMat?.dispose();
     this.skyscraperTex?.dispose();
     for (const c of this.groundCracks) {
       c.mat.dispose();

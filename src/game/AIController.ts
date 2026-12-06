@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Fighter } from './Fighter';
 import type { AIDifficulty, SkillSlot, TrainingDummyMode } from './types';
-import { ARENA_RADIUS } from './Arena';
+import { getActiveArenaRadius } from './Arena';
 import { resolveNextComboMove } from './combatRules';
 
 interface AIProfile {
@@ -84,7 +84,7 @@ export class AIController {
 
     // Keep dummy safely inside island if knocked toward cliff edge
     const distFromCenter = Math.hypot(dummy.position.x, dummy.position.z);
-    if (distFromCenter > ARENA_RADIUS - 3.0) {
+    if (distFromCenter > getActiveArenaRadius() - 3.0) {
       _move.set(-dummy.position.x, 0, -dummy.position.z).normalize();
       return _move;
     }
@@ -149,7 +149,7 @@ export class AIController {
 
     // 1. Cliff-edge self-preservation
     const distFromCenter = Math.hypot(ai.position.x, ai.position.z);
-    if (distFromCenter > ARENA_RADIUS - 3.6) {
+    if (distFromCenter > getActiveArenaRadius() - 3.6) {
       const toCenter = new THREE.Vector3(-ai.position.x, 0, -ai.position.z).normalize();
       _move.copy(toCenter);
       if (ai.position.y < -0.2 && ai.spec.id === 'sanji') {

@@ -10,6 +10,7 @@ import {
 import type { OnlineQueueMode } from '../../shared/protocol';
 import type { ClientUserProfile, RealtimeStateSnapshot } from '../network/LiveOpsClient';
 import { RankEmblem } from './RankEmblem';
+import { useI18n } from '../i18n';
 
 interface RankedArenaScreenProps {
   profile: ClientUserProfile | null;
@@ -56,11 +57,19 @@ export const RankedArenaScreen: React.FC<RankedArenaScreenProps> = ({
   rtState,
   onJoinOnlineQueue,
 }) => {
+  const { t, isEn } = useI18n();
   const [selectedQueue, setSelectedQueue] = useState<RankedQueueMode>('RANKED_1V1');
   const rankedMap = normalizeRankedRp(profile?.rankedRp);
   const currentRp = rankedMap[selectedQueue];
   const currentRank = getRankFromRp(currentRp);
-  const activeModeMeta = QUEUE_MODES.find((m) => m.id === selectedQueue) ?? QUEUE_MODES[0];
+  const localizedModes = QUEUE_MODES.map((m) =>
+    m.id === 'RANKED_1V1'
+      ? { ...m, label: t('ranked.mode1v1'), subtitle: t('ranked.mode1v1Desc') }
+      : m.id === 'TREASURE_RUSH_2V2'
+        ? { ...m, label: t('ranked.mode2v2'), subtitle: t('ranked.mode2v2Desc'), badge: isEn ? '2V2 CHESTS' : '2V2 RƯƠNG' }
+        : { ...m, label: t('ranked.mode3v3'), subtitle: t('ranked.mode3v3Desc') }
+  );
+  const activeModeMeta = localizedModes.find((m) => m.id === selectedQueue) ?? localizedModes[0];
 
   const wins = profile?.wins ?? 0;
   const losses = profile?.losses ?? 0;
@@ -78,21 +87,21 @@ export const RankedArenaScreen: React.FC<RankedArenaScreenProps> = ({
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-amber-400/15 border border-amber-400/40 px-3 py-0.5 text-[11px] font-bold uppercase tracking-widest text-amber-300">
               <Crown className="w-3.5 h-3.5" />
-              Mùa Giải 1 · Tân Thế Giới · 100% Kỹ Năng Công Bằng
+              {t('ranked.seasonBadge')}
             </div>
             <h1 className="mt-2 font-display text-2xl sm:text-3xl font-black tracking-wide text-white uppercase">
-              Đấu Hạng Đại Hải Trình
+              {t('ranked.title')}
             </h1>
             <p className="text-xs text-slate-300 mt-1">
-              6 Bậc Danh Hiệu Hải Tặc × 6 Cấp (VI → I) · Xếp hạng độc lập cho cả 1vs1, 2vs2 Cướp Kho Báu &amp; 3vs3 · Đang có {rtState.onlinePlayers} thuyền trưởng trực tuyến
+              {t('ranked.subtitle', { online: rtState.onlinePlayers })}
             </p>
           </div>
           <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-xs">
             <Shield className="w-5 h-5 text-sky-300 shrink-0" />
             <div>
-              <div className="font-bold text-white">Khiên Bảo Hộ Bậc Hạng</div>
+              <div className="font-bold text-white">{t('ranked.shieldTitle')}</div>
               <div className="text-[11px] text-slate-400">
-                Thua trận không rớt xuống dưới sàn bậc hiện tại
+                {t('ranked.shieldDesc')}
               </div>
             </div>
           </div>
@@ -101,7 +110,7 @@ export const RankedArenaScreen: React.FC<RankedArenaScreenProps> = ({
 
       {/* 3 Ranked Queue Tabs */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        {QUEUE_MODES.map((m) => {
+        {localizedModes.map((m) => {
           const Icon = m.Icon;
           const qRp = rankedMap[m.id];
           const qRank = getRankFromRp(qRp);
@@ -162,12 +171,12 @@ export const RankedArenaScreen: React.FC<RankedArenaScreenProps> = ({
           {/* RP Progress Bar */}
           <div className="rounded-xl border border-slate-800 bg-[#080d1a] p-4">
             <div className="flex items-center justify-between text-xs font-bold">
-              <span className="text-slate-300">Điểm Xếp Hạng (RP)</span>
+              <span className="text-slate-300">{t('ranked.rpLabel')}</span>
               <span className="font-mono text-amber-300 tabular-nums">
                 {currentRp} RP{' '}
                 {currentRank.isMax
-                  ? `(Huyền Thoại +${currentRank.rpInDivision})`
-                  : `(${currentRank.rpInDivision}/100 lên cấp kế)`}
+                  ? `(${isEn ? 'Legend' : 'Huyền Thoại'} +${currentRank.rpInDivision})`
+                  : `(${currentRank.rpInDivision}/100)`}
               </span>
             </div>
             <div className="mt-2 h-3 w-full overflow-hidden rounded-full bg-slate-900 border border-slate-800">
@@ -180,27 +189,27 @@ export const RankedArenaScreen: React.FC<RankedArenaScreenProps> = ({
               />
             </div>
             <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
-              <span>Thắng: +25 RP (+tối đa +15 chuỗi thắng)</span>
-              <span>Thua: -18 RP</span>
+              <span>{isEn ? 'Win: +25 RP (+up to +15 streak)' : 'Thắng: +25 RP (+tối đa +15 chuỗi thắng)'}</span>
+              <span>{isEn ? 'Loss: -18 RP' : 'Thua: -18 RP'}</span>
             </div>
           </div>
 
           {/* Season Stats Row */}
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="rounded-lg border border-slate-800 bg-[#0b101d] p-2.5">
-              <div className="text-[10px] text-slate-400 uppercase font-bold">Thắng / Thua</div>
+              <div className="text-[10px] text-slate-400 uppercase font-bold">{t('ranked.winLoss')}</div>
               <div className="mt-0.5 font-mono text-sm font-black text-white">
                 {wins} / {losses}
               </div>
             </div>
             <div className="rounded-lg border border-slate-800 bg-[#0b101d] p-2.5">
-              <div className="text-[10px] text-slate-400 uppercase font-bold">Tỷ Lệ Thắng</div>
+              <div className="text-[10px] text-slate-400 uppercase font-bold">{t('ranked.winRate')}</div>
               <div className="mt-0.5 font-mono text-sm font-black text-emerald-300">
                 {winRatePct}%
               </div>
             </div>
             <div className="rounded-lg border border-slate-800 bg-[#0b101d] p-2.5">
-              <div className="text-[10px] text-slate-400 uppercase font-bold">Chuỗi Thắng</div>
+              <div className="text-[10px] text-slate-400 uppercase font-bold">{t('ranked.streak')}</div>
               <div className="mt-0.5 font-mono text-sm font-black text-amber-300 flex items-center justify-center gap-1">
                 <Flame className="w-3.5 h-3.5 text-orange-400" />
                 {profile?.winStreak ?? 0}
@@ -208,15 +217,22 @@ export const RankedArenaScreen: React.FC<RankedArenaScreenProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            data-testid="ranked-find-match-btn"
-            onClick={() => onJoinOnlineQueue(selectedQueue)}
-            className="w-full flex items-center justify-center gap-2.5 py-3.5 px-5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-stone-950 font-display text-base font-black uppercase tracking-wider shadow-xl cursor-pointer transition-transform active:scale-[0.99]"
-          >
-            <Trophy className="w-5 h-5" />
-            <span>TÌM TRẬN XẾP HẠNG ({activeModeMeta.badge})</span>
-          </button>
+          <div className="space-y-2">
+            <button
+              type="button"
+              data-testid="ranked-find-match-btn"
+              onClick={() => onJoinOnlineQueue(selectedQueue)}
+              className="w-full flex items-center justify-center gap-2.5 py-3.5 px-5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-stone-950 font-display text-base font-black uppercase tracking-wider shadow-xl cursor-pointer transition-transform active:scale-[0.99]"
+            >
+              <Trophy className="w-5 h-5" />
+              <span>{t('ranked.findMatch', { badge: activeModeMeta.badge })}</span>
+            </button>
+            {profile?.isGuest !== false && (
+              <p className="text-[11px] text-center text-amber-300/90">
+                {t('ranked.loginHint')}
+              </p>
+            )}
+          </div>
         </div>
 
         {/* Right 7 cols: Full 6-Tier x VI..I Ladder Strip + Season Cosmetic Rewards */}
@@ -224,9 +240,9 @@ export const RankedArenaScreen: React.FC<RankedArenaScreenProps> = ({
           <div className="flex items-center justify-between">
             <h3 className="font-display text-base font-black text-white uppercase tracking-wide flex items-center gap-2">
               <Award className="w-4 h-4 text-amber-300" />
-              <span>Bản Đồ 6 Bậc Rank Hải Tặc (Mỗi Bậc Từ VI → I)</span>
+              <span>{t('ranked.ladderMap')}</span>
             </h3>
-            <span className="text-[11px] text-slate-400">600 RP / Bậc</span>
+            <span className="text-[11px] text-slate-400">600 RP / {isEn ? 'Tier' : 'Bậc'}</span>
           </div>
 
           <div className="space-y-2.5">

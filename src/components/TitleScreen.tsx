@@ -23,7 +23,8 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { STAGE_LABELS, STAGE_ORDER } from '../game/combatRules';
+import { STAGE_ORDER } from '../game/combatRules';
+import { useI18n } from '../i18n';
 import { getCharactersData } from '../game/specsLoader';
 import {
   EXCITEMENT_TIER_ORDER,
@@ -89,6 +90,7 @@ interface TitleScreenProps {
   onOpenModelStudio: () => void;
   onInspectHero: (id: FighterId) => void;
   onLinkGoogle: () => void;
+  onOpenAuth?: () => void;
   onJoinOnlineQueue: (mode: OnlineQueueMode) => void;
   onCreatePrivateRoom: (mode: OnlineQueueMode) => void;
   onJoinPrivateRoom: (code: string) => void;
@@ -133,10 +135,12 @@ export function TitleScreen({
   onOpenModelStudio,
   onInspectHero,
   onLinkGoogle,
+  onOpenAuth,
   onJoinOnlineQueue,
   onCreatePrivateRoom,
   onJoinPrivateRoom,
 }: TitleScreenProps) {
+  const { lang, setLang, isEn, t, stageLabel } = useI18n();
   const [hubScreen, setHubScreen] = useState<HubScreenId>('LOBBY_3D');
   const [pickingSide, setPickingSide] = useState<1 | 2>(1);
   const [pickingRoleIdx, setPickingRoleIdx] = useState<0 | 1 | 2>(0);
@@ -234,18 +238,18 @@ export function TitleScreen({
       />
 
       {/* ==================== PERSISTENT 3-ZONE TOP NAVIGATION BAR ==================== */}
-      <header className="relative z-10 pointer-events-auto flex items-center justify-between gap-3 xl:gap-6 px-4 xl:px-6 py-3 bg-[#090d18]/95 border-b border-amber-400/25 min-w-0">
+      <header className="relative z-10 pointer-events-auto flex items-center justify-between gap-2.5 2xl:gap-5 px-3.5 xl:px-5 py-2.5 bg-[#090d18]/95 border-b border-amber-400/25 min-w-0">
         {/* Zone 1: Single-line Brand Wordmark */}
         <button
           type="button"
           onClick={() => switchScreen('LOBBY_3D')}
-          className="font-display text-lg xl:text-2xl font-black tracking-wider text-amber-300 hover:text-amber-200 whitespace-nowrap shrink-0 cursor-pointer"
+          className="font-display text-base xl:text-xl 2xl:text-2xl font-black tracking-wider text-amber-300 hover:text-amber-200 whitespace-nowrap shrink-0 cursor-pointer"
         >
           GRAND LINE DUEL 3D
         </button>
 
         {/* Zone 2: Dedicated Multi-Page Screen Navigation Links */}
-        <nav className="hidden lg:flex items-center gap-4 xl:gap-6 text-xs font-semibold min-w-0">
+        <nav className="hidden xl:flex flex-1 items-center justify-center gap-3 2xl:gap-5 overflow-x-auto text-xs font-semibold min-w-0 px-2">
           <button
             type="button"
             onClick={() => switchScreen('LOBBY_3D')}
@@ -255,7 +259,7 @@ export function TitleScreen({
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            Sảnh Chính 3D
+            {t('nav.lobby')}
           </button>
           <button
             type="button"
@@ -266,7 +270,7 @@ export function TitleScreen({
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            Kho Tướng ({characters.length})
+            {t('nav.fighters', { count: characters.length })}
           </button>
           <button
             type="button"
@@ -278,7 +282,7 @@ export function TitleScreen({
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            Đấu Hạng
+            {t('nav.ranked')}
           </button>
           <button
             type="button"
@@ -290,7 +294,7 @@ export function TitleScreen({
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            Chế Độ Khác
+            {t('nav.modes')}
           </button>
           <button
             type="button"
@@ -301,7 +305,7 @@ export function TitleScreen({
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            Cửa Hàng &amp; PayPal
+            {t('nav.shop')}
           </button>
           <button
             type="button"
@@ -314,31 +318,31 @@ export function TitleScreen({
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            Bounty Pass &amp; Sự Kiện
+            {t('nav.events')}
           </button>
         </nav>
 
-        {/* Zone 3: Account Bounty, Currencies & Primary Action */}
-        <div className="flex items-center gap-2 xl:gap-3 shrink-0 min-w-0">
-          <div className="hidden sm:flex items-center gap-2.5 text-xs text-slate-200 tabular-nums">
+        {/* Zone 3: Account Bounty, Currencies, EN/VN Switcher & Auth */}
+        <div className="flex items-center gap-2 shrink-0 min-w-0">
+          <div className="hidden sm:flex items-center gap-2 text-xs text-slate-200 tabular-nums">
             <button
               type="button"
               onClick={onOpenWantedPoster}
-              title="Mở & Tải Tấm Truy Nã Cá Nhân PNG"
-              className="flex items-center gap-1.5 text-left hover:text-amber-300 cursor-pointer whitespace-nowrap"
+              title={t('nav.wantedPng')}
+              className="hidden 2xl:flex items-center gap-1.5 text-left hover:text-amber-300 cursor-pointer whitespace-nowrap"
             >
               <Share2 className="w-3.5 h-3.5 text-amber-400" />
-              <span className="font-bold text-white max-w-[120px] truncate">
-                {profile?.username ?? 'Thuyền Trưởng'}
+              <span className="font-bold text-white max-w-[110px] truncate">
+                {profile?.username ?? t('nav.captainDefault')}
               </span>
               <span aria-hidden="true">·</span>
               <span className={`font-bold ${rankTextColor}`}>
                 ฿{formatBountyCompact(profile?.bountyElo ?? 30_000_000)}
               </span>
+              <span aria-hidden="true" className="text-slate-600 ml-0.5">
+                /
+              </span>
             </button>
-            <span aria-hidden="true" className="text-slate-600">
-              /
-            </span>
             <button
               type="button"
               onClick={() => onOpenLiveOps('QUESTS_LOGIN')}
@@ -360,51 +364,80 @@ export function TitleScreen({
             </button>
           </div>
 
+          {/* Instant Bilingual Toggle (VN | EN) */}
+          <div
+            role="group"
+            aria-label="Language switcher"
+            data-testid="header-lang-switcher"
+            className="inline-flex items-center rounded-lg border border-slate-700 bg-slate-900/95 p-0.5 text-[11px] font-black shrink-0"
+          >
+            <button
+              type="button"
+              onClick={() => setLang('vi')}
+              className={`px-1.5 py-0.5 rounded transition-colors cursor-pointer ${
+                lang === 'vi' ? 'bg-amber-400 text-stone-950' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              VN
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang('en')}
+              className={`px-1.5 py-0.5 rounded transition-colors cursor-pointer ${
+                lang === 'en' ? 'bg-amber-400 text-stone-950' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              EN
+            </button>
+          </div>
+
           {onOpenSettings && (
             <button
               type="button"
               onClick={onOpenSettings}
-              aria-label="Cài đặt hệ thống và phím tắt"
-              title="Cài Đặt & Phím Tắt"
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/90 hover:border-amber-400 text-slate-200 hover:text-amber-300 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+              aria-label={t('nav.settings')}
+              title={t('nav.settings')}
+              className="flex items-center gap-1 px-2 py-1.5 rounded-lg border border-slate-700 bg-slate-900/90 hover:border-amber-400 text-slate-200 hover:text-amber-300 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
             >
               <Settings className="w-3.5 h-3.5" />
-              <span className="hidden xl:inline">Cài Đặt</span>
+              <span className="hidden 2xl:inline">{t('nav.settings')}</span>
             </button>
           )}
 
           {profile?.isGuest !== false ? (
             <button
               type="button"
-              onClick={onLinkGoogle}
-              title="Lưu Google (+150 KC)"
-              className="flex items-center gap-1.5 px-2.5 xl:px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold text-xs cursor-pointer whitespace-nowrap shrink-0"
+              data-testid="header-auth-btn"
+              onClick={onOpenAuth ?? onLinkGoogle}
+              title={t('nav.loginRegister')}
+              className="flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-stone-950 font-black text-xs cursor-pointer whitespace-nowrap shrink-0 shadow"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span className="hidden xl:inline">Lưu Google (+150 KC)</span>
-              <span className="xl:hidden">+150 KC</span>
+              <span className="hidden sm:inline">{t('nav.loginRegister')}</span>
+              <span className="sm:hidden">{t('nav.loginShort')}</span>
             </button>
           ) : (
             <button
               type="button"
-              onClick={onOpenWantedPoster}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold text-xs cursor-pointer whitespace-nowrap shrink-0"
+              data-testid="header-account-btn"
+              onClick={onOpenAuth ?? onOpenWantedPoster}
+              className="flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/50 hover:bg-emerald-500/30 text-emerald-200 font-bold text-xs cursor-pointer whitespace-nowrap shrink-0"
             >
               <Crown className="w-3.5 h-3.5 text-amber-300" />
-              <span>Truy Nã PNG</span>
+              <span className="max-w-[110px] truncate">{profile?.username ?? t('nav.accountBadge')}</span>
             </button>
           )}
         </div>
       </header>
 
-      {/* Mobile Compact Screen Switcher (shown only below lg) */}
-      <div className="lg:hidden pointer-events-auto flex items-center justify-center gap-1.5 px-3 py-2 bg-[#0c1222]/95 border-b border-slate-800 overflow-x-auto">
+      {/* Compact Screen Switcher (shown below xl) */}
+      <div className="xl:hidden pointer-events-auto flex items-center justify-center gap-1.5 px-3 py-2 bg-[#0c1222]/95 border-b border-slate-800 overflow-x-auto">
         {(
           [
-            { id: 'LOBBY_3D', label: 'Sảnh 3D' },
-            { id: 'FIGHTERS', label: 'Kho Tướng' },
-            { id: 'RANKED', label: 'Đấu Hạng' },
-            { id: 'MODES', label: 'Chế Độ Khác' },
+            { id: 'LOBBY_3D', label: t('nav.lobbyShort') },
+            { id: 'FIGHTERS', label: t('nav.fightersShort') },
+            { id: 'RANKED', label: t('nav.ranked') },
+            { id: 'MODES', label: t('nav.modes') },
           ] as const
         ).map((tab) => (
           <button
@@ -425,14 +458,14 @@ export function TitleScreen({
           onClick={() => onOpenLiveOps('SHOP_VIP')}
           className="px-3 py-1.5 rounded-md text-xs font-bold bg-slate-900 text-cyan-300 whitespace-nowrap shrink-0 cursor-pointer"
         >
-          Shop &amp; PayPal
+          {t('nav.shopShort')}
         </button>
         <button
           type="button"
           onClick={() => onOpenLiveOps('BOUNTY_PASS')}
           className="px-3 py-1.5 rounded-md text-xs font-bold bg-slate-900 text-amber-300 whitespace-nowrap shrink-0 cursor-pointer"
         >
-          Sự Kiện
+          {t('nav.eventsShort')}
         </button>
         {onOpenSettings && (
           <button
@@ -441,7 +474,7 @@ export function TitleScreen({
             className="flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-bold bg-slate-900 border border-slate-700 text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Settings className="w-3.5 h-3.5" />
-            <span>Cài Đặt</span>
+            <span>{t('nav.settings')}</span>
           </button>
         )}
       </div>
@@ -469,7 +502,10 @@ export function TitleScreen({
                   />
                   <div className="min-w-0">
                     <div className="text-[11px] font-semibold text-amber-300">
-                      Hạng {p1Catalog?.tier ?? 'S'} · {p1Spec.forms.length} Cấp Biến Hình
+                      {t('lobby.tierForms', {
+                        tier: p1Catalog?.tier ?? 'S',
+                        count: p1Spec.forms.length,
+                      })}
                     </div>
                     <h2 className="font-display text-xl font-black text-white truncate">
                       {p1Spec.name}
@@ -483,13 +519,13 @@ export function TitleScreen({
                 {/* Active 3v3 Squad Portraits Preview */}
                 <div>
                   <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
-                    <span>Đội Hình Xuất Chiến ({teamFormat.toUpperCase()})</span>
+                    <span>{t('lobby.squadHeader', { format: teamFormat.toUpperCase() })}</span>
                     <button
                       type="button"
                       onClick={() => switchScreen('FIGHTERS')}
                       className="text-amber-300 hover:text-amber-200 font-semibold cursor-pointer"
                     >
-                      Đổi Tướng →
+                      {t('lobby.changeFighter')}
                     </button>
                   </div>
                   <div className="grid grid-cols-3 gap-2">
@@ -531,7 +567,7 @@ export function TitleScreen({
                     className="col-span-2 flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-stone-950 text-xs font-black cursor-pointer whitespace-nowrap"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>Xem Từng Dạng &amp; Thiên Bàn Ngọc 18 Ô</span>
+                    <span>{t('lobby.inspectHero')}</span>
                   </button>
                   <button
                     type="button"
@@ -539,7 +575,7 @@ export function TitleScreen({
                     className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-purple-700 hover:bg-purple-600 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-amber-200" />
-                    <span>Biến Hình 3D</span>
+                    <span>{t('lobby.transform3d')}</span>
                   </button>
                   <button
                     type="button"
@@ -547,7 +583,7 @@ export function TitleScreen({
                     className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 text-xs font-bold cursor-pointer whitespace-nowrap"
                   >
                     <BookOpen className="w-3.5 h-3.5" />
-                    <span>Bảng Chiêu</span>
+                    <span>{t('lobby.moveList')}</span>
                   </button>
                   <button
                     type="button"
@@ -555,7 +591,7 @@ export function TitleScreen({
                     className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-bold cursor-pointer whitespace-nowrap"
                   >
                     <FolderOpen className="w-3.5 h-3.5" />
-                    <span>Model 3D</span>
+                    <span>{t('lobby.model3d')}</span>
                   </button>
                   <button
                     type="button"
@@ -567,7 +603,7 @@ export function TitleScreen({
                     }`}
                   >
                     <Film className="w-3.5 h-3.5" />
-                    <span>{isRecordingVideo ? 'Lưu WebM' : 'Quay [F9]'}</span>
+                    <span>{isRecordingVideo ? t('lobby.saveWebm') : t('lobby.recordF9')}</span>
                   </button>
                 </div>
               </div>
@@ -580,14 +616,14 @@ export function TitleScreen({
                 onClick={() => onOpenLiveOps('QUESTS_LOGIN')}
                 className="px-3 py-2 rounded-lg border border-amber-400/35 bg-[#0b101d]/92 text-xs font-bold text-amber-300 hover:bg-[#131b30] cursor-pointer whitespace-nowrap"
               >
-                Nhiệm Vụ &amp; Điểm Danh 7 Ngày
+                {t('lobby.quests7d')}
               </button>
               <button
                 type="button"
                 onClick={() => onOpenLiveOps('LEADERBOARD')}
                 className="px-3 py-2 rounded-lg border border-slate-700 bg-[#0b101d]/92 text-xs font-bold text-slate-200 hover:bg-[#131b30] cursor-pointer whitespace-nowrap"
               >
-                Top 100 Truy Nã
+                {t('lobby.top100')}
               </button>
               <button
                 type="button"
@@ -636,7 +672,7 @@ export function TitleScreen({
                 className="flex items-center gap-1 px-3 py-2 rounded-lg border border-slate-700 bg-[#0b101d]/92 text-xs font-semibold text-slate-300 hover:text-white cursor-pointer whitespace-nowrap"
               >
                 {zenHidden ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                <span>{zenHidden ? 'Hiện HUD [H]' : 'Ngắm 3D [H]'}</span>
+                <span>{zenHidden ? t('lobby.showHud') : t('lobby.zen3d')}</span>
               </button>
             </div>
           </div>
@@ -647,7 +683,11 @@ export function TitleScreen({
               {/* Quick Stage World Switcher */}
               <div className="rounded-xl border border-slate-700/80 bg-[#0b101d]/92 px-4 py-3">
                 <div className="text-[11px] text-slate-400 mb-1.5">
-                  Sàn Đấu 3D Đang Hiển Thị · {STAGE_LABELS[stage]} · Online {rtState.onlinePlayers} thuyền trưởng ({rtState.pingMs}ms)
+                  {t('lobby.stageStatus', {
+                    stage: stageLabel(stage),
+                    online: rtState.onlinePlayers,
+                    ping: rtState.pingMs,
+                  })}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {STAGE_ORDER.map((stId) => (
@@ -661,7 +701,7 @@ export function TitleScreen({
                           : 'bg-slate-900 text-slate-300 hover:text-white border border-slate-800'
                       }`}
                     >
-                      {STAGE_LABELS[stId]}
+                      {stageLabel(stId)}
                     </button>
                   ))}
                 </div>
@@ -674,7 +714,14 @@ export function TitleScreen({
                   onClick={() => switchScreen('MODES')}
                   className="px-4 py-3.5 rounded-xl border border-amber-400/45 bg-[#0b101d]/95 hover:bg-[#151e34] text-amber-200 font-bold text-xs cursor-pointer whitespace-nowrap"
                 >
-                  Đổi Chế Độ Đấu ({mode === '1p_ai' ? 'Đấu AI' : mode === '2p_local' ? '2P Cùng Máy' : 'Phòng Tập'})
+                  {t('lobby.changeMode', {
+                    mode:
+                      mode === '1p_ai'
+                        ? t('lobby.modeAi')
+                        : mode === '2p_local'
+                          ? t('lobby.mode2p')
+                          : t('lobby.modeTraining'),
+                  })}
                 </button>
                 <button
                   type="button"
@@ -683,7 +730,7 @@ export function TitleScreen({
                   className="flex items-center gap-2.5 px-8 py-3.5 rounded-xl bg-red-600 hover:bg-red-500 active:translate-y-0.5 text-white border-2 border-amber-300 font-display text-lg font-black tracking-wider shadow-[0_5px_0_#7f1d1d] cursor-pointer whitespace-nowrap"
                 >
                   <Swords className="w-5 h-5" />
-                  <span>VÀO TRẬN NGAY</span>
+                  <span>{t('lobby.startBattle')}</span>
                 </button>
               </div>
             </div>
@@ -700,10 +747,10 @@ export function TitleScreen({
           <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-slate-800">
             <div>
               <h1 className="font-display text-2xl font-black text-white">
-                Kho Tướng Đại Hải Trình — Chân Dung &amp; Đội Hình
+                {t('roster.title')}
               </h1>
               <p className="text-xs text-slate-400 mt-0.5">
-                Chọn ô đội hình bên dưới rồi bấm vào chân dung tướng để xuất chiến hoặc mở khóa kỹ năng, Skin và cấp Thức Tỉnh.
+                {t('roster.subtitle')}
               </p>
             </div>
 
@@ -711,14 +758,14 @@ export function TitleScreen({
             <div className="flex flex-wrap items-center gap-2">
               {(teamFormat === '3v3'
                 ? [
-                    { side: 1 as const, role: 0 as const, label: 'P1 Đầu Đội' },
-                    { side: 1 as const, role: 1 as const, label: 'P1 Hỗ Trợ 1' },
-                    { side: 1 as const, role: 2 as const, label: 'P1 Hỗ Trợ 2' },
-                    { side: 2 as const, role: 0 as const, label: 'Đối Thủ P2 / AI' },
+                    { side: 1 as const, role: 0 as const, label: t('roster.slotP1Lead') },
+                    { side: 1 as const, role: 1 as const, label: t('roster.slotP1Sub1') },
+                    { side: 1 as const, role: 2 as const, label: t('roster.slotP1Sub2') },
+                    { side: 2 as const, role: 0 as const, label: t('roster.slotP2') },
                   ]
                 : [
-                    { side: 1 as const, role: 0 as const, label: 'Tướng Của Bạn (P1)' },
-                    { side: 2 as const, role: 0 as const, label: 'Đối Thủ (P2 / AI)' },
+                    { side: 1 as const, role: 0 as const, label: t('roster.slotP1Solo') },
+                    { side: 2 as const, role: 0 as const, label: t('roster.slotP2') },
                   ]
               ).map((slotBtn) => {
                 const active =
@@ -1016,10 +1063,10 @@ export function TitleScreen({
           <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
             <div>
               <h1 className="font-display text-2xl font-black text-white">
-                Chế Độ Khác · Đấu Tập &amp; Săn Boss Tổ Đội
+                {t('modes.title')}
               </h1>
               <p className="text-xs text-slate-400 mt-0.5">
-                Đấu Offline 1P / 2P / Phòng Tập, Hợp Sức Săn Boss Kaido và Phòng Riêng cùng bạn bè (Đấu Hạng nằm ở mục Đấu Hạng riêng).
+                {t('modes.subtitle')}
               </p>
             </div>
 
@@ -1035,7 +1082,7 @@ export function TitleScreen({
                       teamFormat === fmt ? 'bg-amber-400 text-stone-950' : 'text-slate-300'
                     }`}
                   >
-                    {fmt === '3v3' ? 'Đội 3v3 Tag' : 'Đơn 1v1'}
+                    {fmt === '3v3' ? t('modes.team3v3') : t('modes.solo1v1')}
                   </button>
                 ))}
               </div>
@@ -1044,9 +1091,9 @@ export function TitleScreen({
               <div className="flex items-center gap-1 rounded-lg bg-slate-900 p-1 border border-slate-800">
                 {(
                   [
-                    { id: 'sunset', label: 'Hoàng Hôn' },
-                    { id: 'storm', label: 'Bão Sét' },
-                    { id: 'moonlight', label: 'Đêm Trăng' },
+                    { id: 'sunset', label: t('modes.weatherSunset') },
+                    { id: 'storm', label: t('modes.weatherStorm') },
+                    { id: 'moonlight', label: t('modes.weatherMoon') },
                   ] as const
                 ).map((w) => (
                   <button
@@ -1066,9 +1113,9 @@ export function TitleScreen({
               <div className="flex items-center gap-1 rounded-lg bg-slate-900 p-1 border border-slate-800">
                 {(
                   [
-                    { id: 'low', label: 'Mượt' },
-                    { id: 'medium', label: 'Chuẩn' },
-                    { id: 'high', label: 'Ultra' },
+                    { id: 'low', label: t('modes.qualLow') },
+                    { id: 'medium', label: t('modes.qualMed') },
+                    { id: 'high', label: t('modes.qualHigh') },
                   ] as const
                 ).map((q) => (
                   <button
@@ -1094,13 +1141,13 @@ export function TitleScreen({
             <div className="flex flex-col justify-between rounded-xl border border-rose-500/35 bg-[#10182b] p-5">
               <div>
                 <div className="text-xs font-bold text-rose-300">
-                  PVE HỢP SỨC · THƯỞNG +25% VÀNG MVP
+                  {t('modes.bossTag')}
                 </div>
                 <h3 className="mt-1 font-display text-xl font-black text-white">
-                  01. Săn Boss Tứ Hoàng Kaido
+                  {t('modes.bossTitle')}
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-slate-300">
-                  Phối hợp tổ đội đối đầu siêu Boss Kaido 3 giai đoạn (Bán Thú → Thanh Long 3D → Hỏa Long Kaen Daiko), né vòng cảnh báo đỏ AoE và đua bảng sát thương.
+                  {t('modes.bossDesc')}
                 </p>
               </div>
               <button
@@ -1109,7 +1156,7 @@ export function TitleScreen({
                 className="mt-5 w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer whitespace-nowrap"
               >
                 <Crown className="w-4 h-4" />
-                <span>Khiêu Chiến Boss Tứ Hoàng</span>
+                <span>{t('modes.bossCta')}</span>
               </button>
             </div>
 
@@ -1117,17 +1164,17 @@ export function TitleScreen({
             <div className="flex flex-col justify-between rounded-xl border border-slate-700 bg-[#10182b] p-5">
               <div>
                 <div className="text-xs font-bold text-sky-300">
-                  OFFLINE · CHƠI NGAY KHÔNG CẦN MẠNG
+                  {t('modes.offlineTag')}
                 </div>
                 <h3 className="mt-1 font-display text-xl font-black text-white">
-                  02. Đấu AI · 2P Bàn Phím · Phòng Tập
+                  {t('modes.offlineTitle')}
                 </h3>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {(
                     [
-                      { id: '1p_ai', label: '1P Đấu AI' },
-                      { id: '2p_local', label: '2P Cùng Máy' },
-                      { id: 'training', label: 'Phòng Tập' },
+                      { id: '1p_ai', label: isEn ? '1P VS AI' : '1P Đấu AI' },
+                      { id: '2p_local', label: isEn ? '2P Local' : '2P Cùng Máy' },
+                      { id: 'training', label: isEn ? 'Training Lab' : 'Phòng Tập' },
                     ] as const
                   ).map((m) => (
                     <button
@@ -1149,9 +1196,9 @@ export function TitleScreen({
                     <span className="text-[11px] text-slate-400 mr-1">AI:</span>
                     {(
                       [
-                        { id: 'rookie', label: 'Tân Binh' },
-                        { id: 'warlord', label: 'Thất Vũ Hải' },
-                        { id: 'yonko', label: 'Tứ Hoàng' },
+                        { id: 'rookie', label: isEn ? 'Rookie' : 'Tân Binh' },
+                        { id: 'warlord', label: isEn ? 'Warlord' : 'Thất Vũ Hải' },
+                        { id: 'yonko', label: isEn ? 'Yonko' : 'Tứ Hoàng' },
                       ] as const
                     ).map((d) => (
                       <button
@@ -1176,7 +1223,7 @@ export function TitleScreen({
                 className="mt-5 w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-xs cursor-pointer whitespace-nowrap"
               >
                 <Swords className="w-4 h-4" />
-                <span>Bắt Đầu Trận Offline</span>
+                <span>{t('modes.offlineCta')}</span>
               </button>
             </div>
 
@@ -1184,20 +1231,20 @@ export function TitleScreen({
             <div className="flex flex-col justify-between rounded-xl border border-purple-500/35 bg-[#10182b] p-5">
               <div>
                 <div className="text-xs font-bold text-purple-300">
-                  MỜI BẠN ZALO / DISCORD · VÀO TRONG 5 GIÂY
+                  {t('modes.privateTag')}
                 </div>
                 <h3 className="mt-1 font-display text-xl font-black text-white">
-                  03. Phòng Riêng 1 Chạm (?room=)
+                  {t('modes.privateTitle')}
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-slate-300">
-                  Tạo mã phòng riêng gửi link cho bạn bè bấm vào chiến ngay không cần tải app, hoặc nhập mã phòng sẵn có bên dưới.
+                  {t('modes.privateDesc')}
                 </p>
                 <div className="mt-3 flex items-center gap-2">
                   <input
                     type="text"
                     value={joinCodeInput}
                     onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
-                    placeholder="Nhập mã phòng (VD: AB12CD)"
+                    placeholder={t('modes.roomPlaceholder')}
                     maxLength={10}
                     className="flex-1 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs font-mono text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
                   />
@@ -1211,7 +1258,7 @@ export function TitleScreen({
                     }}
                     className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs cursor-pointer whitespace-nowrap"
                   >
-                    Vào Phòng
+                    {t('modes.joinRoom')}
                   </button>
                 </div>
               </div>
@@ -1221,7 +1268,7 @@ export function TitleScreen({
                 className="mt-4 w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs cursor-pointer whitespace-nowrap"
               >
                 <Share2 className="w-4 h-4" />
-                <span>Tạo Phòng &amp; Lấy Link Mời Bạn</span>
+                <span>{t('modes.createRoom')}</span>
               </button>
             </div>
           </div>

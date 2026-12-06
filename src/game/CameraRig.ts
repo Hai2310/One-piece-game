@@ -45,6 +45,7 @@ export class CameraRig {
   private orbitControls: CameraControls | null = null;
   private inspectionZoom = 1;
   private titleZoom = 1;
+  private wideArenaMode = false;
 
   // GSAP Awakening 150-Degree Heroic Low-Angle Orbit Cutscene (`[E]` Awaken)
   private gsapAwaken = {
@@ -100,6 +101,10 @@ export class CameraRig {
     this.titleZoom = THREE.MathUtils.clamp(this.titleZoom + delta, 0.6, 1.8);
   }
 
+  public setWideArenaMode(wide: boolean): void {
+    this.wideArenaMode = wide;
+  }
+
   public updateInspectionStudio(
     dt: number,
     targetPos: THREE.Vector3,
@@ -107,11 +112,11 @@ export class CameraRig {
     viewportW: number,
     viewportH: number
   ): void {
-    const s = Math.max(0.85, Math.min(2.6, modelScale));
+    const s = Math.max(0.85, Math.min(3.3, modelScale));
     const zoomNorm = THREE.MathUtils.clamp((this.inspectionZoom - 0.55) / (2.2 - 0.55), 0, 1);
-    const lookY = targetPos.y + THREE.MathUtils.lerp(1.22 * s, 0.95 * s, zoomNorm);
-    const dist = 5.6 * Math.pow(s, 0.8) * this.inspectionZoom;
-    const camY = targetPos.y + THREE.MathUtils.lerp(1.48 * s, 1.25 * s, zoomNorm);
+    const lookY = targetPos.y + THREE.MathUtils.lerp(0.95 * s, 0.84 * s, zoomNorm);
+    const dist = 7.85 * Math.pow(s, 0.94) * this.inspectionZoom;
+    const camY = targetPos.y + THREE.MathUtils.lerp(1.24 * s, 1.1 * s, zoomNorm);
 
     _desiredLook.set(targetPos.x, lookY, targetPos.z);
     _desiredPos.set(targetPos.x, camY, targetPos.z + dist);
@@ -470,11 +475,16 @@ export class CameraRig {
       const camDirZ = THREE.MathUtils.lerp(1, perpZ, 0.35);
       const norm = Math.hypot(camDirX, camDirZ) || 1;
 
-      const camDist = THREE.MathUtils.clamp(9.2 + dist * 0.68, 10.6, 26.5);
+      const maxDist = this.wideArenaMode ? 36.5 : 26.5;
+      const maxHeight = this.wideArenaMode ? 15.8 : 12.5;
+      const maxFov = this.wideArenaMode ? 56 : 53;
+      const baseDist = this.wideArenaMode ? 10.6 : 9.2;
+
+      const camDist = THREE.MathUtils.clamp(baseDist + dist * 0.7, 10.6, maxDist);
       const camHeight = THREE.MathUtils.clamp(
-        3.6 + dist * 0.22 + _mid.y * 0.45,
+        3.8 + dist * 0.23 + _mid.y * 0.45,
         3.8,
-        12.5
+        maxHeight
       );
 
       _desiredLook.set(_mid.x, Math.max(1.65, _mid.y + 1.75), _mid.z);
@@ -483,7 +493,7 @@ export class CameraRig {
         camHeight,
         _mid.z + (camDirZ / norm) * camDist
       );
-      this.targetFov = THREE.MathUtils.clamp(43 + dist * 0.28, 43, 53);
+      this.targetFov = THREE.MathUtils.clamp(43 + dist * 0.28, 43, maxFov);
     }
 
     const kPos = 1 - Math.exp(-posLerpRate * dt);

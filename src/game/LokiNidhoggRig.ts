@@ -180,27 +180,33 @@ export class LokiNidhoggRig {
       wingRoot.add(wingClaw);
     }
 
-    // 4. Four Clawed Western Dragon Legs
+    // 4. Four Continuous Armored & Clawed Western Dragon Legs (zero seam between shin and claws)
     const legSpecs = [
-      { x: -1.02, y: -0.55, z: 0.75 },
-      { x: 1.02, y: -0.55, z: 0.75 },
-      { x: -1.05, y: -0.6, z: -0.85 },
-      { x: 1.05, y: -0.6, z: -0.85 },
+      { x: -1.02, y: -0.52, z: 0.75 },
+      { x: 1.02, y: -0.52, z: 0.75 },
+      { x: -1.05, y: -0.56, z: -0.85 },
+      { x: 1.05, y: -0.56, z: -0.85 },
     ];
     for (const lp of legSpecs) {
       const leg = new THREE.Group();
       leg.position.set(lp.x, lp.y, lp.z);
-      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 1.15, 8), scaleMat);
-      thigh.position.set(0, -0.45, 0);
-      thigh.rotation.x = 0.22;
-      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.95, 8), scaleMat);
-      shin.position.set(0, -1.2, 0.2);
-      shin.rotation.x = -0.25;
-      leg.add(thigh, shin);
+      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), scaleMat);
+      shoulder.position.set(0, 0.02, 0);
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.25, 1.18, 10), scaleMat);
+      thigh.position.set(0, -0.46, 0.04);
+      thigh.rotation.x = 0.2;
+      const knee = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), scaleMat);
+      knee.position.set(0, -0.98, 0.14);
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 1.08, 10), scaleMat);
+      shin.position.set(0, -1.46, 0.22);
+      shin.rotation.x = -0.18;
+      const paw = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.56), scaleMat);
+      paw.position.set(0, -1.96, 0.34);
+      leg.add(shoulder, thigh, knee, shin, paw);
       for (let c = -1; c <= 1; c++) {
-        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.34, 6), hornMat);
-        claw.position.set(c * 0.14, -1.68, 0.42);
-        claw.rotation.x = Math.PI * 0.45;
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.38, 6), hornMat);
+        claw.position.set(c * 0.14, -1.98, 0.68);
+        claw.rotation.x = Math.PI * 0.46;
         leg.add(claw);
       }
       bodyPivot.add(leg);

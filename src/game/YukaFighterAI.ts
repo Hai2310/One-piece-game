@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import * as YUKA from 'yuka';
 import type { Fighter } from './Fighter';
 import type { AIDifficulty, SkillSlot, TrainingDummyMode } from './types';
-import { ARENA_RADIUS } from './Arena';
+import { getActiveArenaRadius } from './Arena';
 import { resolveNextComboMove } from './combatRules';
 
 interface AIProfile {
@@ -385,7 +385,7 @@ export class YukaFighterAI {
     }
 
     const distFromCenter = Math.hypot(dummy.position.x, dummy.position.z);
-    if (distFromCenter > ARENA_RADIUS - 3.0) {
+    if (distFromCenter > getActiveArenaRadius() - 3.0) {
       _outMove.set(-dummy.position.x, 0, -dummy.position.z).normalize();
       return _outMove;
     }
@@ -444,7 +444,7 @@ export class YukaFighterAI {
 
     // 1. Cliff-edge self-preservation
     const distFromCenter = Math.hypot(ai.position.x, ai.position.z);
-    if (distFromCenter > ARENA_RADIUS - 3.6) {
+    if (distFromCenter > getActiveArenaRadius() - 3.6) {
       _outMove.set(-ai.position.x, 0, -ai.position.z).normalize();
       if (ai.position.y < -0.2 && ai.spec.id === 'sanji') {
         ai.tryJump();

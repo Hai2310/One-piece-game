@@ -42,6 +42,7 @@ import { CharacterPortrait, getCharacterPortraitSrc } from './FighterEmblem';
 import { RuneConstellationBoard } from './RuneConstellationBoard';
 import { StatRadarChart } from './StatRadarChart';
 import { UltimateSakugaCinema } from './UltimateSakugaCinema';
+import { useI18n } from '../i18n';
 
 type ShowcaseTab = 'FORMS' | 'RUNES' | 'STATS' | 'SKINS' | 'SCROLLS';
 
@@ -86,6 +87,7 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
   onSelectForMatch,
   onOpenQuests,
 }) => {
+  const { isEn } = useI18n();
   const [activeTab, setActiveTab] = useState<ShowcaseTab>('FORMS');
   const [selectedTier, setSelectedTier] = useState(0);
   const [selectedSubMode, setSelectedSubMode] = useState<Gear4SubMode>('boundman');
@@ -371,7 +373,7 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
           <div className="pointer-events-auto inline-flex flex-wrap items-center gap-2 rounded-xl border border-amber-400/45 bg-[#090e1a]/88 px-3 py-1.5 shadow-xl backdrop-blur-sm">
             <div>
               <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300 leading-tight">
-                Sảnh 3D · Hạng {entry.tier}
+                {isEn ? `3D Studio · Tier ${entry.tier}` : `Sảnh 3D · Hạng ${entry.tier}`}
               </div>
               <div className="font-display text-sm sm:text-base font-black text-white leading-tight">
                 {entry.commercialName} · {activeForm.name}
@@ -380,7 +382,7 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
             </div>
             <span className="hidden sm:inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-1 text-[10px] font-semibold text-slate-200">
               <RotateCw className="w-3 h-3 text-amber-300" />
-              Kéo xoay 360° · Cuộn để phóng to/thu nhỏ
+              {isEn ? 'Drag 360° · Scroll to zoom' : 'Kéo xoay 360° · Cuộn để phóng to/thu nhỏ'}
             </span>
             <div className="inline-flex items-center gap-1">
               <button
@@ -660,11 +662,26 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
           <div className="mt-3 flex flex-wrap gap-1.5">
             {(
               [
-                { id: 'FORMS', label: `Các Dạng & Chiêu (${formCards.length})` },
-                { id: 'RUNES', label: `Thiên Bàn Ngọc (${equippedRuneCount}/18)` },
-                { id: 'STATS', label: 'Thông Số & Biểu Đồ' },
-                { id: 'SKINS', label: 'Trang Phục 3D' },
-                { id: 'SCROLLS', label: `Bí Kíp Chiêu Thức (${fighterScrolls.length})` },
+                {
+                  id: 'FORMS',
+                  label: isEn
+                    ? `Forms & Ultimates (${formCards.length})`
+                    : `Các Dạng & Chiêu (${formCards.length})`,
+                },
+                {
+                  id: 'RUNES',
+                  label: isEn
+                    ? `Haki Runes (${equippedRuneCount}/18)`
+                    : `Thiên Bàn Ngọc (${equippedRuneCount}/18)`,
+                },
+                { id: 'STATS', label: isEn ? 'Stats & Radar' : 'Thông Số & Biểu Đồ' },
+                { id: 'SKINS', label: isEn ? '3D Outfits' : 'Trang Phục 3D' },
+                {
+                  id: 'SCROLLS',
+                  label: isEn
+                    ? `Skill Scrolls (${fighterScrolls.length})`
+                    : `Bí Kíp Chiêu Thức (${fighterScrolls.length})`,
+                },
               ] as const
             ).map((tab) => (
               <button

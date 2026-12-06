@@ -36,6 +36,11 @@ import {
   normalizeRankedRp,
   type RankedQueueMode,
 } from '../../shared/rankedLadder.ts';
+import {
+  buildVietQrInstructions,
+  extractVietQrOrderCode,
+  VIETQR_MB_CONFIG,
+} from '../../shared/vietqrConfig.ts';
 import type {
   MatchSettlementPayload,
   OnlineQueueMode,
@@ -1019,16 +1024,120 @@ export async function createPaymentOrder(
     return {
       order,
       pkg,
-      vietQrInstructions: {
-        bankName: 'MBBank / VietQR Napas247',
-        accountNumber: '0999888777',
-        accountHolder: 'GRAND LINE DUEL STUDIO',
-        amountVnd: pkg.priceVnd,
-        transferContent: transferCode,
-      },
+      vietQrInstructions: buildVietQrInstructions(pkg.priceVnd, transferCode),
       sandboxAvailable: process.env.DEV_SANDBOX_PAYMENTS !== 'false',
     };
   });
+}
+
+export async function verifyOrReportVietQrOrder(
+  uid: string,
+  orderId: string,
+  txRef?: string
+) {
+  const snapshot = liveOpsStore.getSnapshot();
+  const existing = snapshot.orders[orderId];
+  if (!existing || existing.uid !== uid || existing.provider !== 'VIETQR') {
+    throw new Error('Không tìm thấy đơn chuyển khoản VietQR của bạn.');
+  }
+
+  if (existing.status === 'PAID') {
+    const user = snapshot.users[uid];
+    return {
+      status: 'PAID' as const,
+      order: existing,
+      profile: user ? serializeClientProfile(user) : null,
+      message: 'Đơn VietQR đã được xác nhận thanh toán thành công!',
+    };
+  }
+
+  // If SEPAY_API_KEY is configured, poll MB Bank 0363688435 incoming transactions automatically!
+  const sepayApiKey = process.env.SEPAY_API_KEY?.trim() ?? '';
+  if (sepayApiKey.length > 8) {
+    try {
+      const res = await fetch(
+        `https://my.sepay.vn/userapi/transactions/list?account_number=${encodeURIComponent(VIETQR_MB_CONFIG.accountNumber)}&limit=25`,
+        {
+          headers: {
+            Authorization: `Bearer ${sepayApiKey}`,
+            Accept: 'application/json',
+          },
+        }
+      );
+      if (res.ok) {
+        const data = (await res.json()) as {
+          transactions?: Array<{
+            id?: string | number;
+            amount_in?: string | number;
+            transaction_content?: string;
+          }>;
+        };
+        const matched = (data.transactions ?? []).find((tx) => {
+          const content = String(tx.transaction_content ?? '').toUpperCase();
+          const amountIn = Number(tx.amount_in ?? 0);
+          return content.includes(existing.transferCode.toUpperCase()) && amountIn >= existing.amountVnd;
+        });
+        if (matched) {
+          const fulfilled = await fulfillPaymentOrder(
+            existing.orderId,
+            'WEBHOOK',
+            `SEPAY_${matched.id ?? Date.now()}`
+          );
+          return {
+            status: 'PAID' as const,
+            order: fulfilled.order,
+            profile: fulfilled.profile,
+            message: 'Đã đối soát tự động giao dịch MB Bank thành công! Kim Cương / VIP đã được cộng!',
+          };
+        }
+      }
+    } catch (err) {
+      console.warn('[VietQR] SePay polling check skipped:', err);
+    }
+  }
+
+  return liveOpsStore.runAtomic((db) => {
+    const ord = db.orders[orderId];
+    if (!ord) throw new Error('Không tìm thấy đơn nạp.');
+    ord.buyerReportedTransferAt = new Date().toISOString();
+    if (txRef && txRef.trim()) {
+      ord.externalTxRef = txRef.trim().slice(0, 48);
+    }
+    const user = db.users[uid];
+    return {
+      status: 'PENDING_VERIFICATION' as const,
+      order: ord,
+      profile: user ? serializeClientProfile(user) : null,
+      message:
+        'Hệ thống đã ghi nhận báo chuyển khoản MB Bank (0363688435 - HOANG MINH HAI) cho mã ' +
+        ord.transferCode +
+        '. Hệ thống sẽ tự động cộng Kim Cương ngay khi nhận biến động số dư!',
+    };
+  });
+}
+
+export async function fulfillVietQrWebhookTransfer(params: {
+  content: string;
+  amountVnd: number;
+  externalTxId?: string;
+}) {
+  const code = extractVietQrOrderCode(params.content);
+  if (!code) {
+    throw new Error('Nội dung chuyển khoản không chứa mã đơn GLD hợp lệ.');
+  }
+  const snapshot = liveOpsStore.getSnapshot();
+  const matchingOrder = Object.values(snapshot.orders).find(
+    (o) => o.provider === 'VIETQR' && o.transferCode.toUpperCase() === code
+  );
+  if (!matchingOrder) {
+    throw new Error(`Không tìm thấy đơn VietQR tương ứng với mã ${code}.`);
+  }
+  if (params.amountVnd < matchingOrder.amountVnd) {
+    throw new Error(
+      `Số tiền chuyển (${params.amountVnd}đ) thấp hơn mệnh giá gói (${matchingOrder.amountVnd}đ).`
+    );
+  }
+  return fulfillPaymentOrder(matchingOrder.orderId, 'WEBHOOK', params.externalTxId);
 }
 
 export async function attachPayPalOrderMetadata(

@@ -13,7 +13,12 @@ import {
   VignetteEffect,
 } from 'postprocessing';
 import { AssetManager } from './AssetManager';
-import { Arena, ARENA_RADIUS } from './Arena';
+import {
+  Arena,
+  ARENA_RADIUS,
+  computeArenaScaleForMode,
+  getActiveArenaRadius,
+} from './Arena';
 import { VFXManager } from './VFXManager';
 import { SoundManager } from './SoundManager';
 import { ProjectileManager } from './ProjectileManager';
@@ -1481,7 +1486,20 @@ export class GameEngine {
     this.treasureRushHud = null;
     this.arena?.syncBossTelegraphs(null);
     this.arena?.syncTreasureZones(null);
+    this.syncArenaScaleForCurrentMode();
     if (emit) this.emitHud();
+  }
+
+  private syncArenaScaleForCurrentMode(): void {
+    const scale =
+      this.phase === 'title'
+        ? 1.0
+        : computeArenaScaleForMode(this.teamFormat, this.onlineMode);
+    if (this.arena) {
+      this.arena.setArenaScale(scale);
+    }
+    this.rapierWorld.setArenaRadius(getActiveArenaRadius());
+    this.cameraRig?.setWideArenaMode(scale > 1.15);
   }
 
   public selectSquadMember(
@@ -1537,6 +1555,7 @@ export class GameEngine {
       this.clearActiveAssists();
     }
     this.syncSquadVisibility();
+    this.syncArenaScaleForCurrentMode();
     this.emitHud();
   }
 
@@ -1846,15 +1865,16 @@ export class GameEngine {
     );
     this.vfx.spawnSoruVanishBurst(origin, 0x22d3ee);
 
+    const actR = getActiveArenaRadius();
     defender.position.x = THREE.MathUtils.clamp(
       origin.x + perpX * 4.5,
-      -ARENA_RADIUS + 2,
-      ARENA_RADIUS - 2
+      -actR + 2,
+      actR - 2
     );
     defender.position.z = THREE.MathUtils.clamp(
       origin.z + perpZ * 4.5,
-      -ARENA_RADIUS + 2,
-      ARENA_RADIUS - 2
+      -actR + 2,
+      actR - 2
     );
     defender.velocity.set(0, 0, 0);
     defender.faceTarget(caster.position);
@@ -2053,10 +2073,11 @@ export class GameEngine {
       const flankDir = out.position.clone().sub(opp.position).setY(0);
       if (flankDir.lengthSq() < 0.01) flankDir.set(teamSlot === 1 ? -1 : 1, 0, 0);
       flankDir.normalize();
+      const actR = getActiveArenaRadius();
       inc.position.set(
-        THREE.MathUtils.clamp(opp.position.x + flankDir.x * 2.7, -ARENA_RADIUS + 2, ARENA_RADIUS - 2),
+        THREE.MathUtils.clamp(opp.position.x + flankDir.x * 2.7, -actR + 2, actR - 2),
         Math.max(0, opp.position.y * 0.65),
-        THREE.MathUtils.clamp(opp.position.z + flankDir.z * 2.7, -ARENA_RADIUS + 2, ARENA_RADIUS - 2)
+        THREE.MathUtils.clamp(opp.position.z + flankDir.z * 2.7, -actR + 2, actR - 2)
       );
     } else {
       inc.position.copy(out.position);
@@ -2137,15 +2158,16 @@ export class GameEngine {
 
     // Spawn partner slightly beside the active fighter facing the opponent
     const sideAngle = lead.facingYaw + (teamSlot === 1 ? 0.72 : -0.72);
+    const actR = getActiveArenaRadius();
     const sx = THREE.MathUtils.clamp(
       lead.position.x + Math.sin(sideAngle) * 2.35,
-      -ARENA_RADIUS + 2.2,
-      ARENA_RADIUS - 2.2
+      -actR + 2.2,
+      actR - 2.2
     );
     const sz = THREE.MathUtils.clamp(
       lead.position.z + Math.cos(sideAngle) * 2.35,
-      -ARENA_RADIUS + 2.2,
-      ARENA_RADIUS - 2.2
+      -actR + 2.2,
+      actR - 2.2
     );
 
     partner.position.set(sx, 0, sz);
@@ -2223,10 +2245,11 @@ export class GameEngine {
 
     fighter.activeAttack = null;
     fighter.elasticLimbs?.cancelAll();
+    const actR = getActiveArenaRadius();
     fighter.position.set(
-      THREE.MathUtils.clamp(opp.position.x + approach.x * 1.75, -ARENA_RADIUS + 1.5, ARENA_RADIUS - 1.5),
+      THREE.MathUtils.clamp(opp.position.x + approach.x * 1.75, -actR + 1.5, actR - 1.5),
       Math.max(0.8, opp.position.y),
-      THREE.MathUtils.clamp(opp.position.z + approach.z * 1.75, -ARENA_RADIUS + 1.5, ARENA_RADIUS - 1.5)
+      THREE.MathUtils.clamp(opp.position.z + approach.z * 1.75, -actR + 1.5, actR - 1.5)
     );
     fighter.velocity.set(0, Math.max(2.6, opp.velocity.y * 0.45), 0);
     fighter.state = 'jump';
@@ -2495,8 +2518,9 @@ export class GameEngine {
       f.peakFormIndex = 0;
     }
     this.syncSquadVisibility();
-    this.startRound();
     this.setPhase('playing');
+    this.syncArenaScaleForCurrentMode();
+    this.startRound();
     this.cameraRig.resetToArena();
     this.cameraRig.triggerRoundIntroVista();
     this.emitHud();
@@ -2536,8 +2560,10 @@ export class GameEngine {
     }
 
     const isTraining = this.mode === 'training';
-    for (const f of this.p1Squad) f.resetForRound(-5.2, Math.PI / 2, isTraining);
-    for (const f of this.p2Squad) f.resetForRound(5.2, -Math.PI / 2, isTraining);
+    const isWideMatch = computeArenaScaleForMode(this.teamFormat, this.onlineMode) > 1.15;
+    const spawnOffset = isWideMatch && !isTraining ? 8.4 : 5.2;
+    for (const f of this.p1Squad) f.resetForRound(-spawnOffset, Math.PI / 2, isTraining);
+    for (const f of this.p2Squad) f.resetForRound(spawnOffset, -Math.PI / 2, isTraining);
     this.syncSquadVisibility();
     this.cameraRig.triggerRoundIntroVista();
 
@@ -3774,7 +3800,7 @@ export class GameEngine {
       !isGatlingMicro &&
       shouldTriggerAreaChange({
         distFromCenter: defDist,
-        arenaRadius: ARENA_RADIUS,
+        arenaRadius: getActiveArenaRadius(),
         isHeavyFinisherOrUlt: isWallBreaker,
         cooldownRemaining: this.areaChangeCooldown,
         defenderHpRatio: defender.hp / Math.max(1, defender.maxHp),
@@ -3881,7 +3907,8 @@ export class GameEngine {
   private checkRingOut(fighter: Fighter): void {
     if (fighter.state === 'ko' || fighter.state === 'ringout') return;
     const dist = Math.hypot(fighter.position.x, fighter.position.z);
-    if (dist > ARENA_RADIUS && fighter.position.y < -2.0) {
+    const actR = getActiveArenaRadius();
+    if (dist > actR && fighter.position.y < -2.0) {
       const penalty = calculateRingOutPenalty(
         fighter.maxHp,
         fighter.spec.devilFruitWeakness
@@ -3899,8 +3926,9 @@ export class GameEngine {
       );
       this.cameraRig.addTrauma(0.5);
 
+      const safeDist = Math.min(20, actR * 0.64);
       const safeDir = new THREE.Vector3(-fighter.position.x, 0, -fighter.position.z).normalize();
-      fighter.position.set(safeDir.x * -14, 5.5, safeDir.z * -14);
+      fighter.position.set(safeDir.x * -safeDist, 5.5, safeDir.z * -safeDist);
       fighter.velocity.set(safeDir.x * 6, 6, safeDir.z * 6);
 
       this.spawnFloatingText(

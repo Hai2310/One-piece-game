@@ -15,6 +15,13 @@ import {
   getRankFromRp,
 } from '../../shared/rankedLadder';
 import {
+  VIETQR_MB_CONFIG,
+  buildVietQrImageUrl,
+  extractVietQrOrderCode,
+} from '../../shared/vietqrConfig';
+import { TRANSLATIONS, translate, STAGE_LABELS_I18N } from '../i18n';
+import { hashPassword, verifyPassword } from '../server/auth';
+import {
   InputBufferQueue,
   resolveDirectionalSkillSlot,
   resolveNextComboMove,
@@ -38,6 +45,11 @@ import {
   getAwakenReadyState,
   resolveAwakenButtonTier,
   getFormHpBonusPct,
+  ARENA_RADIUS,
+  WIDE_ARENA_SCALE,
+  computeArenaScaleForMode,
+  getActiveArenaRadius,
+  setActiveArenaRadius,
 } from './combatRules';
 import {
   ALL_FIGHTER_IDS,
@@ -773,6 +785,48 @@ test('rankedLadder maps RP to 6 tiers x VI-I divisions with tier-floor shield an
   const shielded = applyRankedResult(605, false, 0);
   assert.equal(shielded.newRp, 600);
   assert.equal(shielded.delta, -5);
+});
+
+test('EN / VN i18n dictionary maintains 100% key parity and variable interpolation', () => {
+  const viKeys = Object.keys(TRANSLATIONS.vi).sort();
+  const enKeys = Object.keys(TRANSLATIONS.en).sort();
+  assert.deepEqual(enKeys, viKeys);
+  assert.equal(translate('vi', 'nav.fighters', { count: 23 }), 'Kho Tướng (23)');
+  assert.equal(translate('en', 'nav.fighters', { count: 23 }), 'Fighters (23)');
+  assert.equal(STAGE_LABELS_I18N.en.dressrosa, 'Corrida Grand Colosseum');
+});
+
+test('scrypt password hashing and VietQR MB Bank 0363688435 helpers validate accurately', () => {
+  const { hash, salt } = hashPassword('Mugiwara#2026');
+  assert.equal(verifyPassword('Mugiwara#2026', hash, salt), true);
+  assert.equal(verifyPassword('WrongPass#1', hash, salt), false);
+
+  assert.equal(VIETQR_MB_CONFIG.bankCode, 'MB');
+  assert.equal(VIETQR_MB_CONFIG.accountNumber, '0363688435');
+  assert.equal(VIETQR_MB_CONFIG.accountHolder, 'HOANG MINH HAI');
+
+  const qrUrl = buildVietQrImageUrl(99000, 'GLDA1B2C3');
+  assert.ok(qrUrl.includes('MB-0363688435-compact2.png'));
+  assert.ok(qrUrl.includes('amount=99000'));
+  assert.ok(qrUrl.includes('addInfo=GLDA1B2C3'));
+  assert.ok(qrUrl.includes('HOANG+MINH+HAI'));
+
+  assert.equal(extractVietQrOrderCode('Chuyen khoan GLDA1B2C3 nap kc'), 'GLDA1B2C3');
+  assert.equal(extractVietQrOrderCode('noi dung khong co ma'), null);
+});
+
+test('dynamic arena scale expands 2v2 Treasure Rush, 3v3 Tag, and Boss Raid over 1v1', () => {
+  assert.equal(computeArenaScaleForMode('1v1', null), 1.0);
+  assert.equal(computeArenaScaleForMode('1v1', 'RANKED_1V1'), 1.0);
+  assert.equal(computeArenaScaleForMode('3v3', null), WIDE_ARENA_SCALE);
+  assert.equal(computeArenaScaleForMode('1v1', 'TREASURE_RUSH_2V2'), WIDE_ARENA_SCALE);
+  assert.equal(computeArenaScaleForMode('3v3', 'RANKED_TAG_3V3'), WIDE_ARENA_SCALE);
+  assert.equal(computeArenaScaleForMode('1v1', 'COOP_BOSS_RAID'), WIDE_ARENA_SCALE);
+
+  setActiveArenaRadius(ARENA_RADIUS * WIDE_ARENA_SCALE);
+  assert.ok(getActiveArenaRadius() > 32);
+  setActiveArenaRadius(ARENA_RADIUS);
+  assert.equal(getActiveArenaRadius(), 22);
 });
 
 
