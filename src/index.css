@@ -1,11 +1,31 @@
 @import "tailwindcss";
 
+/* A phone held sideways: plenty of width, hardly any height. */
+@custom-variant lp (@media (orientation: landscape) and (max-height: 480px));
+/* A phone held upright or a tablet: the 3D stage lies above the panels instead of beside them. */
+@custom-variant tall (@media (max-width: 1023.98px) and (min-height: 480.02px));
+/* A laptop: the browser leaves 600 to 760 px of a 768 or 864 px screen. */
+@custom-variant short (@media (min-width: 1024px) and (min-height: 480.02px) and (max-height: 760px));
+
 @layer base {
   :root {
-    --font-display: 'Cinzel', serif;
+    color-scheme: dark;
+    --font-display: 'Oswald', 'Plus Jakarta Sans', sans-serif;
     --font-impact: 'Oswald', sans-serif;
     --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
+    --surface-brass: #e5b84b;
+    --surface-track: #070b16;
+  }
+
+  ::selection {
+    background: rgba(229, 184, 75, 0.28);
+    color: #fef9c3;
+  }
+
+  ::-moz-selection {
+    background: rgba(229, 184, 75, 0.28);
+    color: #fef9c3;
   }
 
   html,
@@ -18,20 +38,107 @@
     overflow: hidden;
     font-family: var(--font-body);
     background-color: #0b101b;
+    caret-color: #e5b84b;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
+
+  /* The body font has a very narrow space (0.18em): small bold words ran into each other. */
+  body {
+    word-spacing: 0.05em;
+  }
+
+  .font-display,
+  .font-impact,
+  .font-mono,
+  .font-mono-num {
+    word-spacing: normal;
+  }
+
+  a {
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgba(229, 184, 75, 0.88);
+    outline-offset: 2px;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid rgba(229, 184, 75, 0.72);
+    outline-offset: 0;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(229, 184, 75, 0.34) #070b16;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: #070b16;
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: #070b16;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: rgba(229, 184, 75, 0.32);
+    border-radius: 9999px;
+    border: 1px solid rgba(7, 11, 22, 0.65);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgba(229, 184, 75, 0.58);
+  }
+
+  *::-webkit-scrollbar-thumb:active {
+    background: rgba(251, 191, 36, 0.78);
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 .font-display {
   font-family: var(--font-display);
+  text-wrap: balance;
+  letter-spacing: -0.012em;
+}
+
+/* Balanced headings would undo "truncate": on a phone the name then breaks word by word. */
+@media (orientation: landscape) and (max-height: 480px), (max-width: 640px) {
+  .font-display.truncate {
+    text-wrap: nowrap;
+  }
 }
 
 .font-impact {
   font-family: var(--font-impact);
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
 .font-mono-num {
   font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .manga-stroke {
@@ -169,12 +276,178 @@
 }
 
 .manga-speedlines-overlay {
-  background: repeating-conic-gradient(
-    from 0deg at 50% 50%,
-    rgba(255, 255, 255, 0.16) 0deg 1.4deg,
-    transparent 1.4deg 7.5deg
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      transparent 36%,
+      rgba(15, 23, 42, 0.28) 72%,
+      rgba(2, 6, 23, 0.64) 100%
+    ),
+    repeating-conic-gradient(
+      from 0deg at 50% 50%,
+      rgba(255, 255, 255, 0.28) 0deg 0.9deg,
+      transparent 0.9deg 5.5deg
+    ),
+    repeating-conic-gradient(
+      from 2.4deg at 50% 50%,
+      rgba(254, 240, 138, 0.2) 0deg 0.55deg,
+      transparent 0.55deg 9.2deg
+    ),
+    repeating-conic-gradient(
+      from 4.1deg at 50% 50%,
+      rgba(2, 6, 23, 0.34) 0deg 1.1deg,
+      transparent 1.1deg 8.5deg
+    );
+  -webkit-mask-image: radial-gradient(
+    circle at 50% 50%,
+    transparent 0%,
+    transparent 30%,
+    rgba(0, 0, 0, 0.88) 60%,
+    black 82%
   );
-  mask-image: radial-gradient(circle at 50% 50%, transparent 0%, transparent 38%, black 76%);
+  mask-image: radial-gradient(
+    circle at 50% 50%,
+    transparent 0%,
+    transparent 30%,
+    rgba(0, 0, 0, 0.88) 60%,
+    black 82%
+  );
+}
+
+/* ==================== SAKUGA COMBAT IMPACT & COMBO KEYFRAMES (GPU 60 FPS) ==================== */
+
+@keyframes impact-star-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.35) rotate(-18deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.22) rotate(8deg);
+  }
+  100% {
+    opacity: 0.9;
+    transform: scale(0.95) rotate(14deg);
+  }
+}
+
+.animate-impact-star-pop {
+  animation: impact-star-pop 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes impact-ring-expand {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.35);
+  }
+  45% {
+    opacity: 0.85;
+    transform: scale(1.18);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+.animate-impact-ring-expand {
+  animation: impact-ring-expand 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes impact-flare-counter {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(22deg);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.15) rotate(-6deg);
+  }
+  100% {
+    opacity: 0.92;
+    transform: scale(0.88) rotate(-16deg);
+  }
+}
+
+.animate-impact-flare-counter {
+  animation: impact-flare-counter 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes combo-hit-punch {
+  0% {
+    opacity: 0.85;
+    transform: scale(1.32);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-combo-hit-punch {
+  animation: combo-hit-punch 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes finisher-shimmer {
+  0%,
+  100% {
+    opacity: 0.92;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.035);
+  }
+}
+
+@keyframes finisher-border-sheen {
+  0% {
+    opacity: 0;
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  35% {
+    opacity: 0.85;
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: translateX(180%) skewX(-22deg);
+  }
+}
+
+.animate-finisher-shimmer {
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(251, 191, 36, 0.85),
+    0 0 16px rgba(245, 158, 11, 0.65),
+    0 0 28px rgba(225, 29, 72, 0.5);
+  animation: finisher-shimmer 0.95s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-finisher-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(254, 240, 138, 0.55) 45%,
+    rgba(244, 63, 94, 0.45) 55%,
+    transparent 80%
+  );
+  animation: finisher-border-sheen 1.25s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
 }
 
 .awaken-badge-half {
@@ -192,3 +465,389 @@
 .low-hp-vignette-awakened {
   box-shadow: inset 0 0 95px rgba(245, 158, 11, 0.38);
 }
+
+/* ==================== ANIMATED RANK EMBLEM KEYFRAMES (GPU 60 FPS) ==================== */
+
+@keyframes rank-orbit-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rank-orbit-reverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes rank-sheen-sweep {
+  0%,
+  18% {
+    transform: translateX(-165%) skewX(-24deg);
+    opacity: 0;
+  }
+  26% {
+    opacity: 0.92;
+  }
+  52% {
+    transform: translateX(185%) skewX(-24deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(185%) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+@keyframes rank-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes rank-pulse-glow {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.09);
+  }
+}
+
+@keyframes rank-ember-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.45);
+  }
+  22% {
+    opacity: 0.95;
+  }
+  78% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--ember-dx, 6px), -28px, 0) scale(1.1);
+  }
+}
+
+@keyframes rank-haki-crackle {
+  0%,
+  100% {
+    opacity: 0.48;
+    transform: scale(0.985);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1.035);
+  }
+  32% {
+    opacity: 0.62;
+    transform: scale(0.995);
+  }
+  54% {
+    opacity: 0.96;
+    transform: scale(1.025);
+  }
+  76% {
+    opacity: 0.55;
+    transform: scale(0.99);
+  }
+}
+
+@keyframes rank-crown-flare {
+  0%,
+  100% {
+    opacity: 0.62;
+    transform: scale(0.97) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06) rotate(4deg);
+  }
+}
+
+@keyframes rank-star-ignite {
+  0%,
+  100% {
+    opacity: 0.86;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.13);
+  }
+}
+
+.rank-orbit-spin {
+  animation: rank-orbit-spin 22s linear infinite;
+  will-change: transform;
+}
+
+.rank-orbit-spin-fast {
+  animation: rank-orbit-spin 13s linear infinite;
+  will-change: transform;
+}
+
+.rank-orbit-reverse {
+  animation: rank-orbit-reverse 17s linear infinite;
+  will-change: transform;
+}
+
+.rank-sheen-sweep {
+  animation: rank-sheen-sweep 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.rank-float {
+  animation: rank-float 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.rank-pulse-glow {
+  animation: rank-pulse-glow 3.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.rank-ember-rise {
+  animation: rank-ember-rise 2.8s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.rank-haki-crackle {
+  animation: rank-haki-crackle 1.85s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.rank-crown-flare {
+  animation: rank-crown-flare 2.9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.rank-star-ignite {
+  animation: rank-star-ignite 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes rank-glint {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0deg);
+  }
+  7% {
+    opacity: 1;
+    transform: scale(1) rotate(28deg);
+  }
+  15% {
+    opacity: 0;
+    transform: scale(0.25) rotate(52deg);
+  }
+}
+
+.rank-glint {
+  opacity: 0;
+  animation: rank-glint 4.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes lobby-eq-bar {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.lobby-eq-bar {
+  transform-origin: center bottom;
+  animation: lobby-eq-bar 0.78s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Sparkling Animated VIP Avatar Borders & Onboarding Pointer */
+@keyframes vip-ring-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes vip-sparkle-twinkle {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.75) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.22) rotate(22deg);
+  }
+}
+
+@keyframes vip-glint-sweep {
+  0%,
+  100% {
+    transform: translateX(-130%) skewX(-24deg);
+    opacity: 0;
+  }
+  40%,
+  60% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(160%) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+@keyframes tour-arrow-bounce {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-7px) scale(1.06);
+  }
+}
+
+.vip-ring-spin-slow {
+  animation: vip-ring-spin 6.5s linear infinite;
+  will-change: transform;
+}
+
+.vip-ring-spin-fast {
+  animation: vip-ring-spin 3.8s linear infinite;
+  will-change: transform;
+}
+
+.vip-sparkle-twinkle {
+  animation: vip-sparkle-twinkle 1.9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.vip-glint-sweep {
+  animation: vip-glint-sweep 3.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.tour-arrow-bounce {
+  animation: tour-arrow-bounce 1.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes tour-beam-flow {
+  0% {
+    stroke-dashoffset: 32;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.tour-beam-dash {
+  animation: tour-beam-flow 1.1s linear infinite;
+}
+
+.vip-frame-starter {
+  background: linear-gradient(135deg, #f59e0b 0%, #64748b 55%, #b45309 100%);
+}
+
+.vip-frame-supernova {
+  background: conic-gradient(from 0deg, #38bdf8, #bae6fd, #0ea5e9, #a5f3fc, #38bdf8);
+}
+
+.vip-frame-shichibukai {
+  background: conic-gradient(from 0deg, #a855f7, #f0abfc, #6366f1, #e879f9, #a855f7);
+}
+
+.vip-frame-emperor-gold {
+  background: conic-gradient(from 0deg, #fbbf24, #fef08a, #f59e0b, #fffbeb, #d97706, #fbbf24);
+}
+
+.vip-frame-yonko-crimson {
+  background: conic-gradient(from 0deg, #ef4444, #fde047, #991b1b, #fb923c, #ef4444);
+}
+
+.vip-frame-diamond-prism {
+  background: conic-gradient(from 0deg, #67e8f9, #f472b6, #fde047, #a78bfa, #38bdf8, #67e8f9);
+}
+
+.vip-frame-nika-dawn {
+  background: conic-gradient(from 0deg, #fef08a, #ffffff, #38bdf8, #f472b6, #fde047, #fef08a);
+}
+
+.vip-frame-sovereign-cosmic {
+  background: conic-gradient(from 0deg, #f43f5e, #fde047, #c084fc, #38bdf8, #fbbf24, #f43f5e);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rank-orbit-spin,
+  .rank-orbit-spin-fast,
+  .rank-orbit-reverse,
+  .rank-sheen-sweep,
+  .rank-float,
+  .rank-pulse-glow,
+  .rank-ember-rise,
+  .rank-haki-crackle,
+  .rank-crown-flare,
+  .rank-star-ignite,
+  .lobby-eq-bar,
+  .vip-ring-spin-slow,
+  .vip-ring-spin-fast,
+  .vip-sparkle-twinkle,
+  .vip-glint-sweep,
+  .tour-arrow-bounce,
+  .animate-impact-star-pop,
+  .animate-impact-ring-expand,
+  .animate-impact-flare-counter,
+  .animate-combo-hit-punch,
+  .animate-finisher-shimmer,
+  .animate-finisher-shimmer::after {
+    animation: none !important;
+  }
+}
+
+/* Joint ultimate of three heroes: vote bar and film titles */
+.union-bar { display: flex; align-items: center; gap: 10px; padding: 5px 12px 5px 7px; border-radius: 12px; border: 1.5px solid rgba(251, 191, 36, 0.7); background: rgba(9, 11, 22, 0.94); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6); }
+.union-bar-mine { border-color: #ff5a4a; background: rgba(46, 8, 12, 0.95); animation: union-call 0.7s ease-in-out infinite alternate; }
+.union-seat { position: relative; width: 34px; height: 34px; overflow: hidden; border-radius: 8px; border: 2px solid #3d4660; }
+.union-seat-full { border-color: #fbbf24; }
+.union-seat-yes { border-color: #4ade80; }
+.union-seat i { position: absolute; inset: 0 0 auto 0; background: rgba(5, 7, 14, 0.78); }
+.union-seat b { position: absolute; right: 0; bottom: 0; padding: 0 3px; font-size: 11px; line-height: 13px; color: #052e14; background: #4ade80; border-top-left-radius: 5px; }
+.union-bar-text { font-size: 13px; font-weight: 800; color: #ffe9b8; white-space: nowrap; }
+.union-bar-sub { font-size: 11px; font-weight: 700; color: #b9c2d8; font-variant-numeric: tabular-nums; }
+.union-bar-key { min-width: 34px; height: 34px; padding: 0 9px; border-radius: 8px; border: 1px solid #fff3c4; background: #fbbf24; color: #241300; font-size: 17px; font-weight: 900; animation: union-call 0.55s ease-in-out infinite alternate; }
+@keyframes union-call { from { filter: brightness(0.92); } to { filter: brightness(1.22); } }
+
+.union-name { position: absolute; bottom: 9%; width: 28%; display: flex; flex-direction: column; line-height: 1; opacity: 0; animation: union-name 1.12s cubic-bezier(0.1, 0.9, 0.2, 1) both; }
+.union-name-strip { bottom: 10%; animation-duration: 1.7s; }
+.union-art { font-size: clamp(20px, 2.9vw, 54px); font-style: italic; paint-order: stroke; -webkit-text-stroke: 6px #07060d; }
+.union-who { margin-top: 0.35em; font-size: clamp(12px, 1.15vw, 21px); color: #fff; paint-order: stroke; -webkit-text-stroke: 4px #07060d; }
+.union-name-strip .union-art { font-size: clamp(13px, 1.5vw, 26px); -webkit-text-stroke-width: 4px; }
+.union-name-strip .union-who { font-size: clamp(10px, 0.8vw, 14px); -webkit-text-stroke-width: 3px; }
+@keyframes union-name { 0% { opacity: 0; transform: translate(-34%, 0) skewX(-14deg); } 14% { opacity: 1; transform: none; } 88% { opacity: 1; transform: translate(2%, 0); } 100% { opacity: 0; transform: translate(12%, 0); } }
+.union-title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; text-align: center; opacity: 0; animation: union-title 0.95s cubic-bezier(0.1, 0.9, 0.2, 1) both; }
+.union-kicker { font-size: clamp(14px, 1.7vw, 32px); letter-spacing: 0.18em; color: #ffe08a; paint-order: stroke; -webkit-text-stroke: 5px #07060d; }
+.union-main { margin-top: 0.16em; font-size: clamp(38px, 7.6vw, 148px); font-style: italic; color: #fff; paint-order: stroke; -webkit-text-stroke: 12px #07060d; }
+@keyframes union-title { 0% { opacity: 0; transform: scale(2.4); } 16% { opacity: 1; transform: scale(1); } 86% { opacity: 1; transform: scale(1.05); } 100% { opacity: 0; transform: scale(1.3); } }
+.union-band { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(16px, 2vw, 36px); font-style: italic; paint-order: stroke; -webkit-text-stroke: 6px #07060d; opacity: 0; animation: union-title 1.25s cubic-bezier(0.1, 0.9, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .union-bar-mine, .union-bar-key { animation: none; } }

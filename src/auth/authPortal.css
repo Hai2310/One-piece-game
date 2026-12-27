@@ -1,0 +1,503 @@
+/* ==========================================================================
+   GRAND BATTLE GROUNDS — OFFICIAL ACCOUNT GATEWAY (`src/auth/authPortal.css`)
+   Art Direction: Official Riot Client / Bandai Namco Split Cinema × Obsidian Account Dossier
+   Surface Spec: Deep Obsidian #0A0F1C · 1px Warm Brass rgba(229,184,75,0.22) · 12px Radius
+   Typography: Oswald + Plus Jakarta Sans (100% Vietnamese Diacritic Safe — ZERO Cinzel!)
+   Motion Architecture: Strict GPU Compositing (`transform` & `opacity` only)
+   ========================================================================== */
+
+:root {
+  --auth-abyss: #070b14;
+  --auth-dossier: #0a0f1c;
+  --auth-dossier-elevated: #0f1628;
+  --auth-input-bg: #060912;
+  --auth-ink-light: #f8f5ee;
+  --auth-ink-secondary: #b7b1a4;
+  --auth-ink-muted: #8a8477;
+  --auth-gold: #e5b84b;
+  --auth-gold-hover: #efc65f;
+  --auth-gold-deep: #9c7623;
+  --auth-crimson: #d93829;
+  --auth-brass-border: rgba(229, 184, 75, 0.22);
+  --auth-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --auth-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* --------------------------------------------------------------------------
+   1. VIEWPORT & BROWSER SURFACES (SELECTION, SCROLLBAR, FOCUS, TABULAR NUMS)
+   -------------------------------------------------------------------------- */
+.auth-portal-viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background-color: var(--auth-abyss);
+  color: var(--auth-ink-light);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  -webkit-overflow-scrolling: touch;
+  user-select: text;
+  caret-color: var(--auth-gold);
+  scrollbar-width: thin;
+  scrollbar-color: var(--auth-gold-deep) var(--auth-abyss);
+  text-underline-offset: 4px;
+  isolation: isolate;
+}
+
+.auth-portal-viewport::selection,
+.auth-portal-viewport *::selection {
+  background-color: rgba(229, 184, 75, 0.32);
+  color: #f8f5ee;
+}
+
+.auth-portal-viewport::-webkit-scrollbar,
+.auth-portal-viewport *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.auth-portal-viewport::-webkit-scrollbar-track,
+.auth-portal-viewport *::-webkit-scrollbar-track {
+  background: var(--auth-abyss);
+}
+
+.auth-portal-viewport::-webkit-scrollbar-thumb,
+.auth-portal-viewport *::-webkit-scrollbar-thumb {
+  background-color: var(--auth-gold-deep);
+  border-radius: 3px;
+}
+
+.auth-portal-viewport::-webkit-scrollbar-thumb:hover {
+  background-color: var(--auth-gold);
+}
+
+.auth-portal-viewport *:focus-visible {
+  outline: 2px solid var(--auth-gold);
+  outline-offset: 2px;
+}
+
+.auth-portal-viewport .font-display {
+  font-family: 'Oswald', 'Plus Jakarta Sans', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.auth-portal-viewport .font-mono-num {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* --------------------------------------------------------------------------
+   2. FULL-BLEED 60 FPS ONE PIECE CINEMA REEL (LEFT SHOWCASE STAGE)
+   -------------------------------------------------------------------------- */
+.auth-cinema-stage {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--auth-abyss);
+}
+
+.auth-backdrop-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity, transform;
+  transform: scale(1.015);
+  transition:
+    opacity 920ms var(--auth-ease-out),
+    transform 1100ms var(--auth-ease-out);
+}
+
+.auth-backdrop-slide.is-active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.auth-ken-burns-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.86;
+  transform: scale(1.03) translate3d(0, 0, 0);
+  will-change: transform;
+}
+
+.auth-backdrop-slide.is-active .auth-ken-burns-img.kb-ocean {
+  animation: authKenBurnsDriftA 16s var(--auth-ease-in-out) infinite alternate;
+}
+
+.auth-backdrop-slide.is-active .auth-ken-burns-img.kb-onigashima {
+  animation: authKenBurnsDriftB 16s var(--auth-ease-in-out) infinite alternate;
+}
+
+.auth-backdrop-slide.is-active .auth-ken-burns-img.kb-elbaf {
+  animation: authKenBurnsDriftC 16s var(--auth-ease-in-out) infinite alternate;
+}
+
+.auth-backdrop-slide.is-active .auth-ken-burns-img.kb-ranked {
+  animation: authKenBurnsDriftD 16s var(--auth-ease-in-out) infinite alternate;
+}
+
+@keyframes authKenBurnsDriftA {
+  0% {
+    transform: scale(1.03) translate3d(0.7%, 0.4%, 0);
+  }
+  100% {
+    transform: scale(1.09) translate3d(-1.2%, -0.8%, 0);
+  }
+}
+
+@keyframes authKenBurnsDriftB {
+  0% {
+    transform: scale(1.035) translate3d(-0.9%, 0.5%, 0);
+  }
+  100% {
+    transform: scale(1.09) translate3d(1.1%, -0.9%, 0);
+  }
+}
+
+@keyframes authKenBurnsDriftC {
+  0% {
+    transform: scale(1.025) translate3d(0%, 0.7%, 0);
+  }
+  100% {
+    transform: scale(1.09) translate3d(0%, -1%, 0);
+  }
+}
+
+@keyframes authKenBurnsDriftD {
+  0% {
+    transform: scale(1.035) translate3d(0.8%, -0.4%, 0);
+  }
+  100% {
+    transform: scale(1.09) translate3d(-1%, 0.7%, 0);
+  }
+}
+
+.auth-cinema-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(7, 11, 20, 0.72) 0%, rgba(7, 11, 20, 0.12) 34%, rgba(7, 11, 20, 0.88) 82%, #070b14 100%),
+    linear-gradient(90deg, rgba(7, 11, 20, 0.35) 0%, transparent 58%, rgba(7, 11, 20, 0.92) 100%);
+}
+
+.auth-slide-caption-enter {
+  will-change: transform, opacity;
+  animation: authSlideCaptionIn 360ms var(--auth-ease-out) both;
+}
+
+@keyframes authSlideCaptionIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.auth-slide-pill {
+  position: relative;
+  overflow: hidden;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 180ms var(--auth-ease-out);
+}
+
+.auth-crest-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.auth-crest-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 25%,
+    rgba(255, 250, 224, 0.28) 48%,
+    rgba(229, 184, 75, 0.14) 55%,
+    transparent 75%
+  );
+  transform: translate3d(-135%, 0, 0);
+  animation: authCrestGleam 6s var(--auth-ease-in-out) infinite;
+  will-change: transform;
+}
+
+@keyframes authCrestGleam {
+  0%, 66% {
+    transform: translate3d(-135%, 0, 0);
+  }
+  100% {
+    transform: translate3d(135%, 0, 0);
+  }
+}
+
+.auth-ambient-mote {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: authMoteFloat var(--mote-dur, 12s) var(--auth-ease-in-out) infinite;
+  animation-delay: var(--mote-delay, 0s);
+}
+
+@keyframes authMoteFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.8);
+  }
+  25% {
+    opacity: 0.48;
+  }
+  75% {
+    opacity: 0.42;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(14px, -74px, 0) scale(1.15);
+  }
+}
+
+.auth-progress-dot {
+  height: 6px;
+  border-radius: 9999px;
+  background-color: rgba(229, 184, 75, 0.28);
+  transition:
+    width 260ms var(--auth-ease-out),
+    background-color 220ms ease,
+    transform 220ms var(--auth-ease-out);
+  will-change: transform;
+}
+
+.auth-progress-dot.is-active {
+  background-color: var(--auth-gold);
+}
+
+/* --------------------------------------------------------------------------
+   3. ARCHITECTURAL DEEP-OBSIDIAN ACCOUNT DOSSIER (#0A0F1C, 1px Brass, 12px)
+   -------------------------------------------------------------------------- */
+.auth-deck-card {
+  position: relative;
+  background-color: var(--auth-dossier);
+  border: 1px solid var(--auth-brass-border);
+  border-radius: 12px;
+  box-shadow: 0 24px 56px -12px rgba(0, 0, 0, 0.82);
+  animation: authDeckEntrance 320ms var(--auth-ease-out) both;
+}
+
+@keyframes authDeckEntrance {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Segmented Mode Switcher (Zero Neon Halos) */
+.auth-mode-switcher {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: 8px;
+  background-color: var(--auth-input-bg);
+  border: 1px solid rgba(229, 184, 75, 0.20);
+  isolation: isolate;
+}
+
+.auth-mode-pill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 6px;
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--auth-gold);
+  transform: translate3d(0%, 0, 0);
+  transition: transform 220ms var(--auth-ease-out), background-color 180ms ease;
+  will-change: transform;
+}
+
+.auth-mode-pill[data-mode='REGISTER'] {
+  transform: translate3d(100%, 0, 0);
+}
+
+.auth-mode-tab-btn {
+  position: relative;
+  z-index: 1;
+  padding: 9px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  transition: color 160ms ease;
+}
+
+/* Staggered Form Field Entrance */
+.auth-stagger-item {
+  animation: authFieldStaggerIn 240ms var(--auth-ease-out) both;
+  animation-delay: calc(var(--stagger-idx, 0) * 40ms);
+}
+
+@keyframes authFieldStaggerIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Razor-Sharp Input Fields */
+.auth-input {
+  width: 100%;
+  border-radius: 8px;
+  background-color: var(--auth-input-bg);
+  border: 1px solid rgba(183, 177, 164, 0.28);
+  color: var(--auth-ink-light);
+  font-size: 14px;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.auth-input::placeholder {
+  color: var(--auth-ink-muted);
+}
+
+.auth-input:hover {
+  border-color: rgba(229, 184, 75, 0.45);
+}
+
+.auth-input:focus {
+  outline: none;
+  border-color: var(--auth-gold);
+  background-color: #080d1a;
+}
+
+/* 4-Segment Haki Password Strength Meter */
+.auth-haki-segment {
+  height: 4px;
+  border-radius: 2px;
+  background-color: rgba(183, 177, 164, 0.18);
+  overflow: hidden;
+  position: relative;
+}
+
+.auth-haki-segment-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 220ms var(--auth-ease-out);
+}
+
+.auth-haki-segment-fill[data-active='true'] {
+  transform: scaleX(1);
+}
+
+/* --------------------------------------------------------------------------
+   4. SOLID STUDIO ACTION BUTTONS
+   -------------------------------------------------------------------------- */
+.auth-submit-gold {
+  background-color: var(--auth-gold);
+  color: #120e05;
+  border: 1px solid #f3cf72;
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.65);
+  transition:
+    transform 140ms var(--auth-ease-out),
+    background-color 150ms ease;
+}
+
+.auth-submit-crimson-gold {
+  background-color: var(--auth-gold);
+  color: #120e05;
+  border: 1px solid #f3cf72;
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.65);
+  transition:
+    transform 140ms var(--auth-ease-out),
+    background-color 150ms ease;
+}
+
+.auth-nav-pill,
+.auth-google-btn,
+.auth-avatar-chip {
+  transition:
+    transform 140ms var(--auth-ease-out),
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.auth-submit-gold:active,
+.auth-submit-crimson-gold:active,
+.auth-nav-pill:active,
+.auth-google-btn:active,
+.auth-avatar-chip:active {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .auth-submit-gold:hover:not(:disabled),
+  .auth-submit-crimson-gold:hover:not(:disabled) {
+    background-color: var(--auth-gold-hover);
+    transform: translate3d(0, -1px, 0);
+  }
+
+  .auth-nav-pill:hover {
+    border-color: var(--auth-gold);
+  }
+
+  .auth-google-btn:hover:not(:disabled) {
+    border-color: var(--auth-gold);
+    background-color: #111a30;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   5. CONQUEROR SEAL CONFIRMATION OVERLAY
+   -------------------------------------------------------------------------- */
+.auth-haki-seal-backdrop {
+  animation: authSealBackdropIn 200ms var(--auth-ease-out) both;
+}
+
+@keyframes authSealBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.auth-haki-seal-stamp {
+  will-change: transform, opacity;
+  animation: authConquerorStamp 380ms var(--auth-ease-out) both;
+}
+
+@keyframes authConquerorStamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Portal animations remain smooth across desktop performance settings. */

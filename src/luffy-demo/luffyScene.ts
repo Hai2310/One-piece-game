@@ -65,11 +65,11 @@ interface CameraGoal {
 }
 
 const CAMERA_PRESETS: Record<CameraPreset, { pos: [number, number, number]; target: [number, number, number] }> = {
-  hero: { pos: [1.95, 1.45, 2.75], target: [0, 0.96, 0] },
-  front: { pos: [0, 1.18, 3.1], target: [0, 0.96, 0] },
-  face: { pos: [0.22, 1.62, 1.08], target: [0, 1.54, 0] },
-  back: { pos: [0, 1.25, -3.05], target: [0, 0.96, 0] },
-  reset: { pos: [1.95, 1.45, 2.75], target: [0, 0.96, 0] },
+  hero: { pos: [1.74, 1.34, 2.74], target: [0, 1.04, 0] },
+  front: { pos: [0, 1.16, 3.05], target: [0, 1.04, 0] },
+  face: { pos: [0.18, 1.82, 0.98], target: [0, 1.74, 0] },
+  back: { pos: [0, 1.22, -3.02], target: [0, 1.04, 0] },
+  reset: { pos: [1.74, 1.34, 2.74], target: [0, 1.04, 0] },
 };
 
 const LIGHTING_CONFIGS: Record<
@@ -270,7 +270,7 @@ export class LuffyViewerController {
     this.scene.background = new THREE.Color(LIGHTING_CONFIGS.studio.bg);
     this.scene.fog = new THREE.FogExp2(LIGHTING_CONFIGS.studio.fog, 0.045);
 
-    this.camera = new THREE.PerspectiveCamera(40, width / height, 0.08, 60);
+    this.camera = new THREE.PerspectiveCamera(39, width / height, 0.08, 60);
     this.camera.position.set(...CAMERA_PRESETS.hero.pos);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -506,20 +506,59 @@ export class LuffyViewerController {
     return { meshes, vertices, triangles, bones };
   }
 
+  private computeSkinnedWorldBox(root: THREE.Object3D): THREE.Box3 {
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    const v = new THREE.Vector3();
+    let hasVerts = false;
+
+    root.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.geometry) return;
+      const posAttr = mesh.geometry.getAttribute('position');
+      if (!posAttr || posAttr.count === 0) return;
+
+      const count = posAttr.count;
+      const stride = count <= 16000 ? 1 : Math.max(1, Math.floor(count / 8000));
+      const skinned = mesh as THREE.SkinnedMesh;
+
+      if (skinned.isSkinnedMesh && skinned.skeleton) {
+        skinned.skeleton.update();
+        for (let i = 0; i < count; i += stride) {
+          skinned.getVertexPosition(i, v).applyMatrix4(skinned.matrixWorld);
+          if (Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z)) {
+            box.expandByPoint(v);
+            hasVerts = true;
+          }
+        }
+      } else {
+        for (let i = 0; i < count; i += stride) {
+          v.fromBufferAttribute(posAttr, i).applyMatrix4(mesh.matrixWorld);
+          if (Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z)) {
+            box.expandByPoint(v);
+            hasVerts = true;
+          }
+        }
+      }
+    });
+
+    return hasVerts && !box.isEmpty() ? box : new THREE.Box3().setFromObject(root);
+  }
+
   private fitAndGroundCharacter(root: THREE.Group): void {
     root.position.set(0, 0, 0);
     root.scale.setScalar(1);
     root.updateMatrixWorld(true);
 
-    const box = new THREE.Box3().setFromObject(root);
+    const box = this.computeSkinnedWorldBox(root);
     const size = new THREE.Vector3();
     box.getSize(size);
-    const targetHeight = 1.85;
+    const targetHeight = 2.12;
     const scale = size.y > 0.001 ? targetHeight / size.y : 1;
     root.scale.setScalar(scale);
     root.updateMatrixWorld(true);
 
-    const scaledBox = new THREE.Box3().setFromObject(root);
+    const scaledBox = this.computeSkinnedWorldBox(root);
     const center = new THREE.Vector3();
     scaledBox.getCenter(center);
 
