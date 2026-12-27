@@ -1,0 +1,94 @@
+# Grand Line 5v5 match function + director. Requires Open Match core installed in namespace
+# `open-match` and Agones installed; game servers live in namespace `grandline`.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: grandline
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grandline-matchmaker
+  namespace: grandline
+data:
+  REGIONS: asia-southeast1,asia-northeast1,europe-west1,us-east1,us-west1
+  MAX_LATENCY_MS: '60'
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grandline-mmf
+  namespace: grandline
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: grandline-mmf } }
+  template:
+    metadata: { labels: { app: grandline-mmf } }
+    spec:
+      containers:
+        - name: mmf
+          image: grandline-matchmaker:latest
+          imagePullPolicy: IfNotPresent
+          command: ['/mmf']
+          envFrom: [{ configMapRef: { name: grandline-matchmaker } }]
+          env:
+            - { name: OM_QUERY_ADDR, value: open-match-query.open-match.svc.cluster.local:50503 }
+          ports: [{ containerPort: 50502 }]
+          resources: { requests: { cpu: 100m, memory: 64Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grandline-mmf
+  namespace: grandline
+spec:
+  selector: { app: grandline-mmf }
+  ports: [{ port: 50502, targetPort: 50502 }]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: grandline-director
+  namespace: grandline
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: grandline-director
+  namespace: grandline
+rules:
+  - apiGroups: [allocation.agones.dev]
+    resources: [gameserverallocations]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: grandline-director
+  namespace: grandline
+subjects: [{ kind: ServiceAccount, name: grandline-director, namespace: grandline }]
+roleRef: { kind: Role, name: grandline-director, apiGroup: rbac.authorization.k8s.io }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grandline-director
+  namespace: grandline
+spec:
+  replicas: 1 # exactly one director per Open Match install
+  selector: { matchLabels: { app: grandline-director } }
+  template:
+    metadata: { labels: { app: grandline-director } }
+    spec:
+      serviceAccountName: grandline-director
+      containers:
+        - name: director
+          image: grandline-matchmaker:latest
+          imagePullPolicy: IfNotPresent
+          command: ['/director']
+          envFrom: [{ configMapRef: { name: grandline-matchmaker } }]
+          env:
+            - { name: OM_BACKEND_ADDR, value: open-match-backend.open-match.svc.cluster.local:50505 }
+            - { name: MMF_HOST, value: grandline-mmf.grandline.svc.cluster.local }
+            - { name: GAMESERVER_NAMESPACE, value: grandline }
+          resources: { requests: { cpu: 100m, memory: 64Mi } }

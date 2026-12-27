@@ -1,0 +1,15 @@
+# Keeps 20 free 5v5 rooms available in the region at all times (scales GameServers up/down).
+apiVersion: autoscaling.agones.dev/v1
+kind: FleetAutoscaler
+metadata:
+  name: grandline-autoscaler
+  namespace: grandline
+spec:
+  fleetName: grandline
+  policy:
+    type: Counter
+    counter:
+      key: rooms
+      bufferSize: 20
+      minCapacity: 40
+      maxCapacity: 4000

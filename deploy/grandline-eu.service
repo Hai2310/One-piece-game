@@ -1,0 +1,18 @@
+[Unit]
+Description=Grandline regional 5v5 simulation
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=user
+WorkingDirectory=/data/workspace/grandline
+EnvironmentFile=/data/workspace/grandline/worker.env
+Environment=NODE_ENV=production
+ExecStart=/usr/local/bin/node /data/workspace/grandline/region.cjs
+Restart=always
+RestartSec=3
+LimitNOFILE=65536
+NoNewPrivileges=yes
+PrivateTmp=yes
+UMask=0077
+[Install]
+WantedBy=multi-user.target

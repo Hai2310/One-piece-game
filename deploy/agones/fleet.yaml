@@ -1,0 +1,48 @@
+# Regional fleet of Grand Line game servers. Apply one per cluster/region, editing REGION.
+# Each GameServer is "high density": it hosts up to `rooms` capacity concurrent 5v5 rooms.
+apiVersion: agones.dev/v1
+kind: Fleet
+metadata:
+  name: grandline
+  namespace: grandline
+spec:
+  replicas: 2
+  scheduling: Packed
+  template:
+    metadata:
+      labels:
+        region: asia-southeast1 # REGION: must match a name in the matchmaker REGIONS list
+    spec:
+      ports:
+        - name: game
+          portPolicy: Dynamic
+          containerPort: 3000
+          protocol: TCP
+      health:
+        initialDelaySeconds: 20
+        periodSeconds: 5
+        failureThreshold: 3
+      counters:
+        rooms:
+          count: 0
+          capacity: 40
+      template:
+        spec:
+          containers:
+            - name: grandline
+              image: grandline-server:latest # push to your registry and set the full path
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: GRANDLINE_REGION
+                  value: asia-southeast1 # REGION
+                - name: PORT
+                  value: '3000'
+              resources:
+                requests: { cpu: 500m, memory: 768Mi }
+                limits: { cpu: '2', memory: 2Gi }
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+          volumes:
+            - name: data
+              emptyDir: {}

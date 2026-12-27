@@ -1,0 +1,30 @@
+# Namespace for game servers + the SDK service account Agones requires in every
+# GameServer namespace other than the ones configured at install time.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: grandline
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agones-sdk
+  namespace: grandline
+  labels:
+    app: agones
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: agones-sdk-access
+  namespace: grandline
+  labels:
+    app: agones
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: agones-sdk
+subjects:
+  - kind: ServiceAccount
+    name: agones-sdk
+    namespace: grandline
