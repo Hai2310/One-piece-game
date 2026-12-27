@@ -1,0 +1,9 @@
+[Unit]
+Description=Grand Line Duel 3D daily .data backup (keeps 14 snapshots)
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash "/home/mhai/One piece game/scripts/backup_data.sh"
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
