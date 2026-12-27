@@ -18,35 +18,46 @@ interface AIProfile {
 
 const PROFILES: Record<AIDifficulty, AIProfile> = {
   rookie: {
-    decisionInterval: 0.42,
-    guardChance: 0.22,
-    parryChance: 0.05,
-    skillChance: 0.24,
-    awakenEagerness: 0.28,
-    clashMashRate: 4.5,
-    comboExtendChance: 0.35,
-    aerialChaseChance: 0.15,
+    decisionInterval: 0.64,
+    guardChance: 0.12,
+    parryChance: 0.02,
+    skillChance: 0.16,
+    awakenEagerness: 0.22,
+    clashMashRate: 3.4,
+    comboExtendChance: 0.22,
+    aerialChaseChance: 0.08,
   },
   warlord: {
-    decisionInterval: 0.23,
-    guardChance: 0.5,
-    parryChance: 0.26,
-    skillChance: 0.48,
-    awakenEagerness: 0.68,
-    clashMashRate: 7.5,
-    comboExtendChance: 0.68,
-    aerialChaseChance: 0.52,
+    decisionInterval: 0.4,
+    guardChance: 0.28,
+    parryChance: 0.1,
+    skillChance: 0.34,
+    awakenEagerness: 0.52,
+    clashMashRate: 5.8,
+    comboExtendChance: 0.44,
+    aerialChaseChance: 0.3,
   },
   yonko: {
-    decisionInterval: 0.13,
-    guardChance: 0.76,
-    parryChance: 0.54,
-    skillChance: 0.72,
-    awakenEagerness: 0.94,
-    clashMashRate: 10.8,
-    comboExtendChance: 0.9,
-    aerialChaseChance: 0.85,
+    decisionInterval: 0.22,
+    guardChance: 0.58,
+    parryChance: 0.32,
+    skillChance: 0.58,
+    awakenEagerness: 0.82,
+    clashMashRate: 8.8,
+    comboExtendChance: 0.72,
+    aerialChaseChance: 0.64,
   },
+};
+
+const WARMUP_WEAK_PROFILE: AIProfile = {
+  decisionInterval: 1.35,
+  guardChance: 0.05,
+  parryChance: 0,
+  skillChance: 0.08,
+  awakenEagerness: 0,
+  clashMashRate: 1.5,
+  comboExtendChance: 0.05,
+  aerialChaseChance: 0,
 };
 
 export interface AITacticalHooks {
@@ -67,6 +78,7 @@ class FighterAIVehicle extends YUKA.Vehicle {
   public fighter!: Fighter;
   public opponent!: Fighter;
   public difficulty: AIDifficulty = 'warlord';
+  public weakWarmup = false;
   public nowMs = 0;
   public dt = 0.016;
   public strafeSign = 1;
@@ -94,7 +106,7 @@ class FighterAIVehicle extends YUKA.Vehicle {
   }
 
   public get profile(): AIProfile {
-    return PROFILES[this.difficulty];
+    return this.weakWarmup ? WARMUP_WEAK_PROFILE : PROFILES[this.difficulty];
   }
 
   public get distToOpponent(): number {
@@ -262,7 +274,7 @@ class OffensiveRushState extends YUKA.State<FighterAIVehicle> {
       if (ai.startConditionalSkill('P_desperation', opp.position, false)) return;
     }
 
-    // 4. 3-Bar Cinematic Ultimate (300 Rage)
+    // 4. Aimed Ultimate (300 Rage)
     const targetLowHp = opp.hp / Math.max(1, opp.maxHp) <= 0.48;
     if (
       ai.rage >= 300 &&
@@ -270,7 +282,7 @@ class OffensiveRushState extends YUKA.State<FighterAIVehicle> {
       ai.canAct() &&
       Math.random() < (targetLowHp ? 0.9 : 0.46)
     ) {
-      if (ai.startSkill('O_ult', opp.position, false)) return;
+      if (ai.startBotUltimate(opp.position)) return;
     }
 
     // 5. Crisis Awakened Super [Y]
@@ -279,7 +291,7 @@ class OffensiveRushState extends YUKA.State<FighterAIVehicle> {
     }
 
     // 6. Toggle Gear 4 Boundman <-> Snakeman occasionally
-    if (ai.spec.id === 'luffy' && ai.formIndex === 3 && Math.random() < 0.18) {
+    if (ai.currentForm.id === 'luffy_gear4' && Math.random() < 0.18) {
       ai.tryToggleGear4SubMode();
     }
 
@@ -437,7 +449,8 @@ export class YukaFighterAI {
     ai: Fighter,
     target: Fighter,
     difficulty: AIDifficulty,
-    hooks?: AITacticalHooks
+    hooks?: AITacticalHooks,
+    weakWarmup = false
   ): THREE.Vector3 {
     _outMove.set(0, 0, 0);
     if (ai.state === 'ko' || target.state === 'ko') return _outMove;
@@ -457,6 +470,7 @@ export class YukaFighterAI {
     v.fighter = ai;
     v.opponent = target;
     v.difficulty = difficulty;
+    v.weakWarmup = weakWarmup;
     v.nowMs = nowMs;
     v.dt = dt;
     v.hooks = hooks ?? {};

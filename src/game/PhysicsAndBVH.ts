@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import RAPIER from '@dimforge/rapier3d-compat';
+import type RAPIER from '@dimforge/rapier3d-compat';
+import { inked, inkTone } from './vfx/anime/flesh';
 import {
   acceleratedRaycast,
   computeBoundsTree,
@@ -18,6 +19,8 @@ export function ensureBVHPrototypesPatched(): void {
 
 const _rayOrigin = new THREE.Vector3();
 const _rayDown = new THREE.Vector3(0, -1, 0);
+const _rapierImpulse = { x: 0, y: 0, z: 0 };
+const MAX_RAPIER_DEBRIS_BODIES = 28;
 
 /**
  * High-speed BVH surface & raycast query helper powered by `three-mesh-bvh`.
@@ -88,18 +91,38 @@ interface RapierShardSlot {
   body: RAPIER.RigidBody | null;
 }
 
-let rapierInitPromise: Promise<void> | null = null;
+let rapierMod: typeof RAPIER | null = null;
+let rapierInitPromise: Promise<typeof RAPIER> | null = null;
 export async function initRapierWasm(): Promise<boolean> {
   try {
+    if (rapierMod) return true;
     if (!rapierInitPromise) {
-      rapierInitPromise = RAPIER.init();
+      rapierInitPromise = (async () => {
+        const mod = (await import('@dimforge/rapier3d-compat')).default;
+        await mod.init();
+        rapierMod = mod;
+        return mod;
+      })();
     }
     await rapierInitPromise;
-    return true;
+    return rapierMod !== null;
   } catch (err) {
+    rapierInitPromise = null;
     console.warn('Rapier WASM init fallback:', err);
     return false;
   }
+}
+
+/** A broken stone: no two corners stand equally far out. */
+function chippedRock(seed: number): THREE.BufferGeometry {
+  const g = new THREE.DodecahedronGeometry(0.36, 0), at = g.attributes.position;
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), y = at.getY(i), z = at.getZ(i), h = Math.sin(Math.round(x * 90) * 12.9 + Math.round(y * 90) * 78.2 + Math.round(z * 90) * 37.7 + seed) * 43758.5;
+    const k = 0.72 + 0.62 * (h - Math.floor(h));
+    at.setXYZ(i, x * k, y * k, z * k);
+  }
+  g.computeVertexNormals();
+  return g;
 }
 
 /**
@@ -111,27 +134,26 @@ export class RapierDestructionWorld {
   public readonly group = new THREE.Group();
   private world: RAPIER.World | null = null;
   private groundBody: RAPIER.RigidBody | null = null;
-  private shardGeo: THREE.BufferGeometry;
+  private readonly rocks: THREE.BufferGeometry[];
   private pool: RapierShardSlot[] = [];
   private cursor = 0;
+  private activeCount = 0;
   private arenaRadius: number;
 
-  constructor(arenaRadius: number, poolSize = 42) {
-    this.arenaRadius = arenaRadius;
-    this.shardGeo = new THREE.DodecahedronGeometry(0.36, 0);
+  /** The camera; no loose rock may fill the picture. */
+  public lens: THREE.Object3D | null = null;
 
-    for (let i = 0; i < poolSize; i++) {
-      const mat = new THREE.MeshStandardMaterial({
-        color: 0x94a3b8,
-        roughness: 0.72,
-        metalness: 0.16,
-        emissive: new THREE.Color(0x000000),
-        emissiveIntensity: 0,
-      });
-      const mesh = new THREE.Mesh(this.shardGeo, mat);
+  constructor(arenaRadius: number, poolSize = MAX_RAPIER_DEBRIS_BODIES) {
+    this.arenaRadius = arenaRadius;
+    const cappedPoolSize = Math.max(1, Math.min(MAX_RAPIER_DEBRIS_BODIES, poolSize));
+    this.rocks = [3, 11, 29].map(chippedRock);
+
+    for (let i = 0; i < cappedPoolSize; i++) {
+      const mat = inked(new THREE.MeshStandardMaterial({ color: 0xffffff }), 'stone');
+      const mesh = new THREE.Mesh(this.rocks[i % this.rocks.length], mat);
       mesh.visible = false;
       mesh.castShadow = false;
-      mesh.receiveShadow = true;
+      mesh.receiveShadow = false;
       this.group.add(mesh);
       this.pool.push({
         active: false,
@@ -149,6 +171,21 @@ export class RapierDestructionWorld {
     const ok = await initRapierWasm();
     if (!ok) return;
     this.rebuildPhysicsWorld();
+    this.runOnce();
+  }
+
+  /** The browser builds the physics code when it first runs, which held the picture at the first burst of rocks. */
+  private runOnce(): void {
+    const world = this.world;
+    if (!world || !rapierMod) return;
+    const rocks: RAPIER.RigidBody[] = [];
+    for (const x of [0, 0.3]) {
+      const rock = world.createRigidBody(rapierMod.RigidBodyDesc.dynamic().setTranslation(x, 0.2, 0));
+      world.createCollider(rapierMod.ColliderDesc.ball(0.3), rock);
+      rocks.push(rock);
+    }
+    for (let i = 0; i < 3; i++) world.step();
+    for (const rock of rocks) world.removeRigidBody(rock);
   }
 
   public setArenaRadius(nextRadius: number): void {
@@ -161,20 +198,22 @@ export class RapierDestructionWorld {
   }
 
   private rebuildPhysicsWorld(): void {
+    if (!rapierMod) return;
     if (this.world) {
       for (const s of this.pool) {
         s.body = null;
         s.active = false;
         s.mesh.visible = false;
       }
+      this.activeCount = 0;
       this.world.free();
       this.world = null;
     }
 
-    this.world = new RAPIER.World({ x: 0, y: -25.0, z: 0 });
-    const groundDesc = RAPIER.RigidBodyDesc.fixed().setTranslation(0, -0.5, 0);
+    this.world = new rapierMod.World({ x: 0, y: -25.0, z: 0 });
+    const groundDesc = rapierMod.RigidBodyDesc.fixed().setTranslation(0, -0.5, 0);
     this.groundBody = this.world.createRigidBody(groundDesc);
-    const groundCol = RAPIER.ColliderDesc.cylinder(0.5, this.arenaRadius)
+    const groundCol = rapierMod.ColliderDesc.cylinder(0.5, this.arenaRadius)
       .setRestitution(0.42)
       .setFriction(0.68);
     this.world.createCollider(groundCol, this.groundBody);
@@ -185,6 +224,7 @@ export class RapierDestructionWorld {
    */
   public resetStageBodies(): void {
     if (!this.world) return;
+    if (this.activeCount === 0) return;
     for (const s of this.pool) {
       if (s.body) {
         this.world.removeRigidBody(s.body);
@@ -193,6 +233,7 @@ export class RapierDestructionWorld {
       s.active = false;
       s.mesh.visible = false;
     }
+    this.activeCount = 0;
   }
 
   /**
@@ -202,12 +243,14 @@ export class RapierDestructionWorld {
     origin: THREE.Vector3,
     count: number,
     colorHex: number,
-    emissiveHex = 0x000000,
+    _glowHex = 0x000000,
     impulseStrength = 14
   ): void {
-    if (!this.world) return;
+    if (!this.world || !rapierMod) return;
+    // Rock looks like rock whoever breaks it; ice, the wood of a crate and pale marble have their own tones.
+    const tone = colorHex === 0xbae6fd ? 'ice' : colorHex === 0xb45309 ? 'earth' : colorHex === 0xfef3c7 ? 'bone' : 'stone';
 
-    const clampedCount = Math.min(16, Math.max(3, count));
+    const clampedCount = Math.min(12, Math.max(3, count));
     for (let i = 0; i < clampedCount; i++) {
       const slot = this.pool[this.cursor % this.pool.length];
       this.cursor++;
@@ -216,6 +259,9 @@ export class RapierDestructionWorld {
         this.world.removeRigidBody(slot.body);
         slot.body = null;
       }
+      if (slot.active) {
+        this.activeCount = Math.max(0, this.activeCount - 1);
+      }
 
       const angle = (i / clampedCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
       const radial = 0.35 + Math.random() * 0.75;
@@ -223,8 +269,8 @@ export class RapierDestructionWorld {
       const sy = Math.max(0.45, origin.y + 0.4 + Math.random() * 1.1);
       const sz = origin.z + Math.sin(angle) * radial;
 
-      const scale = 0.55 + Math.random() * 0.85;
-      const rbDesc = RAPIER.RigidBodyDesc.dynamic()
+      const scale = 0.3 + 0.5 * Math.random() * Math.random();
+      const rbDesc = rapierMod.RigidBodyDesc.dynamic()
         .setTranslation(sx, sy, sz)
         .setLinvel(
           Math.cos(angle) * impulseStrength * (0.6 + Math.random() * 0.65),
@@ -238,7 +284,7 @@ export class RapierDestructionWorld {
         });
 
       const body = this.world.createRigidBody(rbDesc);
-      const colDesc = RAPIER.ColliderDesc.ball(0.28 * scale)
+      const colDesc = rapierMod.ColliderDesc.ball(0.28 * scale)
         .setRestitution(0.46)
         .setFriction(0.62)
         .setDensity(1.8);
@@ -246,12 +292,11 @@ export class RapierDestructionWorld {
 
       slot.body = body;
       slot.active = true;
+      this.activeCount++;
       slot.life = 0;
       slot.maxLife = 1.25 + Math.random() * 0.55;
       slot.baseScale = scale;
-      slot.mat.color.setHex(colorHex);
-      slot.mat.emissive.setHex(emissiveHex);
-      slot.mat.emissiveIntensity = emissiveHex !== 0 ? 1.35 : 0;
+      inkTone(slot.mat, tone);
       slot.mesh.scale.set(scale * 1.2, scale * 0.82, scale);
       slot.mesh.position.set(sx, sy, sz);
       slot.mesh.visible = true;
@@ -262,8 +307,9 @@ export class RapierDestructionWorld {
    * Applies an outward radial physical shockwave impulse to all live Rapier debris in range (Awakening [E] / Haki Burst).
    */
   public applyRadialShockwave(center: THREE.Vector3, radius: number, force: number): void {
-    if (!this.world) return;
-    for (const s of this.pool) {
+    if (!this.world || this.activeCount === 0) return;
+    for (let i = 0; i < this.pool.length; i++) {
+      const s = this.pool[i];
       if (!s.active || !s.body) continue;
       const t = s.body.translation();
       const dx = t.x - center.x;
@@ -271,24 +317,22 @@ export class RapierDestructionWorld {
       const dist = Math.hypot(dx, dz);
       if (dist > 0.05 && dist < radius) {
         const falloff = 1 - dist / radius;
-        s.body.applyImpulse(
-          {
-            x: (dx / dist) * force * falloff,
-            y: force * 0.55 * falloff,
-            z: (dz / dist) * force * falloff,
-          },
-          true
-        );
+        _rapierImpulse.x = (dx / dist) * force * falloff;
+        _rapierImpulse.y = force * 0.55 * falloff;
+        _rapierImpulse.z = (dz / dist) * force * falloff;
+        s.body.applyImpulse(_rapierImpulse, true);
       }
     }
   }
 
   public update(dt: number): void {
-    if (!this.world) return;
+    // Zero-cost fast path: skip WASM Rapier world.step() completely when no dynamic debris is active!
+    if (!this.world || this.activeCount === 0) return;
     this.world.timestep = Math.min(dt, 0.033);
     this.world.step();
 
-    for (const s of this.pool) {
+    for (let i = 0; i < this.pool.length; i++) {
+      const s = this.pool[i];
       if (!s.active || !s.body) continue;
       s.life += dt;
       if (s.life >= s.maxLife) {
@@ -296,6 +340,7 @@ export class RapierDestructionWorld {
         s.body = null;
         s.active = false;
         s.mesh.visible = false;
+        this.activeCount = Math.max(0, this.activeCount - 1);
         continue;
       }
 
@@ -304,15 +349,10 @@ export class RapierDestructionWorld {
       s.mesh.position.set(tr.x, tr.y, tr.z);
       s.mesh.quaternion.set(rot.x, rot.y, rot.z, rot.w);
 
-      const u = s.life / s.maxLife;
-      if (u > 0.7) {
-        const shrink = Math.max(0.05, 1 - (u - 0.7) / 0.3);
-        s.mesh.scale.set(
-          s.baseScale * 1.2 * shrink,
-          s.baseScale * 0.82 * shrink,
-          s.baseScale * shrink
-        );
-      }
+      // A rock shrinks away at its end, and when it flies at the lens.
+      const near = this.lens ? THREE.MathUtils.clamp((s.mesh.position.distanceTo(this.lens.position) - 1.8) / 3.4, 0, 1) : 1;
+      const size = s.baseScale * Math.max(0.01, near * Math.min(1, (1 - s.life / s.maxLife) / 0.3));
+      s.mesh.scale.set(size * 1.2, size * 0.82, size);
     }
   }
 
@@ -323,7 +363,7 @@ export class RapierDestructionWorld {
       this.world = null;
       this.groundBody = null;
     }
-    this.shardGeo.dispose();
+    for (const rock of this.rocks) rock.dispose();
     for (const s of this.pool) {
       s.mat.dispose();
     }

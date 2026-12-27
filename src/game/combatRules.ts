@@ -10,7 +10,7 @@ import type {
   StageId,
   WeatherId,
 } from './types';
-import { ALL_FIGHTER_IDS } from '../../shared/economyCatalog';
+import { ALL_FIGHTER_IDS, getScrollById, type ScrollSlot } from '../../shared/economyCatalog';
 
 export const MAX_RAGE = 300;
 export const RAGE_BAR_SIZE = 100;
@@ -207,6 +207,15 @@ export function getSkillRageCost(slot: SkillSlot, spec?: SkillSpec): number {
   return 0;
 }
 
+/** 3v3 MOBA skills cost less rage so combos flow faster, with each ultimate using its authored cost. */
+export function getMobaSkillRageCost(slot: SkillSlot, rawCost: number): number {
+  if (rawCost <= 0) return 0;
+  if (slot === 'O_ult') return rawCost;
+  if (rawCost >= 200) return 75;
+  if (rawCost >= 100) return 40;
+  return Math.max(15, Math.round(rawCost * 0.4));
+}
+
 export function getActiveFormSkills(
   form: FormSpec,
   subMode: Gear4SubMode
@@ -215,6 +224,41 @@ export function getActiveFormSkills(
     return form.subModeSkills[subMode]!;
   }
   return form.skills;
+}
+
+const SCROLL_SLOTS: ScrollSlot[] = ['W_U', 'S_U', 'S_I'];
+
+/** The moves of a form with the equipped scrolls in place; `ids` tells which scroll replaced which move. */
+export function withSkillScrolls(
+  base: Record<SkillSlot, SkillSpec>,
+  hero: CharacterId,
+  formIndex: number,
+  equipped?: Partial<Record<ScrollSlot, string>> | null
+): { skills: Record<SkillSlot, SkillSpec>; ids: Partial<Record<SkillSlot, string>> } {
+  const ids: Partial<Record<SkillSlot, string>> = {};
+  let skills = base;
+  for (const slot of SCROLL_SLOTS) {
+    const scroll = getScrollById(equipped?.[slot]);
+    if (!scroll || scroll.fighterId !== hero || formIndex < scroll.minFormTier) continue;
+    if (skills === base) skills = { ...base };
+    skills[slot] = {
+      name: scroll.name,
+      damage: scroll.damage,
+      range: scroll.range,
+      cd: Math.max(3, Math.min(6, scroll.cd)),
+      tier: 'normal',
+      rageCost: 0,
+      type: scroll.type,
+      hits: scroll.hits,
+      burn: scroll.burn,
+      hakiLightning: scroll.hakiLightning,
+      guardBreak: scroll.guardBreak,
+      aoeRadius: scroll.aoeRadius,
+      knockback: scroll.knockback,
+    };
+    ids[slot] = scroll.id;
+  }
+  return { skills, ids };
 }
 
 export function getWeatherForRound(roundNumber: number): WeatherId {
@@ -231,9 +275,14 @@ export type ComboMoveId =
   | 'light_4_finisher'
   | 'light_5_flurry'
   | 'light_6_apex'
+  | 'light_7_gatling'
   | 'combo_jju_burst'
+  | 'combo_jji_pierce'
+  | 'combo_jjju_cyclone'
   | 'combo_jjji_storm'
   | 'combo_jlu_meteor'
+  | 'combo_wjju_rave'
+  | 'combo_sjji_sweep'
   | 'sky_launcher'
   | 'guard_crusher'
   | 'heavy_1'
@@ -323,7 +372,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboStepSpec> = {
   },
   light_5_flurry: {
     id: 'light_5_flurry',
-    label: '5-Hit Storm Flurry [J×5]',
+    label: '5-Hit Storm Flurry',
     baseDamage: 98,
     startupSec: 0.09,
     activeSec: 0.16,
@@ -337,7 +386,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboStepSpec> = {
   },
   light_6_apex: {
     id: 'light_6_apex',
-    label: '6-Hit Apex Haki Crusher [J×6]',
+    label: '6-Hit Apex Haki Crusher',
     baseDamage: 146,
     startupSec: 0.11,
     activeSec: 0.18,
@@ -350,9 +399,24 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboStepSpec> = {
     hitstopKey: 'skill',
     range: 8.6,
   },
+  light_7_gatling: {
+    id: 'light_7_gatling',
+    label: '7-Hit Gatling Overdrive',
+    baseDamage: 186,
+    startupSec: 0.08,
+    activeSec: 0.26,
+    recoverySec: 0.3,
+    knockback: 25.0,
+    launchY: 8.8,
+    guardDamage: 92,
+    hakiGain: 20,
+    superArmor: true,
+    hitstopKey: 'skill',
+    range: 9.4,
+  },
   combo_jju_burst: {
     id: 'combo_jju_burst',
-    label: 'Blazing Cancel [J+J+U]',
+    label: 'Blazing Cancel',
     baseDamage: 158,
     startupSec: 0.09,
     activeSec: 0.19,
@@ -365,9 +429,39 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboStepSpec> = {
     hitstopKey: 'skill',
     range: 8.8,
   },
+  combo_jji_pierce: {
+    id: 'combo_jji_pierce',
+    label: 'Swift Haki Pierce',
+    baseDamage: 166,
+    startupSec: 0.09,
+    activeSec: 0.2,
+    recoverySec: 0.28,
+    knockback: 18.5,
+    launchY: 5.4,
+    guardDamage: 68,
+    hakiGain: 15,
+    superArmor: true,
+    hitstopKey: 'skill',
+    range: 9.2,
+  },
+  combo_jjju_cyclone: {
+    id: 'combo_jjju_cyclone',
+    label: 'Rising Dragon Launcher',
+    baseDamage: 184,
+    startupSec: 0.1,
+    activeSec: 0.22,
+    recoverySec: 0.3,
+    knockback: 14.0,
+    launchY: 13.8,
+    guardDamage: 74,
+    hakiGain: 17,
+    superArmor: true,
+    hitstopKey: 'skill',
+    range: 9.0,
+  },
   combo_jjji_storm: {
     id: 'combo_jjji_storm',
-    label: 'Conqueror Storm [J+J+J+I]',
+    label: 'Conqueror Storm',
     baseDamage: 198,
     startupSec: 0.1,
     activeSec: 0.24,
@@ -382,7 +476,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboStepSpec> = {
   },
   combo_jlu_meteor: {
     id: 'combo_jlu_meteor',
-    label: 'Aerial Meteor Cancel [J+L+U]',
+    label: 'Aerial Meteor Cancel',
     baseDamage: 182,
     startupSec: 0.1,
     activeSec: 0.22,
@@ -391,6 +485,36 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboStepSpec> = {
     launchY: -12.0,
     guardDamage: 72,
     hakiGain: 15,
+    superArmor: true,
+    hitstopKey: 'skill',
+    range: 9.2,
+  },
+  combo_wjju_rave: {
+    id: 'combo_wjju_rave',
+    label: 'Sky-Walk Aerial Rave',
+    baseDamage: 176,
+    startupSec: 0.09,
+    activeSec: 0.23,
+    recoverySec: 0.29,
+    knockback: 15.0,
+    launchY: 12.6,
+    guardDamage: 64,
+    hakiGain: 16,
+    superArmor: true,
+    hitstopKey: 'skill',
+    range: 9.0,
+  },
+  combo_sjji_sweep: {
+    id: 'combo_sjji_sweep',
+    label: 'Tectonic Low-Sweep',
+    baseDamage: 178,
+    startupSec: 0.1,
+    activeSec: 0.22,
+    recoverySec: 0.3,
+    knockback: 17.5,
+    launchY: 10.4,
+    guardDamage: 84,
+    hakiGain: 16,
     superArmor: true,
     hitstopKey: 'skill',
     range: 9.2,
@@ -583,11 +707,13 @@ export function resolveNextComboMove(
   if (fromDash && nextInput === 'J') {
     return 'soru_dash_strike';
   }
-  const has5 = Boolean(
-    unlockedComboTechs &&
-      (unlockedComboTechs.includes('combo_5_hit') || unlockedComboTechs.includes('combo_6_hit'))
+  const has7 = Boolean(unlockedComboTechs && unlockedComboTechs.includes('combo_7_gatling'));
+  const has6 = Boolean(
+    unlockedComboTechs && (unlockedComboTechs.includes('combo_6_hit') || has7)
   );
-  const has6 = Boolean(unlockedComboTechs && unlockedComboTechs.includes('combo_6_hit'));
+  const has5 = Boolean(
+    unlockedComboTechs && (unlockedComboTechs.includes('combo_5_hit') || has6)
+  );
   const seq = [...currentChain, nextInput].join('');
   if (airborne) {
     if (seq === 'J') return 'air_light_1';
@@ -611,6 +737,8 @@ export function resolveNextComboMove(
       return has5 ? 'light_5_flurry' : 'light_1';
     case 'JJJJJJ':
       return has6 ? 'light_6_apex' : 'light_1';
+    case 'JJJJJJJ':
+      return has7 ? 'light_7_gatling' : 'light_1';
     case 'JJL':
     case 'JJJL':
     case 'JJJJL':
@@ -631,20 +759,36 @@ export function resolveNextComboMove(
 export function resolveComboCancelSkill(
   currentChain: ('J' | 'L')[],
   skillAction: 'skill1' | 'skill2',
-  unlockedComboTechs?: readonly string[]
+  unlockedComboTechs?: readonly string[],
+  forwardHeld = false,
+  backHeld = false
 ): ComboMoveId | null {
   if (!unlockedComboTechs || unlockedComboTechs.length === 0 || currentChain.length < 2) {
     return null;
   }
   const seq = currentChain.join('');
-  if (skillAction === 'skill1' && seq === 'JJ' && unlockedComboTechs.includes('combo_jju')) {
-    return 'combo_jju_burst';
+  if (skillAction === 'skill1' && forwardHeld && seq === 'JJ' && unlockedComboTechs.includes('combo_wjju')) {
+    return 'combo_wjju_rave';
   }
-  if (skillAction === 'skill2' && seq === 'JJJ' && unlockedComboTechs.includes('combo_jjji')) {
-    return 'combo_jjji_storm';
+  if (skillAction === 'skill2' && backHeld && seq === 'JJ' && unlockedComboTechs.includes('combo_sjji')) {
+    return 'combo_sjji_sweep';
   }
-  if (skillAction === 'skill1' && seq === 'JL' && unlockedComboTechs.includes('combo_jlu')) {
-    return 'combo_jlu_meteor';
+  if (!forwardHeld && !backHeld) {
+    if (skillAction === 'skill1' && seq === 'JJ' && unlockedComboTechs.includes('combo_jju')) {
+      return 'combo_jju_burst';
+    }
+    if (skillAction === 'skill2' && seq === 'JJ' && unlockedComboTechs.includes('combo_jji')) {
+      return 'combo_jji_pierce';
+    }
+    if (skillAction === 'skill1' && seq === 'JJJ' && unlockedComboTechs.includes('combo_jjju')) {
+      return 'combo_jjju_cyclone';
+    }
+    if (skillAction === 'skill2' && seq === 'JJJ' && unlockedComboTechs.includes('combo_jjji')) {
+      return 'combo_jjji_storm';
+    }
+    if (skillAction === 'skill1' && seq === 'JL' && unlockedComboTechs.includes('combo_jlu')) {
+      return 'combo_jlu_meteor';
+    }
   }
   return null;
 }
@@ -842,29 +986,47 @@ export function evaluateHakiClashWinner(
   return 'draw';
 }
 
-export const STAGE_ORDER: readonly StageId[] = [
+export const STAGE_ORDER = [
   'onigashima',
   'marineford',
-  'shibuya_neo',
+  'enies_lobby',
+  'egghead_island',
+  'elbaf_yggdrasil',
+  'skypiea_shandora',
+  'impel_down',
+  'whole_cake_mirror',
   'dressrosa',
   'grandline',
-];
+  'shibuya_neo',
+] as unknown as readonly StageId[];
 
-export const STAGE_LABELS: Record<StageId, string> = {
-  grandline: 'Đảo Đá Grand Line',
+export const STAGE_LABELS = {
   onigashima: 'Đỉnh Đảo Quỷ Onigashima',
   marineford: 'Quảng Trường Marineford',
-  shibuya_neo: 'Đô Thị Đêm Neo-Tokyo',
+  enies_lobby: 'Tháp Tư Pháp Enies Lobby',
+  egghead_island: 'Đảo Tương Lai Egghead',
+  elbaf_yggdrasil: 'Vương Quốc Chiến Binh Elbaf',
+  skypiea_shandora: 'Đảo Trời Skypiea · Shandora',
+  impel_down: 'Đại Ngục Impel Down',
+  whole_cake_mirror: 'Thế Giới Gương Whole Cake',
   dressrosa: 'Đấu Trường Corrida',
-};
+  grandline: 'Đảo Đá Grand Line',
+  shibuya_neo: 'Đô Thị Đêm Neo-Tokyo',
+} as Record<StageId, string>;
 
-export const STAGE_SUBTITLES: Record<StageId, string> = {
-  grandline: 'Biển xanh nắng gắt · Tàu hải tặc & Thác nước',
+export const STAGE_SUBTITLES = {
   onigashima: 'Đêm trăng tròn · Hộp sọ khổng lồ & Bão Haki',
   marineford: 'Hoàng hôn rực lửa · Đại pháo & Sóng thần đóng băng',
+  enies_lobby: 'Cổng Công Lý khổng lồ & Thác vực thẳm vĩnh cửu',
+  egghead_island: 'Tầng mây Labophase · Vòm trứng Vegapunk & Hào quang Neon',
+  elbaf_yggdrasil: 'Đại thụ Yggdrasil · Cầu vồng Bifröst & Thanh kiếm khổng lồ',
+  skypiea_shandora: 'Biển mây trắng · Đậu thần Giant Jack & Chuông Vàng',
+  impel_down: 'Địa Ngục Đỏ rực lửa & Xiềng xích Đá Biển ngầm',
+  whole_cake_mirror: 'Không gian Gương Brulee · Đấu trường Katakuri vs Luffy',
+  dressrosa: 'Nắng vàng · Đấu trường La Mã & Đàn cá chọi',
+  grandline: 'Biển xanh nắng gắt · Tàu hải tặc & Thác nước',
   shibuya_neo: 'Chuẩn Jump Force · Biển hiệu Neon & Cổng không gian',
-  dressrosa: 'Nắng vàng · Đấu trường La Mã & Kênh nước bao quanh',
-};
+} as Record<StageId, string>;
 
 export function getAwakenReadyState(rage: number, haki: number): AwakenReadyTier {
   if (rage >= 295 || haki >= 98) return 'max';
@@ -985,15 +1147,25 @@ export function assignSquadSlot(
   return next;
 }
 
-export const FORM_HP_BONUS_PCT = [0, 8, 15, 22, 30] as const;
+export const FORM_HP_BONUS_PCT = [0, 30, 48, 68, 92] as const;
 
 export function getFormHpBonusPct(tier: number): number {
   const idx = Math.max(0, Math.min(FORM_HP_BONUS_PCT.length - 1, Math.floor(tier)));
   return FORM_HP_BONUS_PCT[idx] ?? 0;
 }
 
+export const FORM_CURRENT_HP_SURGE_PCT = [0, 30, 38, 48, 60] as const;
+
+export function getFormCurrentHpSurgePct(tier: number): number {
+  const clampedIdx = Math.max(
+    0,
+    Math.min(FORM_CURRENT_HP_SURGE_PCT.length - 1, Math.floor(tier))
+  );
+  return FORM_CURRENT_HP_SURGE_PCT[clampedIdx] ?? 0;
+}
+
 export const ARENA_RADIUS = 22;
-export const WIDE_ARENA_SCALE = 1.48; // ~32.56m radius -> 2.19x playable area for 2v2 / 3v3 / Boss Raid
+export const WIDE_ARENA_SCALE = 1.92; // 42.24m radius -> 3.69x playable area for 2v2 / 3v3 Twin-Stronghold & Boss Raid
 
 let activeArenaRadius = ARENA_RADIUS;
 
@@ -1002,7 +1174,7 @@ export function getActiveArenaRadius(): number {
 }
 
 export function setActiveArenaRadius(radius: number): void {
-  activeArenaRadius = Math.max(16, Math.min(48, radius));
+  activeArenaRadius = Math.max(16, Math.min(200, radius));
 }
 
 export function computeArenaScaleForMode(
@@ -1012,6 +1184,7 @@ export function computeArenaScaleForMode(
   if (
     teamFormat === '3v3' ||
     onlineMode === 'TREASURE_RUSH_2V2' ||
+    onlineMode === 'RANKED_3V3' ||
     onlineMode === 'RANKED_TAG_3V3' ||
     onlineMode === 'COOP_BOSS_RAID'
   ) {

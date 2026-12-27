@@ -37,6 +37,86 @@ export const LUFFY_BASE_FBX_CLIPS: ReadonlyArray<{
   { id: 'wave', url: '/models/luffy/animations/wave.fbx', format: 'fbx7500' },
 ];
 
+const _skinnedVertexTmp = new THREE.Vector3();
+
+/**
+ * Computes the exact world-space bounding box of `root` using posed `SkinnedMesh`
+ * vertices (`getVertexPosition` transformed by `matrixWorld`) and static `Mesh` vertices,
+ * ignoring unskinned bind-pose bounds and oversized armature helper nodes.
+ */
+export function computeSkinnedWorldBox(root: THREE.Object3D): THREE.Box3 {
+  root.updateMatrixWorld(true);
+  const worldBox = new THREE.Box3();
+  let hasVertices = false;
+
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    const posAttr = mesh.geometry.getAttribute('position');
+    if (!posAttr || posAttr.count === 0) return;
+
+    const count = posAttr.count;
+    const stride = count <= 16000 ? 1 : Math.max(1, Math.floor(count / 8000));
+    const skinned = mesh as THREE.SkinnedMesh;
+
+    if (skinned.isSkinnedMesh && skinned.skeleton) {
+      skinned.skeleton.update();
+      for (let i = 0; i < count; i += stride) {
+        skinned.getVertexPosition(i, _skinnedVertexTmp);
+        _skinnedVertexTmp.applyMatrix4(skinned.matrixWorld);
+        if (
+          Number.isFinite(_skinnedVertexTmp.x) &&
+          Number.isFinite(_skinnedVertexTmp.y) &&
+          Number.isFinite(_skinnedVertexTmp.z)
+        ) {
+          worldBox.expandByPoint(_skinnedVertexTmp);
+          hasVertices = true;
+        }
+      }
+      if (stride > 1) {
+        skinned.getVertexPosition(count - 1, _skinnedVertexTmp);
+        _skinnedVertexTmp.applyMatrix4(skinned.matrixWorld);
+        if (
+          Number.isFinite(_skinnedVertexTmp.x) &&
+          Number.isFinite(_skinnedVertexTmp.y) &&
+          Number.isFinite(_skinnedVertexTmp.z)
+        ) {
+          worldBox.expandByPoint(_skinnedVertexTmp);
+        }
+      }
+    } else {
+      for (let i = 0; i < count; i += stride) {
+        _skinnedVertexTmp.fromBufferAttribute(posAttr, i);
+        _skinnedVertexTmp.applyMatrix4(mesh.matrixWorld);
+        if (
+          Number.isFinite(_skinnedVertexTmp.x) &&
+          Number.isFinite(_skinnedVertexTmp.y) &&
+          Number.isFinite(_skinnedVertexTmp.z)
+        ) {
+          worldBox.expandByPoint(_skinnedVertexTmp);
+          hasVertices = true;
+        }
+      }
+      if (stride > 1) {
+        _skinnedVertexTmp.fromBufferAttribute(posAttr, count - 1);
+        _skinnedVertexTmp.applyMatrix4(mesh.matrixWorld);
+        if (
+          Number.isFinite(_skinnedVertexTmp.x) &&
+          Number.isFinite(_skinnedVertexTmp.y) &&
+          Number.isFinite(_skinnedVertexTmp.z)
+        ) {
+          worldBox.expandByPoint(_skinnedVertexTmp);
+        }
+      }
+    }
+  });
+
+  if (!hasVertices || worldBox.isEmpty()) {
+    return new THREE.Box3().setFromObject(root);
+  }
+  return worldBox;
+}
+
 // Shared asset cache so returning to Luffy Base or running mirror matches is instantaneous
 let cachedPunchBufferPromise: Promise<ArrayBuffer> | null = null;
 let cachedTexturesPromise: Promise<{ body: THREE.Texture; eye: THREE.Texture }> | null = null;
@@ -76,7 +156,7 @@ function getSharedLuffyTextures(): Promise<{ body: THREE.Texture; eye: THREE.Tex
           url,
           (tex) => {
             tex.colorSpace = THREE.SRGBColorSpace;
-            tex.anisotropy = 4;
+            tex.anisotropy = 8;
             tex.needsUpdate = true;
             resolve(tex);
           },
@@ -184,38 +264,67 @@ async function loadRawClipOnce(id: LuffyFbxAnimId): Promise<THREE.AnimationClip 
   return promise;
 }
 
-export function mapFighterStateToLuffyClip(state: FighterState): {
+export function mapFighterStateToLuffyClip(
+  state: FighterState,
+  walkSpeedHint = 1
+): {
   clipId: LuffyFbxAnimId;
   timeScale: number;
   loop: boolean;
 } {
   switch (state) {
     case 'move':
-      return { clipId: 'run', timeScale: 1.18, loop: true };
+      if (walkSpeedHint < 0.45) {
+        return { clipId: 'walk', timeScale: 1.15, loop: true };
+      }
+      return { clipId: 'run', timeScale: 1.24, loop: true };
     case 'dash':
-      return { clipId: 'run', timeScale: 1.72, loop: true };
+      return { clipId: 'run', timeScale: 1.82, loop: true };
     case 'attack':
-      return { clipId: 'punch', timeScale: 1.52, loop: false };
+      return { clipId: 'punch', timeScale: 1.72, loop: false };
     case 'skill':
-      return { clipId: 'punch', timeScale: 1.38, loop: true };
+      return { clipId: 'punch', timeScale: 1.48, loop: true };
     case 'ultimate':
-      return { clipId: 'punch', timeScale: 1.22, loop: true };
+      return { clipId: 'punch', timeScale: 1.32, loop: true };
     case 'jump':
-      return { clipId: 'jumpUp', timeScale: 1.05, loop: false };
+      return { clipId: 'jumpUp', timeScale: 1.08, loop: false };
     case 'guard':
+      return { clipId: 'strafeLeft', timeScale: 0.46, loop: true };
     case 'perfect_guard':
-      return { clipId: 'strafeLeft', timeScale: 0.42, loop: true };
+      return { clipId: 'strafeRight', timeScale: 0.86, loop: true };
+    case 'charge_heavy':
+      return { clipId: 'strafeRight', timeScale: 0.56, loop: true };
     case 'hitstun':
     case 'launched':
     case 'knockdown':
     case 'ringout':
-      return { clipId: 'jumpDown', timeScale: 1.15, loop: false };
+      return { clipId: 'jumpDown', timeScale: 1.18, loop: false };
     case 'transform':
-      return { clipId: 'wave', timeScale: 1.35, loop: false };
+      return { clipId: 'wave', timeScale: 1.38, loop: false };
     case 'ko':
-      return { clipId: 'jumpDown', timeScale: 0.75, loop: false };
+      return { clipId: 'jumpDown', timeScale: 0.78, loop: false };
     default:
       return { clipId: 'standing', timeScale: 1.0, loop: true };
+  }
+}
+
+function applyBoneAxisStretch(
+  limbBone: THREE.Object3D | null,
+  endBone: THREE.Object3D | null,
+  stretch: number,
+  endBoostMult = 0.28
+): void {
+  if (!limbBone) return;
+  const s = THREE.MathUtils.clamp(stretch, 1, 2.85);
+  const radial = s > 1.01 ? 1 / Math.pow(s, 0.14) : 1;
+  limbBone.scale.set(radial, s, radial);
+  if (endBone) {
+    if (s > 1.01) {
+      const fistBoost = 1 + (s - 1) * endBoostMult;
+      endBone.scale.set(fistBoost / radial, fistBoost / s, fistBoost / radial);
+    } else {
+      endBone.scale.setScalar(1);
+    }
   }
 }
 
@@ -229,7 +338,13 @@ export async function loadLuffyBaseFbxAvatar(opts?: {
   targetHeight?: number;
   rimHex?: string;
 }): Promise<LoadedUniversalAvatar> {
-  const targetHeight = opts?.targetHeight ?? 2.45;
+  // Heroic anime scale: default 3.15m, respecting larger overrides and clamping minimum >= 2.95m
+  const targetHeight = Math.max(2.95, opts?.targetHeight ?? 3.15);
+  const rimColor = new THREE.Color(opts?.rimHex ?? '#ef4444').lerp(
+    new THREE.Color('#ffedd5'),
+    0.58
+  );
+  const rimCacheTag = rimColor.getHexString();
   const faceIndent = createFaceIndentUniforms();
 
   const [textures, punchBuffer, standingRaw] = await Promise.all([
@@ -245,7 +360,12 @@ export async function loadLuffyBaseFbxAvatar(opts?: {
   const disposableMaterials: THREE.Material[] = [];
   let rLowerArm: THREE.Object3D | null = null;
   let lLowerArm: THREE.Object3D | null = null;
+  let rHand: THREE.Object3D | null = null;
+  let lHand: THREE.Object3D | null = null;
   let rLowerLeg: THREE.Object3D | null = null;
+  let lLowerLeg: THREE.Object3D | null = null;
+  let rFoot: THREE.Object3D | null = null;
+  let lFoot: THREE.Object3D | null = null;
 
   fbxRoot.traverse((obj) => {
     if ((obj as THREE.Bone).isBone && obj.name) {
@@ -253,7 +373,12 @@ export async function loadLuffyBaseFbxAvatar(opts?: {
       const low = obj.name.toLowerCase().replace(/^mixamorig:?/, '');
       if (!rLowerArm && low === 'rightforearm') rLowerArm = obj;
       else if (!lLowerArm && low === 'leftforearm') lLowerArm = obj;
+      else if (!rHand && low === 'righthand') rHand = obj;
+      else if (!lHand && low === 'lefthand') lHand = obj;
       else if (!rLowerLeg && low === 'rightleg') rLowerLeg = obj;
+      else if (!lLowerLeg && low === 'leftleg') lLowerLeg = obj;
+      else if (!rFoot && low === 'rightfoot') rFoot = obj;
+      else if (!lFoot && low === 'leftfoot') lFoot = obj;
     }
 
     const mesh = obj as THREE.Mesh;
@@ -268,21 +393,39 @@ export async function loadLuffyBaseFbxAvatar(opts?: {
       const matName = (anyMat.name || mesh.name || '').toLowerCase();
       const isEye = matName.includes('eye');
 
-      // Prefer our clean shared sRGB textures so there are zero broken Mixamo path lookups
+      // Clean bright 0xffffff multiplier + subtle warm albedo self-lift + crisp Fresnel rim glow
       const diffuseMap = isEye ? textures.eye : textures.body;
       const stdMat = new THREE.MeshStandardMaterial({
         name: anyMat.name,
         map: diffuseMap,
-        color: isEye ? 0xffffff : 0xf2ebe4,
-        roughness: isEye ? 0.32 : 0.82,
-        metalness: 0.02,
-        envMapIntensity: isEye ? 0.55 : 0.36,
+        color: 0xffffff,
+        emissive: new THREE.Color(0xffffff),
+        emissiveMap: diffuseMap,
+        emissiveIntensity: isEye ? 0.1 : 0.14,
+        roughness: isEye ? 0.24 : 0.56,
+        metalness: 0.03,
+        envMapIntensity: isEye ? 0.85 : 0.68,
         side: THREE.DoubleSide,
         transparent: false,
         opacity: 1,
       });
 
-      injectFaceIndentShader(stdMat, faceIndent, `luffy_fbx_${idx}`);
+      stdMat.onBeforeCompile = (shader) => {
+        shader.uniforms.uLuffyRimColor = { value: rimColor };
+        shader.fragmentShader =
+          `uniform vec3 uLuffyRimColor;\n` +
+          shader.fragmentShader.replace(
+            '#include <opaque_fragment>',
+            `
+            vec3 lfView = normalize(vViewPosition);
+            float lfRim = pow(1.0 - clamp(abs(dot(normal, lfView)), 0.0, 1.0), 3.6);
+            outgoingLight += uLuffyRimColor * lfRim * 0.20;
+            #include <opaque_fragment>
+            `
+          );
+      };
+
+      injectFaceIndentShader(stdMat, faceIndent, `luffy_fbx_${idx}_${rimCacheTag}`);
       if (anyMat.map && anyMat.map !== textures.body && anyMat.map !== textures.eye) {
         anyMat.map.dispose();
       }
@@ -321,7 +464,7 @@ export async function loadLuffyBaseFbxAvatar(opts?: {
     registerInstanceClip('standing', standingRaw);
   }
 
-  // Put character into standing pose BEFORE measuring Box3 so feet sit perfectly at y = 0!
+  // Put character into standing pose BEFORE measuring SkinnedMesh vertex Box3 so feet sit flush at y = 0!
   const initialClipId: LuffyFbxAnimId = actionsById.has('standing') ? 'standing' : 'punch';
   let activeAction: THREE.AnimationAction | null = actionsById.get(initialClipId) ?? null;
   if (activeAction) {
@@ -331,21 +474,23 @@ export async function loadLuffyBaseFbxAvatar(opts?: {
     mixer.update(0);
   }
 
-  // Fit & ground flush on y = 0 matching the arena fighter height
+  // Hierarchy: container (Fighter.syncScale) -> motionPivot (combat lunge/lean/squash) -> fbxRoot (normalized mesh)
   const container = new THREE.Group();
-  container.add(fbxRoot);
+  const motionPivot = new THREE.Group();
+  motionPivot.add(fbxRoot);
+  container.add(motionPivot);
 
   fbxRoot.position.set(0, 0, 0);
   fbxRoot.scale.setScalar(1);
   fbxRoot.updateMatrixWorld(true);
 
-  const rawBox = new THREE.Box3().setFromObject(fbxRoot);
+  const rawBox = computeSkinnedWorldBox(fbxRoot);
   const rawSize = rawBox.getSize(new THREE.Vector3());
   const scaleFactor = rawSize.y > 0.001 ? targetHeight / rawSize.y : 1;
   fbxRoot.scale.setScalar(scaleFactor);
   fbxRoot.updateMatrixWorld(true);
 
-  const scaledBox = new THREE.Box3().setFromObject(fbxRoot);
+  const scaledBox = computeSkinnedWorldBox(fbxRoot);
   const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
   fbxRoot.position.x = -scaledCenter.x;
   fbxRoot.position.z = -scaledCenter.z;
@@ -377,15 +522,20 @@ export async function loadLuffyBaseFbxAvatar(opts?: {
     clipId: LuffyFbxAnimId,
     timeScale = 1.0,
     loop = true,
-    forceRestart = false
+    forceRestart = false,
+    startRatio = 0
   ) => {
     const resolvedId: LuffyFbxAnimId = actionsById.has(clipId)
       ? clipId
       : clipId === 'run' && actionsById.has('walk')
         ? 'walk'
-        : actionsById.has('standing')
-          ? 'standing'
-          : 'punch';
+        : clipId === 'walk' && actionsById.has('run')
+          ? 'run'
+          : (clipId === 'strafeLeft' || clipId === 'strafeRight') && actionsById.has('standing')
+            ? 'standing'
+            : actionsById.has('standing')
+              ? 'standing'
+              : 'punch';
     const next = actionsById.get(resolvedId);
     if (!next) return;
 
@@ -395,22 +545,41 @@ export async function loadLuffyBaseFbxAvatar(opts?: {
 
     if (next === activeAction) {
       if (forceRestart) {
-        next.reset().play();
+        next.reset();
+        if (startRatio > 0) {
+          next.time = next.getClip().duration * startRatio;
+        }
+        next.play();
       }
       return;
     }
 
     next.reset();
+    if (startRatio > 0) {
+      next.time = next.getClip().duration * startRatio;
+    }
     next.setEffectiveWeight(1);
     next.play();
     if (activeAction) {
-      activeAction.crossFadeTo(next, 0.12, false);
+      activeAction.crossFadeTo(next, 0.1, false);
     }
     activeAction = next;
   };
 
   let prevState: FighterState = 'idle';
   let prevAttackProgress = 0;
+  let prevStrikeSide: 1 | -1 | 0 = 1;
+  let prevWalkCycle = 0;
+  let manualLimb: 'rightArm' | 'leftArm' | 'bothArms' | 'rightLeg' | 'leftLeg' | 'none' = 'none';
+  let manualStretch = 1;
+  let manualHoldTimer = 0;
+
+  const resetAllLimbStretches = () => {
+    applyBoneAxisStretch(rLowerArm, rHand, 1);
+    applyBoneAxisStretch(lLowerArm, lHand, 1);
+    applyBoneAxisStretch(rLowerLeg, rFoot, 1);
+    applyBoneAxisStretch(lLowerLeg, lFoot, 1);
+  };
 
   return {
     format: 'fbx',
@@ -421,57 +590,165 @@ export async function loadLuffyBaseFbxAvatar(opts?: {
     mixer,
     faceIndent,
     playClip: (clipKey) => {
-      if (clipKey === 'run') switchToAnim('run', 1.18, true);
-      else if (clipKey === 'attack') switchToAnim('punch', 1.5, false, true);
-      else if (clipKey === 'skill' || clipKey === 'ultimate') switchToAnim('punch', 1.32, true, true);
-      else if (clipKey === 'hit') switchToAnim('jumpDown', 1.15, false, true);
+      if (clipKey === 'run') switchToAnim('run', 1.24, true);
+      else if (clipKey === 'attack') switchToAnim('punch', 1.72, false, true, 0.08);
+      else if (clipKey === 'skill') switchToAnim('punch', 1.48, true, true, 0.06);
+      else if (clipKey === 'ultimate') switchToAnim('punch', 1.32, true, true, 0.04);
+      else if (clipKey === 'hit') switchToAnim('jumpDown', 1.18, false, true);
       else switchToAnim('standing', 1.0, true);
     },
     setLimbStretch: (limb, stretch) => {
-      if (rLowerArm) {
-        rLowerArm.scale.setScalar(1);
-        if (limb === 'rightArm') rLowerArm.scale.y = Math.min(2.6, stretch);
-      }
-      if (lLowerArm) {
-        lLowerArm.scale.setScalar(1);
-        if (limb === 'leftArm') lLowerArm.scale.y = Math.min(2.6, stretch);
-      }
-      if (rLowerLeg) {
-        rLowerLeg.scale.setScalar(1);
-        if (limb === 'rightLeg') rLowerLeg.scale.y = Math.min(2.4, stretch);
+      manualLimb = limb;
+      manualStretch = limb === 'none' ? 1 : Math.max(1, stretch);
+      manualHoldTimer = limb === 'none' ? 0 : 0.14;
+      resetAllLimbStretches();
+      if (limb === 'rightArm') {
+        applyBoneAxisStretch(rLowerArm, rHand, Math.min(2.75, stretch), 0.3);
+      } else if (limb === 'leftArm') {
+        applyBoneAxisStretch(lLowerArm, lHand, Math.min(2.75, stretch), 0.3);
+      } else if (limb === 'bothArms') {
+        applyBoneAxisStretch(rLowerArm, rHand, Math.min(2.65, stretch), 0.28);
+        applyBoneAxisStretch(lLowerArm, lHand, Math.min(2.65, stretch), 0.28);
+      } else if (limb === 'rightLeg') {
+        applyBoneAxisStretch(rLowerLeg, rFoot, Math.min(2.5, stretch), 0.22);
+      } else if (limb === 'leftLeg') {
+        applyBoneAxisStretch(lLowerLeg, lFoot, Math.min(2.5, stretch), 0.22);
       }
     },
-    update: (dt, _elapsed, state, _walkCycle, attackProgress, _isGear5, strikeSide = 1) => {
-      const target = mapFighterStateToLuffyClip(state);
-      const restartedSwing =
-        (state === 'attack' || state === 'skill' || state === 'ultimate') &&
-        (prevState !== state || attackProgress < prevAttackProgress - 0.25);
+    update: (dt, elapsed, state, walkCycle, attackProgress, _isGear5, strikeSide = 1) => {
+      const walkDelta = Math.abs(walkCycle - prevWalkCycle) / Math.max(0.001, dt);
+      prevWalkCycle = walkCycle;
 
-      switchToAnim(target.clipId, target.timeScale, target.loop, restartedSwing);
+      const target = mapFighterStateToLuffyClip(state, walkDelta / 9.5);
+      const isStrikeState = state === 'attack' || state === 'skill' || state === 'ultimate';
+      const restartedSwing =
+        isStrikeState &&
+        (prevState !== state ||
+          attackProgress < prevAttackProgress - 0.18 ||
+          strikeSide !== prevStrikeSide);
+
+      switchToAnim(
+        target.clipId,
+        target.timeScale,
+        target.loop,
+        restartedSwing,
+        restartedSwing ? 0.08 : 0
+      );
       mixer.update(dt);
 
-      const k = 1 - Math.exp(-14 * dt);
-      if (state === 'ko') {
-        container.rotation.x = THREE.MathUtils.lerp(container.rotation.x, -Math.PI * 0.46, k);
-        container.rotation.y = THREE.MathUtils.lerp(container.rotation.y, 0, k);
-      } else if (state === 'hitstun' || state === 'launched') {
-        container.rotation.x = THREE.MathUtils.lerp(container.rotation.x, -0.24, k);
-        container.rotation.y = THREE.MathUtils.lerp(container.rotation.y, 0, k);
-      } else if (state === 'attack' || state === 'skill' || state === 'ultimate') {
-        const swing = Math.sin(Math.min(1, Math.max(0, attackProgress)) * Math.PI);
-        container.rotation.x = THREE.MathUtils.lerp(container.rotation.x, 0.14 * swing, k);
-        container.rotation.y = THREE.MathUtils.lerp(
-          container.rotation.y,
-          strikeSide === 0 ? 0 : strikeSide * -0.18 * swing,
-          k
-        );
-      } else {
-        container.rotation.x = THREE.MathUtils.lerp(container.rotation.x, 0, k);
-        container.rotation.y = THREE.MathUtils.lerp(container.rotation.y, 0, k);
+      if (manualHoldTimer > 0) {
+        manualHoldTimer = Math.max(0, manualHoldTimer - dt);
+        if (manualHoldTimer === 0) {
+          manualLimb = 'none';
+          manualStretch = 1;
+        }
       }
+
+      const k = 1 - Math.exp(-16 * dt);
+      let targetRotX = 0;
+      let targetRotY = 0;
+      let targetRotZ = 0;
+      let targetPosY = 0;
+      let targetPosZ = 0;
+      let targetScaleX = 1;
+      let targetScaleY = 1;
+      let targetScaleZ = 1;
+
+      if (state === 'ko') {
+        targetRotX = -Math.PI * 0.46;
+        targetPosY = 0.08;
+        if (manualLimb === 'none') resetAllLimbStretches();
+      } else if (
+        state === 'hitstun' ||
+        state === 'launched' ||
+        state === 'knockdown' ||
+        state === 'ringout'
+      ) {
+        targetRotX = state === 'launched' ? -0.38 : -0.26;
+        targetRotZ = Math.sin(elapsed * 22) * 0.05;
+        targetPosZ = -0.14;
+        if (manualLimb === 'none') resetAllLimbStretches();
+      } else if (isStrikeState) {
+        const p = THREE.MathUtils.clamp(attackProgress, 0, 1);
+        const swing = Math.sin(p * Math.PI);
+        const windup = p < 0.24 ? Math.sin((p / 0.24) * Math.PI * 0.5) : 0;
+        const lungeMult = state === 'ultimate' ? 0.58 : state === 'skill' ? 0.44 : 0.32;
+
+        targetRotX = -0.08 * windup + 0.2 * swing;
+        targetRotY =
+          strikeSide === 0
+            ? 0
+            : strikeSide * (0.24 * windup - 0.34 * swing);
+        targetRotZ = strikeSide === 0 ? 0 : strikeSide * -0.06 * swing;
+        targetPosZ = -0.14 * windup + lungeMult * swing;
+        targetScaleX = 1 - swing * 0.035;
+        targetScaleY = 1 + swing * 0.03;
+        targetScaleZ = 1 + swing * 0.065;
+
+        // Automatic Gomu Gomu rubber arm stretch synchronized with attackProgress when no manual stretch overrides
+        if (manualLimb === 'none' || manualStretch <= 1.01) {
+          const rubberAmp =
+            state === 'ultimate' ? 1.35 : state === 'skill' ? 0.92 : 0.56;
+          const autoStretch = 1 + Math.pow(swing, 0.85) * rubberAmp;
+          const boost = state === 'ultimate' ? 0.44 : 0.28;
+          resetAllLimbStretches();
+          if (strikeSide === 0) {
+            applyBoneAxisStretch(rLowerArm, rHand, autoStretch, boost);
+            applyBoneAxisStretch(lLowerArm, lHand, autoStretch, boost);
+          } else if (strikeSide < 0) {
+            applyBoneAxisStretch(lLowerArm, lHand, autoStretch, boost);
+          } else {
+            applyBoneAxisStretch(rLowerArm, rHand, autoStretch, boost);
+          }
+        }
+      } else if (state === 'dash') {
+        targetRotX = 0.26;
+        targetPosZ = 0.22;
+        targetScaleX = 0.96;
+        targetScaleY = 0.97;
+        targetScaleZ = 1.06;
+        if (manualLimb === 'none') resetAllLimbStretches();
+      } else if (state === 'move') {
+        targetRotX = 0.1;
+        targetRotZ = -Math.cos(walkCycle) * 0.035;
+        if (manualLimb === 'none') resetAllLimbStretches();
+      } else if (state === 'guard' || state === 'perfect_guard') {
+        targetRotX = 0.12;
+        targetRotY = state === 'perfect_guard' ? 0.28 : -0.22;
+        targetPosZ = -0.08;
+        targetScaleY = 0.97;
+        if (manualLimb === 'none') resetAllLimbStretches();
+      } else if (state === 'charge_heavy') {
+        const pulse = Math.sin(elapsed * 16) * 0.025;
+        targetRotX = -0.1;
+        targetRotY = 0.26;
+        targetPosZ = -0.12;
+        targetScaleX = 1.03 + pulse;
+        targetScaleY = 0.95 - pulse;
+        if (manualLimb === 'none') resetAllLimbStretches();
+      } else if (state === 'transform') {
+        targetRotX = -0.14;
+        targetPosY = 0.06;
+        targetScaleX = 1.04;
+        targetScaleY = 1.04;
+        targetScaleZ = 1.04;
+        if (manualLimb === 'none') resetAllLimbStretches();
+      } else {
+        if (manualLimb === 'none') resetAllLimbStretches();
+      }
+
+      motionPivot.rotation.x = THREE.MathUtils.lerp(motionPivot.rotation.x, targetRotX, k);
+      motionPivot.rotation.y = THREE.MathUtils.lerp(motionPivot.rotation.y, targetRotY, k);
+      motionPivot.rotation.z = THREE.MathUtils.lerp(motionPivot.rotation.z, targetRotZ, k);
+      motionPivot.position.y = THREE.MathUtils.lerp(motionPivot.position.y, targetPosY, k);
+      motionPivot.position.z = THREE.MathUtils.lerp(motionPivot.position.z, targetPosZ, k);
+      motionPivot.scale.x = THREE.MathUtils.lerp(motionPivot.scale.x, targetScaleX, k);
+      motionPivot.scale.y = THREE.MathUtils.lerp(motionPivot.scale.y, targetScaleY, k);
+      motionPivot.scale.z = THREE.MathUtils.lerp(motionPivot.scale.z, targetScaleZ, k);
 
       prevState = state;
       prevAttackProgress = attackProgress;
+      prevStrikeSide = strikeSide;
     },
     dispose: () => {
       disposed = true;

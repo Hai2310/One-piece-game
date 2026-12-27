@@ -10,6 +10,7 @@ import {
 import { KaidoDragonRig } from './KaidoDragonRig';
 import { LokiNidhoggRig } from './LokiNidhoggRig';
 import { buildOutfitKit } from './OutfitKits';
+import type { FighterId } from '../../shared/economyCatalog';
 import {
   HERO_APPEARANCE,
   buildHeroAccessories,
@@ -17,6 +18,7 @@ import {
   createHeroFaceTexture,
   createHeroTorsoTexture,
   createSnakemanHakiTorsoTexture,
+  type HeroAppearanceProfile,
 } from './HeroAppearance';
 import {
   createFaceIndentUniforms,
@@ -41,6 +43,7 @@ import {
 } from './AnimeCharacterEngine';
 
 export interface FighterRig {
+  kanabo?: THREE.Group;
   root: THREE.Group;
   bodyPivot: THREE.Group;
   pelvis: THREE.Group;
@@ -54,6 +57,7 @@ export interface FighterRig {
   rightHip: THREE.Group;
   leftShin: THREE.Group;
   rightShin: THREE.Group;
+  strikeNodes: { lHand: THREE.Object3D; rHand: THREE.Object3D; lFoot: THREE.Object3D; rFoot: THREE.Object3D };
   contactShadow: THREE.Mesh;
   auraLight: THREE.PointLight;
   hitFlashMaterials: THREE.Material[];
@@ -72,7 +76,9 @@ export interface FighterRig {
     strength?: number
   ) => void;
   applySkinOverride?: (skinId: string) => void;
+  baseBodyScale: number;
   kaidoDragon?: KaidoDragonRig | null;
+  lokiNidhogg?: LokiNidhoggRig | null;
 }
 
 function makeMetalMat(
@@ -732,42 +738,56 @@ function buildCustomHeroProp(
   }
 
   if (propStyle === 'karate_tide') {
-    // Jinbe: Crisp translucent cyan swirling water-vortex torus rings + water droplets around forearms/hands!
+    // Jinbe: Authentic Fish-Man Karate swirling azure water-vortex spirals + pearlescent ocean droplets!
+    const waterFlowShader = createJumpForceFlameShader(0x0284c7, 0xbae6fd, 0.72);
+    animatedShaders.push(waterFlowShader);
     const buildWaterVortex = () => {
       const g = new THREE.Group();
       const waterRingMat = new THREE.MeshStandardMaterial({
-        color: 0x38bdf8,
-        emissive: new THREE.Color(0x0ea5e9),
-        emissiveIntensity: 0.52,
+        color: 0x0ea5e9,
+        emissive: new THREE.Color(0x0284c7),
+        emissiveIntensity: 0.58,
         transparent: true,
-        opacity: 0.68,
+        opacity: 0.76,
         roughness: 0.08,
         metalness: 0.2,
       });
       const foamMat = new THREE.MeshBasicMaterial({
-        color: 0xbae6fd,
+        color: 0xe0f2fe,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.78,
       });
 
-      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.024, 8, 22), waterRingMat);
+      const spiralCone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.28, 0.74, 14, 4, true),
+        waterFlowShader
+      );
+      spiralCone.position.y = -0.34;
+      spiralCone.rotation.x = Math.PI;
+      g.add(spiralCone);
+
+      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.028, 8, 24), waterRingMat);
       ring1.rotation.set(Math.PI * 0.42, 0.25, 0.15);
-      ring1.position.y = -0.34;
-      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.018, 8, 20), foamMat);
-      ring2.rotation.set(Math.PI * 0.56, -0.35, -0.2);
-      ring2.position.y = -0.42;
+      ring1.position.y = -0.32;
+      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.02, 8, 20), foamMat);
+      ring2.rotation.set(Math.PI * 0.58, -0.35, -0.2);
+      ring2.position.y = -0.44;
       g.add(ring1, ring2);
 
-      for (let d = 0; d < 5; d++) {
-        const a = (d / 5) * Math.PI * 2;
-        const drop = new THREE.Mesh(new THREE.SphereGeometry(0.036, 7, 7), foamMat);
-        drop.scale.set(0.85, 1.35, 0.85);
-        drop.position.set(Math.cos(a) * 0.25, -0.26 - d * 0.05, Math.sin(a) * 0.25);
+      for (let d = 0; d < 6; d++) {
+        const a = (d / 6) * Math.PI * 2;
+        const drop = new THREE.Mesh(new THREE.SphereGeometry(0.04, 7, 7), foamMat);
+        drop.scale.set(0.85, 1.4, 0.85);
+        drop.position.set(Math.cos(a) * 0.28, -0.24 - d * 0.045, Math.sin(a) * 0.28);
         g.add(drop);
       }
       return g;
     };
-    return { handRight: buildWaterVortex(), handLeft: buildWaterVortex() };
+    return {
+      handRight: buildWaterVortex(),
+      handLeft: buildWaterVortex(),
+      animatedShaders,
+    };
   }
 
   if (propStyle === 'cyborg_arms') {
@@ -835,17 +855,50 @@ function buildCustomHeroProp(
   }
 
   if (propStyle === 'ragnir_thunder_hammer') {
+    // Loki: Colossal Elbaf Ragnir Warhammer with Norse Thunder Runes, Sea-Prism Chain & Crackling Violet-Gold Aura!
     const g = new THREE.Group();
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 2.35, 12), darkMetal);
-    shaft.position.y = 0.65;
-    const headBlock = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.52, 0.52), steelMat);
-    headBlock.position.y = 1.82;
-    const runeBand = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.16, 0.56), glowMat);
-    runeBand.position.y = 1.82;
-    g.add(shaft, headBlock, runeBand);
+    const ragnirLightningShader = createJumpForceFlameShader(0x7e22ce, 0xfde047, 0.78);
+    animatedShaders.push(ragnirLightningShader);
+
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.072, 2.55, 12), darkMetal);
+    shaft.position.y = 0.72;
+    const pommel = new THREE.Mesh(new THREE.DodecahedronGeometry(0.12, 0), goldMat);
+    pommel.position.y = -0.58;
+
+    const headBlock = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.58, 0.58), steelMat);
+    headBlock.position.y = 1.96;
+    for (const faceSide of [-1, 1]) {
+      const bevelFace = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.14, 8), darkMetal);
+      bevelFace.rotation.z = Math.PI / 2;
+      bevelFace.position.set(faceSide * 0.5, 1.96, 0);
+      g.add(bevelFace);
+    }
+    const runeBandH = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.14, 0.62), glowMat);
+    runeBandH.position.y = 1.96;
+    const runeBandV = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.62, 0.62), goldMat);
+    runeBandV.position.y = 1.96;
+    const topSpike = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 6), goldMat);
+    topSpike.position.y = 2.42;
+
+    const thunderShroud = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.56, 0.44, 1.08, 12, 3, true),
+      ragnirLightningShader
+    );
+    thunderShroud.rotation.z = Math.PI / 2;
+    thunderShroud.position.y = 1.96;
+
+    // Hanging Elbaf chain links at pommel
+    for (let c = 0; c < 3; c++) {
+      const link = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.018, 6, 12), darkMetal);
+      link.position.set(0, -0.72 - c * 0.1, 0);
+      link.rotation.y = (c % 2) * (Math.PI / 2);
+      g.add(link);
+    }
+
+    g.add(shaft, pommel, headBlock, runeBandH, runeBandV, topSpike, thunderShroud);
     g.position.set(0, -0.52, 0.08);
     g.rotation.x = Math.PI * 0.44;
-    return { handRight: g };
+    return { handRight: g, animatedShaders };
   }
 
   // Swords: cane_sword_ice, nodachi_room, light_sword_admiral, ice_sabre_admiral, napoleon_homies, gryphon_red_saber, ace_supreme_cutlass
@@ -884,6 +937,806 @@ function buildCustomHeroProp(
   return { handRight: sword.group, animatedShaders };
 }
 
+interface FallbackHeroRigSpec {
+  visual: FighterVisualBlueprint;
+  profile: Partial<HeroAppearanceProfile>;
+  faceProxy?: FighterId;
+  hairProxy?: FighterId;
+  hairColorOverride?: number;
+  accProxy?: FighterId;
+}
+
+const FALLBACK_HERO_RIG_SPECS: Record<string, FallbackHeroRigSpec> = {
+  smoker_white: {
+    visual: {
+      rigArchetype: 'zoro',
+      propStyle: 'none',
+      bodyScale: 1.03,
+      skinHex: 0xdfb08c,
+      outfitPrimaryHex: 0xf8fafc,
+      outfitSecondaryHex: 0x1e3a8a,
+      accentHex: 0x166534,
+      hairHex: 0xe2e8f0,
+      auraOuterHex: 0x94a3b8,
+      auraCoreHex: 0xf8fafc,
+      hakiLightningHex: 0x38bdf8,
+    },
+    profile: {
+      bodyType: 'male',
+      coatStyle: 'open_wide',
+      heightScale: 1.02,
+      shoulderScale: 1.06,
+      limbRadiusScale: 1.04,
+      legRatio: 1.0,
+    },
+    faceProxy: 'akainu_magma',
+    hairProxy: 'akainu_magma',
+    hairColorOverride: 0xe2e8f0,
+  },
+  rayleigh_dark: {
+    visual: {
+      rigArchetype: 'zoro',
+      propStyle: 'ace_supreme_cutlass',
+      bodyScale: 1.02,
+      skinHex: 0xdca47e,
+      outfitPrimaryHex: 0x334155,
+      outfitSecondaryHex: 0x1e293b,
+      accentHex: 0xfacc15,
+      hairHex: 0xe2e8f0,
+      auraOuterHex: 0xdc2626,
+      auraCoreHex: 0xfef08a,
+      hakiLightningHex: 0xf59e0b,
+    },
+    profile: {
+      bodyType: 'male',
+      coatStyle: 'open_wide',
+      bareLegs: true,
+      heightScale: 1.01,
+      shoulderScale: 1.02,
+      limbRadiusScale: 1.0,
+      legRatio: 1.02,
+    },
+    faceProxy: 'garp_fist',
+    hairProxy: 'roger_king',
+    hairColorOverride: 0xe2e8f0,
+  },
+  enel_god: {
+    visual: {
+      rigArchetype: 'sanji',
+      propStyle: 'none',
+      bodyScale: 1.05,
+      skinHex: 0xe6b692,
+      outfitPrimaryHex: 0xf8fafc,
+      outfitSecondaryHex: 0xea580c,
+      accentHex: 0xfacc15,
+      hairHex: 0xfde047,
+      auraOuterHex: 0x38bdf8,
+      auraCoreHex: 0xfef08a,
+      hakiLightningHex: 0x60a5fa,
+    },
+    profile: {
+      bodyType: 'male',
+      coatStyle: 'none',
+      upperArmSkin: true,
+      forearmSkin: true,
+      skirtStyle: 'kimono_hakama',
+      heightScale: 1.04,
+      shoulderScale: 1.04,
+      limbRadiusScale: 1.0,
+      legRatio: 1.04,
+    },
+    faceProxy: 'doflamingo_string',
+    hairProxy: 'whitebeard_quake',
+    hairColorOverride: 0xf8fafc,
+  },
+  katakuri_mochi: {
+    visual: {
+      rigArchetype: 'zoro',
+      propStyle: 'none',
+      bodyScale: 1.09,
+      skinHex: 0xdca482,
+      outfitPrimaryHex: 0x18181b,
+      outfitSecondaryHex: 0x0f172a,
+      accentHex: 0xbe123c,
+      hairHex: 0x9f1239,
+      auraOuterHex: 0xe11d48,
+      auraCoreHex: 0xfce7f3,
+      hakiLightningHex: 0xf43f5e,
+    },
+    profile: {
+      bodyType: 'male',
+      coatStyle: 'open_wide',
+      upperArmSkin: true,
+      forearmSkin: true,
+      heightScale: 1.08,
+      shoulderScale: 1.1,
+      limbRadiusScale: 1.06,
+      legRatio: 1.08,
+    },
+    faceProxy: 'law_surgeon',
+    hairProxy: 'doflamingo_string',
+    hairColorOverride: 0x9f1239,
+  },
+  sengoku_buddha: {
+    visual: {
+      rigArchetype: 'kaido',
+      propStyle: 'galaxy_iron_fist',
+      bodyScale: 1.05,
+      skinHex: 0xd9a17c,
+      outfitPrimaryHex: 0xf8fafc,
+      outfitSecondaryHex: 0x1e293b,
+      accentHex: 0xf59e0b,
+      hairHex: 0x111827,
+      auraOuterHex: 0xfbbf24,
+      auraCoreHex: 0xfef9c3,
+      hakiLightningHex: 0xfacc15,
+    },
+    profile: {
+      bodyType: 'giant',
+      coatStyle: 'open_wide',
+      heightScale: 1.04,
+      shoulderScale: 1.08,
+      limbRadiusScale: 1.06,
+      legRatio: 0.98,
+    },
+    faceProxy: 'garp_fist',
+    hairProxy: 'brook_soul',
+    hairColorOverride: 0x111827,
+  },
+  blackbeard_dark: {
+    visual: {
+      rigArchetype: 'kaido',
+      propStyle: 'none',
+      bodyScale: 1.08,
+      skinHex: 0xb97a56,
+      outfitPrimaryHex: 0x18181b,
+      outfitSecondaryHex: 0x581c87,
+      accentHex: 0xfacc15,
+      hairHex: 0x090b10,
+      auraOuterHex: 0x581c87,
+      auraCoreHex: 0x38bdf8,
+      hakiLightningHex: 0x9333ea,
+    },
+    profile: {
+      bodyType: 'giant',
+      coatStyle: 'open_wide',
+      heightScale: 1.06,
+      shoulderScale: 1.12,
+      limbRadiusScale: 1.08,
+      legRatio: 0.94,
+    },
+    faceProxy: 'roger_king',
+    hairProxy: 'roger_king',
+    hairColorOverride: 0x090b10,
+  },
+  fujitora_gravity: {
+    visual: {
+      rigArchetype: 'zoro',
+      propStyle: 'cane_sword_ice',
+      bodyScale: 1.06,
+      skinHex: 0xd69e78,
+      outfitPrimaryHex: 0x581c87,
+      outfitSecondaryHex: 0x3b0764,
+      accentHex: 0xc084fc,
+      hairHex: 0x0f172a,
+      auraOuterHex: 0x7e22ce,
+      auraCoreHex: 0xe9d5ff,
+      hakiLightningHex: 0xa855f7,
+    },
+    profile: {
+      bodyType: 'male',
+      coatStyle: 'open_wide',
+      skirtStyle: 'kimono_hakama',
+      skipLashes: true,
+      heightScale: 1.05,
+      shoulderScale: 1.06,
+      limbRadiusScale: 1.04,
+      legRatio: 1.0,
+    },
+    faceProxy: 'loki_elbaf',
+    hairProxy: 'akainu_magma',
+    hairColorOverride: 0x0f172a,
+  },
+  magellan_venom: {
+    visual: {
+      rigArchetype: 'kaido',
+      propStyle: 'demonio_wings',
+      bodyScale: 1.06,
+      skinHex: 0xc9967a,
+      outfitPrimaryHex: 0x1e1b4b,
+      outfitSecondaryHex: 0x311042,
+      accentHex: 0xdc2626,
+      hairHex: 0x090b10,
+      auraOuterHex: 0x9333ea,
+      auraCoreHex: 0xf43f5e,
+      hakiLightningHex: 0xc026d3,
+    },
+    profile: {
+      bodyType: 'giant',
+      coatStyle: 'fitted',
+      heightScale: 1.06,
+      shoulderScale: 1.12,
+      limbRadiusScale: 1.08,
+      legRatio: 0.95,
+    },
+    faceProxy: 'akainu_magma',
+    hairProxy: 'akainu_magma',
+    hairColorOverride: 0x090b10,
+  },
+  ace_flame: {
+    visual: {
+      rigArchetype: 'luffy',
+      propStyle: 'none',
+      bodyScale: 1.02,
+      skinHex: 0xe0a57c,
+      outfitPrimaryHex: 0x18181b,
+      outfitSecondaryHex: 0x18181b,
+      accentHex: 0xea580c,
+      hairHex: 0x090b10,
+      auraOuterHex: 0xf97316,
+      auraCoreHex: 0xfef08a,
+      hakiLightningHex: 0xef4444,
+    },
+    profile: {
+      bodyType: 'male',
+      coatStyle: 'none',
+      upperArmSkin: true,
+      forearmSkin: true,
+      bareLegs: true,
+      heightScale: 1.01,
+      shoulderScale: 1.02,
+      limbRadiusScale: 1.0,
+      legRatio: 1.02,
+    },
+    faceProxy: 'shanks_crimson',
+    hairProxy: 'shanks_crimson',
+    hairColorOverride: 0x090b10,
+  },
+  chopper_monster: {
+    visual: {
+      rigArchetype: 'luffy',
+      propStyle: 'none',
+      bodyScale: 0.78,
+      skinHex: 0xc08457,
+      outfitPrimaryHex: 0xc08457,
+      outfitSecondaryHex: 0xe11d48,
+      accentHex: 0x38bdf8,
+      hairHex: 0x78350f,
+      auraOuterHex: 0xf43f5e,
+      auraCoreHex: 0xfbcfe8,
+      hakiLightningHex: 0xfb7185,
+    },
+    profile: {
+      bodyType: 'male',
+      coatStyle: 'none',
+      upperArmSkin: true,
+      forearmSkin: true,
+      bareLegs: true,
+      heightScale: 0.88,
+      shoulderScale: 1.04,
+      limbRadiusScale: 1.08,
+      legRatio: 0.86,
+    },
+    faceProxy: 'usopp_snipe',
+    hairProxy: 'whitebeard_quake',
+    hairColorOverride: 0x78350f,
+  },
+  chopper_pre_ts: {
+    visual: {
+      rigArchetype: 'luffy',
+      propStyle: 'none',
+      bodyScale: 0.76,
+      skinHex: 0xc08457,
+      outfitPrimaryHex: 0xc08457,
+      outfitSecondaryHex: 0xbe185d,
+      accentHex: 0xf472b6,
+      hairHex: 0x78350f,
+      auraOuterHex: 0xf43f5e,
+      auraCoreHex: 0xfbcfe8,
+      hakiLightningHex: 0xfb7185,
+    },
+    profile: {
+      bodyType: 'male',
+      coatStyle: 'none',
+      upperArmSkin: true,
+      forearmSkin: true,
+      bareLegs: true,
+      heightScale: 0.86,
+      shoulderScale: 1.02,
+      limbRadiusScale: 1.06,
+      legRatio: 0.85,
+    },
+    faceProxy: 'usopp_snipe',
+    hairProxy: 'whitebeard_quake',
+    hairColorOverride: 0x78350f,
+  },
+  nami_pre_ts: {
+    visual: {
+      rigArchetype: 'luffy',
+      propStyle: 'clima_tact',
+      bodyScale: 0.94,
+      skinHex: 0xf5ccb0,
+      outfitPrimaryHex: 0x0284c7,
+      outfitSecondaryHex: 0xea580c,
+      accentHex: 0xfacc15,
+      hairHex: 0xf97316,
+      auraOuterHex: 0x38bdf8,
+      auraCoreHex: 0xfef08a,
+      hakiLightningHex: 0x38bdf8,
+    },
+    profile: {
+      bodyType: 'female',
+      coatStyle: 'none',
+      upperArmSkin: true,
+      forearmSkin: true,
+      bareLegs: true,
+      skirtStyle: 'mini_pleated',
+      heightScale: 0.96,
+      shoulderScale: 0.84,
+      limbRadiusScale: 0.76,
+      legRatio: 1.08,
+    },
+    faceProxy: 'nami_storm',
+    hairProxy: 'nami_storm',
+    accProxy: 'nami_storm',
+  },
+  usopp_sogeking: {
+    visual: {
+      rigArchetype: 'luffy',
+      propStyle: 'slingshot_kabuto',
+      bodyScale: 0.98,
+      skinHex: 0xd89d72,
+      outfitPrimaryHex: 0x78350f,
+      outfitSecondaryHex: 0x3f6212,
+      accentHex: 0xfacc15,
+      hairHex: 0x171717,
+      auraOuterHex: 0xeab308,
+      auraCoreHex: 0xfef08a,
+      hakiLightningHex: 0xf97316,
+    },
+    profile: {
+      bodyType: 'male',
+      coatStyle: 'none',
+      upperArmSkin: true,
+      forearmSkin: true,
+      heightScale: 0.98,
+      shoulderScale: 0.94,
+      limbRadiusScale: 0.9,
+      legRatio: 1.02,
+    },
+    faceProxy: 'usopp_snipe',
+    hairProxy: 'usopp_snipe',
+  },
+  robin_pre_ts: {
+    visual: {
+      rigArchetype: 'sanji',
+      propStyle: 'demonio_wings',
+      bodyScale: 0.97,
+      skinHex: 0xf3ccb4,
+      outfitPrimaryHex: 0x18181b,
+      outfitSecondaryHex: 0x3b0764,
+      accentHex: 0xc084fc,
+      hairHex: 0x0f172a,
+      auraOuterHex: 0x9333ea,
+      auraCoreHex: 0xf5d0fe,
+      hakiLightningHex: 0xc084fc,
+    },
+    profile: {
+      bodyType: 'female',
+      coatStyle: 'fitted',
+      bareLegs: true,
+      skirtStyle: 'mini_pleated',
+      heightScale: 1.0,
+      shoulderScale: 0.84,
+      limbRadiusScale: 0.78,
+      legRatio: 1.1,
+    },
+    faceProxy: 'robin_bloom',
+    hairProxy: 'robin_bloom',
+  },
+  franky_pre_ts: {
+    visual: {
+      rigArchetype: 'kaido',
+      propStyle: 'cyborg_arms',
+      bodyScale: 0.9,
+      skinHex: 0xe2a47b,
+      outfitPrimaryHex: 0x0284c7,
+      outfitSecondaryHex: 0x0f172a,
+      accentHex: 0xfacc15,
+      hairHex: 0x38bdf8,
+      auraOuterHex: 0x06b6d4,
+      auraCoreHex: 0xfef08a,
+      hakiLightningHex: 0x22d3ee,
+    },
+    profile: {
+      bodyType: 'male',
+      coatStyle: 'open_wide',
+      bareLegs: true,
+      heightScale: 1.03,
+      shoulderScale: 1.08,
+      limbRadiusScale: 1.04,
+      legRatio: 0.98,
+    },
+    faceProxy: 'franky_cyborg',
+    hairProxy: 'franky_cyborg',
+    accProxy: 'franky_cyborg',
+  },
+  brook_pre_ts: {
+    visual: {
+      rigArchetype: 'zoro',
+      propStyle: 'cane_sword_ice',
+      bodyScale: 1.05,
+      skinHex: 0xf1f5f9,
+      outfitPrimaryHex: 0x0f172a,
+      outfitSecondaryHex: 0x1e293b,
+      accentHex: 0xfacc15,
+      hairHex: 0x090b10,
+      auraOuterHex: 0x38bdf8,
+      auraCoreHex: 0xe0f2fe,
+      hakiLightningHex: 0x67e8f9,
+    },
+    profile: {
+      bodyType: 'skeleton',
+      coatStyle: 'fitted',
+      skipLashes: true,
+      heightScale: 1.05,
+      shoulderScale: 0.86,
+      limbRadiusScale: 0.72,
+      legRatio: 1.12,
+    },
+    faceProxy: 'brook_soul',
+    hairProxy: 'brook_soul',
+  },
+};
+
+function buildSignatureHeroExtras(
+  cid: string,
+  dims: { headRadius: number; torsoH: number; shoulderW: number }
+): {
+  head?: THREE.Group;
+  torso?: THREE.Group;
+  back?: THREE.Group;
+  handLeft?: THREE.Group;
+  handRight?: THREE.Group;
+  animatedShaders: THREE.ShaderMaterial[];
+} {
+  const { headRadius: r, torsoH, shoulderW } = dims;
+  const goldMat = makeMetalMat(0xfacc15, 0.2, 0.92);
+  const steelMat = makeMetalMat(0xe2e8f0, 0.16, 0.94);
+  const darkMetal = makeMetalMat(0x1e293b, 0.3, 0.88);
+  const animatedShaders: THREE.ShaderMaterial[] = [];
+
+  if (cid === 'smoker_white') {
+    // Nanashaku Jitte (Sea-Prism Tipped Steel Jutte) + White Marine Justice Coat + Twin Cigars
+    const jitte = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 2.05, 12), steelMat);
+    shaft.position.y = 0.45;
+    const tip = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.038, 0.04, 0.32, 12),
+      makeMetalMat(0x0f172a, 0.18, 0.95)
+    );
+    tip.position.y = 1.48;
+    const hook = new THREE.Mesh(
+      new THREE.TorusGeometry(0.11, 0.022, 8, 14, Math.PI * 0.95),
+      steelMat
+    );
+    hook.position.set(0.09, -0.22, 0);
+    hook.rotation.z = Math.PI * 0.45;
+    const handle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.042, 0.044, 0.52, 12),
+      createAnimeMToonMaterial({ color: 0x7c2d12, shadeColor: 0x431407 })
+    );
+    handle.position.y = -0.52;
+    jitte.add(shaft, tip, hook, handle);
+    jitte.position.set(0, -0.46, 0.08);
+    jitte.rotation.x = Math.PI * 0.45;
+
+    const back = new THREE.Group();
+    const coat = new THREE.Mesh(
+      createSubdividedDrapedCoat('smoker_coat', 1.32, 0.38, 0.5, 0.98, 0.82, 0.08, 5),
+      createAnimeMToonMaterial({ color: 0xf8fafc, shadeColor: 0xcbd5e1, rimColor: 0x16a34a })
+    );
+    coat.position.set(0, 0.5, -0.08);
+    back.add(coat);
+
+    const head = new THREE.Group();
+    const cigarMat = createAnimeMToonMaterial({ color: 0x78350f, shadeColor: 0x451a03 });
+    const emberMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+    for (const off of [-0.025, 0.025]) {
+      const cig = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.2, 8), cigarMat);
+      cig.rotation.x = Math.PI / 2;
+      cig.position.set(0.09 + off, -r * 0.36, r * 1.02);
+      const emb = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), emberMat);
+      emb.position.set(0.09 + off, -r * 0.36, r * 1.02 + 0.1);
+      head.add(cig, emb);
+    }
+    return { handRight: jitte, back, head, animatedShaders };
+  }
+
+  if (cid === 'rayleigh_dark') {
+    const head = new THREE.Group();
+    for (const side of [-1, 1]) {
+      const glassRim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.2, 0.012, 6, 16), steelMat);
+      glassRim.position.set(side * r * 0.3, r * 0.04, r * 0.96);
+      head.add(glassRim);
+    }
+    const back = new THREE.Group();
+    const cloak = new THREE.Mesh(
+      createSubdividedDrapedCoat('rayleigh_cloak', 1.36, 0.38, 0.52, 0.96, 0.85, 0.08, 6),
+      createAnimeMToonMaterial({ color: 0x1e293b, shadeColor: 0x0f172a, rimColor: 0xfacc15 })
+    );
+    cloak.position.set(0, 0.52, -0.08);
+    back.add(cloak);
+    return { head, back, animatedShaders };
+  }
+
+  if (cid === 'enel_god') {
+    // Golden Nonosama Bo Staff (ring-free back)
+    const staff = new THREE.Group();
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 2.55, 12), goldMat);
+    rod.position.y = 0.35;
+    for (const yEnd of [-0.92, 1.62]) {
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 8), goldMat);
+      cap.position.y = yEnd;
+      staff.add(cap);
+    }
+    staff.position.set(0, -0.46, 0.08);
+    staff.rotation.x = Math.PI * 0.44;
+
+    return { handRight: staff, animatedShaders };
+  }
+
+  if (cid === 'katakuri_mochi') {
+    // 3-Pronged Mogura Trident + Fluffy White Jagged Scarf around Neck/Jaw!
+    const trident = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.04, 2.45, 12), darkMetal);
+    shaft.position.y = 0.55;
+    const crossGuard = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.06, 0.07), goldMat);
+    crossGuard.position.y = 1.76;
+    const centerProng = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.72, 6), steelMat);
+    centerProng.position.y = 2.14;
+    trident.add(shaft, crossGuard, centerProng);
+    for (const side of [-1, 1]) {
+      const sideProng = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.54, 6), steelMat);
+      sideProng.position.set(side * 0.14, 2.04, 0);
+      sideProng.rotation.z = -side * 0.08;
+      trident.add(sideProng);
+    }
+    trident.position.set(0, -0.5, 0.08);
+    trident.rotation.x = Math.PI * 0.44;
+
+    const torsoAcc = new THREE.Group();
+    const scarfMat = createAnimeMToonMaterial({ color: 0xf8fafc, shadeColor: 0xcbd5e1 });
+    const scarfRing = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.13, 10, 18), scarfMat);
+    scarfRing.rotation.x = Math.PI / 2;
+    scarfRing.position.set(0, torsoH * 0.98, 0.04);
+    torsoAcc.add(scarfRing);
+    return { handRight: trident, torso: torsoAcc, animatedShaders };
+  }
+
+  if (cid === 'sengoku_buddha') {
+    // White Fleet Admiral Coat + Gold Epaulets (ring-free back)
+    const back = new THREE.Group();
+    const coat = new THREE.Mesh(
+      createSubdividedDrapedCoat('sengoku_coat', 1.42, 0.42, 0.56, 1.02, 0.84, 0.08, 6),
+      createAnimeMToonMaterial({ color: 0xf8fafc, shadeColor: 0xcbd5e1, rimColor: 0xfacc15 })
+    );
+    coat.position.set(0, 0.52, -0.08);
+    back.add(coat);
+
+    const torsoAcc = new THREE.Group();
+    for (const side of [-1, 1]) {
+      const ep = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.065, 0.18), goldMat);
+      ep.position.set(side * shoulderW * 0.9, torsoH * 0.98, 0);
+      torsoAcc.add(ep);
+    }
+    return { back, torso: torsoAcc, animatedShaders };
+  }
+
+  if (cid === 'blackbeard_dark') {
+    // Pirate Tricorn Hat + Left Hand Yami Dark Vortex + Right Hand Gura Quake Sphere + Captain Coat!
+    const head = new THREE.Group();
+    const hatMat = createAnimeMToonMaterial({ color: 0x18181b, shadeColor: 0x090b10, rimColor: 0x9333ea });
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.68, r * 1.68, r * 0.14, 3), hatMat);
+    brim.position.set(0, r * 0.78, 0);
+    brim.rotation.y = Math.PI / 6;
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(r * 0.98, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      hatMat
+    );
+    dome.position.set(0, r * 0.78, 0);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(r * 0.95, 0.028, 8, 18), goldMat);
+    band.rotation.x = Math.PI / 2;
+    band.position.set(0, r * 0.82, 0);
+    head.add(brim, dome, band);
+
+    const yamiShader = createJumpForceFlameShader(0x3b0764, 0x9333ea, 0.82);
+    const guraShader = createJumpForceFlameShader(0xe2e8f0, 0x38bdf8, 0.74);
+    animatedShaders.push(yamiShader, guraShader);
+
+    const handLeft = new THREE.Group();
+    const yamiOrb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), yamiShader);
+    yamiOrb.position.y = -0.34;
+    handLeft.add(yamiOrb);
+
+    const handRight = new THREE.Group();
+    const guraOrb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), guraShader);
+    guraOrb.position.y = -0.34;
+    handRight.add(guraOrb);
+
+    const back = new THREE.Group();
+    const coat = new THREE.Mesh(
+      createSubdividedDrapedCoat('bb_coat', 1.44, 0.44, 0.58, 1.04, 0.86, 0.09, 6),
+      createAnimeMToonMaterial({ color: 0x18181b, shadeColor: 0x090b10, rimColor: 0xa855f7 })
+    );
+    coat.position.set(0, 0.52, -0.08);
+    back.add(coat);
+
+    return { head, handLeft, handRight, back, animatedShaders };
+  }
+
+  if (cid === 'fujitora_gravity') {
+    const back = new THREE.Group();
+    const coat = new THREE.Mesh(
+      createSubdividedDrapedCoat('fujitora_coat', 1.38, 0.38, 0.52, 0.98, 0.82, 0.08, 5),
+      createAnimeMToonMaterial({ color: 0xf8fafc, shadeColor: 0xcbd5e1, rimColor: 0xc084fc })
+    );
+    coat.position.set(0, 0.5, -0.08);
+    back.add(coat);
+    return { back, animatedShaders };
+  }
+
+  if (cid === 'magellan_venom') {
+    // Twin Warden Devil Horns + Dripping Venom Hydra Gloves
+    const head = new THREE.Group();
+    const hornMat = createAnimeMToonMaterial({ color: 0x1e1b4b, shadeColor: 0x090b10, rimColor: 0xdc2626 });
+    for (const side of [-1, 1]) {
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(r * 0.24, r * 0.95, 8), hornMat);
+      horn.position.set(side * r * 0.82, r * 0.72, 0);
+      horn.rotation.z = -side * 0.48;
+      const stripe = new THREE.Mesh(
+        new THREE.TorusGeometry(r * 0.16, 0.018, 6, 12),
+        createAnimeMToonMaterial({ color: 0xdc2626, shadeColor: 0x7f1d1d })
+      );
+      stripe.position.set(side * r * 0.76, r * 0.65, 0);
+      stripe.rotation.y = Math.PI / 2;
+      head.add(horn, stripe);
+    }
+    const venomShader = createJumpForceFlameShader(0x7e22ce, 0xf43f5e, 0.78);
+    animatedShaders.push(venomShader);
+    const buildVenomClaw = () => {
+      const g = new THREE.Group();
+      const aura = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), venomShader);
+      aura.position.y = -0.34;
+      g.add(aura);
+      return g;
+    };
+    return { head, handLeft: buildVenomClaw(), handRight: buildVenomClaw(), animatedShaders };
+  }
+
+  if (cid === 'ace_flame') {
+    // Iconic Orange Cowboy Hat + Red Bead Necklace + Blazing Fire Fist!
+    const head = new THREE.Group();
+    const hatMat = createAnimeMToonMaterial({ color: 0xea580c, shadeColor: 0x9a3412, rimColor: 0xfdba74 });
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.65, r * 1.65, 0.045, 22), hatMat);
+    brim.scale.set(0.92, 1, 1.08);
+    brim.position.set(0, r * 0.74, 0);
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(r * 0.96, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      hatMat
+    );
+    dome.position.set(0, r * 0.74, 0);
+    const beadBand = new THREE.Mesh(
+      new THREE.TorusGeometry(r * 0.94, 0.032, 8, 18),
+      createAnimeMToonMaterial({ color: 0xdc2626, shadeColor: 0x7f1d1d })
+    );
+    beadBand.rotation.x = Math.PI / 2;
+    beadBand.position.set(0, r * 0.8, 0);
+    head.add(brim, dome, beadBand);
+
+    const torsoAcc = new THREE.Group();
+    const necklace = new THREE.Mesh(
+      new THREE.TorusGeometry(0.19, 0.024, 8, 18),
+      createAnimeMToonMaterial({ color: 0xdc2626, shadeColor: 0x7f1d1d })
+    );
+    necklace.rotation.x = Math.PI * 0.36;
+    necklace.position.set(0, torsoH * 0.88, 0.14);
+    torsoAcc.add(necklace);
+
+    const hikenShader = createJumpForceFlameShader(0xf97316, 0xfef08a, 0.86);
+    animatedShaders.push(hikenShader);
+    const handRight = new THREE.Group();
+    const fireFist = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.72, 12), hikenShader);
+    fireFist.position.y = -0.36;
+    fireFist.rotation.x = Math.PI;
+    handRight.add(fireFist);
+
+    return { head, torso: torsoAcc, handRight, animatedShaders };
+  }
+
+  if (cid === 'chopper_monster' || cid === 'chopper_pre_ts') {
+    // Pink/Rose Medical Top Hat with White X-Cross + Sculpted Brown Reindeer Antlers!
+    const head = new THREE.Group();
+    const hatColor = cid === 'chopper_pre_ts' ? 0xe11d48 : 0xf472b6;
+    const hatMat = createAnimeMToonMaterial({ color: hatColor, shadeColor: 0x9d174d, rimColor: 0xfce7f3 });
+    const whiteMat = createAnimeMToonMaterial({ color: 0xf8fafc, shadeColor: 0xcbd5e1 });
+    const antlerMat = createAnimeMToonMaterial({ color: 0x78350f, shadeColor: 0x451a03 });
+
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.38, r * 1.38, 0.05, 20), hatMat);
+    brim.position.set(0, r * 0.62, 0);
+    const topCyl = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.96, r * 0.92, r * 0.95, 18), hatMat);
+    topCyl.position.set(0, r * 1.08, 0);
+    for (const rotZ of [Math.PI / 4, -Math.PI / 4]) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(r * 0.62, r * 0.14, 0.03), whiteMat);
+      bar.position.set(0, r * 1.08, r * 0.95);
+      bar.rotation.z = rotZ;
+      head.add(bar);
+    }
+    for (const side of [-1, 1]) {
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, r * 1.25, 8), antlerMat);
+      beam.position.set(side * r * 1.22, r * 1.15, 0);
+      beam.rotation.z = -side * 0.52;
+      const tine = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.032, r * 0.65, 7), antlerMat);
+      tine.position.set(side * r * 1.38, r * 1.42, 0.04);
+      tine.rotation.z = -side * 0.18;
+      head.add(beam, tine);
+    }
+    head.add(brim, topCyl);
+    return { head, animatedShaders };
+  }
+
+  if (cid === 'usopp_sogeking') {
+    // Golden Sogeking Sun Mask (with Solar Rays + Long Nose) & Flowing Crimson Cape!
+    const head = new THREE.Group();
+    const maskMat = createAnimeMToonMaterial({ color: 0xfef08a, shadeColor: 0xca8a04 });
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.88, r * 0.82, 0.06, 18), maskMat);
+    plate.rotation.x = Math.PI / 2;
+    plate.position.set(0, r * 0.08, r * 0.96);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(r * 0.095, r * 0.68, 10), maskMat);
+    nose.rotation.x = Math.PI / 2;
+    nose.position.set(0, -r * 0.08, r * 1.28);
+    head.add(plate, nose);
+    for (let i = 0; i < 5; i++) {
+      const ang = -Math.PI * 0.36 + (i / 4) * Math.PI * 0.72;
+      const ray = new THREE.Mesh(
+        new THREE.ConeGeometry(r * 0.12, r * 0.46, 5),
+        i % 2 === 0 ? goldMat : createAnimeMToonMaterial({ color: 0xdc2626, shadeColor: 0x7f1d1d })
+      );
+      ray.position.set(Math.sin(ang) * r * 0.98, r * 0.12 + Math.cos(ang) * r * 0.98, r * 0.94);
+      ray.rotation.z = -ang;
+      head.add(ray);
+    }
+
+    const back = new THREE.Group();
+    const cape = new THREE.Mesh(
+      createSubdividedDrapedCoat('sogeking_cape', 1.34, 0.34, 0.46, 0.92, 0.88, 0.07, 5),
+      createAnimeMToonMaterial({ color: 0xb91c1c, shadeColor: 0x7f1d1d, rimColor: 0xfacc15 })
+    );
+    cape.position.set(0, 0.48, -0.08);
+    back.add(cape);
+    return { head, back, animatedShaders };
+  }
+
+  if (cid === 'brook_pre_ts') {
+    // Classic Thriller Bark Black Gentleman Top Hat with Crimson Ribbon!
+    const head = new THREE.Group();
+    const hatMat = createAnimeMToonMaterial({ color: 0x090b10, shadeColor: 0x020617 });
+    const ribbon = new THREE.Mesh(
+      new THREE.CylinderGeometry(r * 0.56, r * 0.56, 0.08, 16),
+      createAnimeMToonMaterial({ color: 0xdc2626, shadeColor: 0x7f1d1d })
+    );
+    ribbon.position.set(0, r * 1.88, 0);
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.58, r * 0.54, r * 0.58, 16), hatMat);
+    crown.position.set(0, r * 2.1, 0);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.92, r * 0.92, 0.04, 18), hatMat);
+    brim.position.set(0, r * 1.84, 0);
+    head.add(brim, crown, ribbon);
+    return { head, animatedShaders };
+  }
+
+  return { animatedShaders };
+}
+
 export function buildCharacterRig(
   charId: CharacterId,
   assets: LoadedAssets
@@ -910,18 +1763,27 @@ export function buildCharacterRig(
   auraLight.visible = false;
   root.add(auraLight);
 
-  const catalogEntry = FIGHTER_CATALOG[charId] ?? FIGHTER_CATALOG.luffy;
-  const vis = catalogEntry.visual;
+  const cidStr = charId as string;
+  const fallbackSpec = FALLBACK_HERO_RIG_SPECS[cidStr];
+  const catalogEntry = FIGHTER_CATALOG[charId];
+  const vis: FighterVisualBlueprint =
+    catalogEntry?.visual ?? fallbackSpec?.visual ?? FIGHTER_CATALOG.luffy.visual;
   const arch = vis.rigArchetype;
 
-  const isKaido = charId === 'kaido';
-  const isSanji = charId === 'sanji';
-  const isZoro = charId === 'zoro';
-  const isLuffy = charId === 'luffy';
-  const isLoki = charId === 'loki_elbaf';
+  const isKaido = cidStr === 'kaido';
+  const isSanjiPreTs = cidStr === 'sanji_pre_ts';
+  const isSanji = cidStr === 'sanji' || isSanjiPreTs;
+  const isZoroPreTs = cidStr === 'zoro_pre_ts';
+  const isZoro = cidStr === 'zoro' || isZoroPreTs;
+  const isLuffyPostTs = cidStr === 'luffy_post_ts';
+  const isLuffy = cidStr === 'luffy' || isLuffyPostTs;
+  const isLoki = cidStr === 'loki_elbaf';
   const isCustomHero = !isKaido && !isSanji && !isZoro && !isLuffy;
-  const heroProfile = isCustomHero ? HERO_APPEARANCE[charId] : undefined;
-  const geomKey = isCustomHero ? charId : arch;
+  const directAppearance = isCustomHero ? HERO_APPEARANCE[charId] : undefined;
+  const heroProfile: Partial<HeroAppearanceProfile> | undefined = isCustomHero
+    ? directAppearance ?? fallbackSpec?.profile
+    : undefined;
+  const geomKey = isCustomHero ? cidStr : arch;
 
   const isKaidoArch = arch === 'kaido';
   const isSanjiArch = arch === 'sanji';
@@ -930,9 +1792,13 @@ export function buildCharacterRig(
   const bodyScaleMult = isCustomHero
     ? vis.bodyScale * (heroProfile?.heightScale ?? 1)
     : 1;
-  if (isCustomHero && Math.abs(bodyScaleMult - 1) > 0.005) {
-    bodyPivot.scale.setScalar(bodyScaleMult);
-  }
+  // Heroic 3.15+ stature uplift across procedural forms while preserving relative Yonko/Giant/Fish-Man height ratios!
+  const baseBodyScale = isCustomHero
+    ? bodyScaleMult * 1.05
+    : isKaido
+      ? 1.08
+      : 1.06;
+  bodyPivot.scale.setScalar(baseBodyScale);
 
   // Authentic One Piece anime proportions (lean long-limbed heroes; towering top-heavy Yonko/Giant!)
   const baseLegLen = isSanjiArch ? 1.4 : isKaidoArch ? 1.24 : isZoroArch ? 1.28 : 1.26;
@@ -968,15 +1834,27 @@ export function buildCharacterRig(
     surface: 'skin',
   });
 
-  const heroTorsoTex = isCustomHero ? createHeroTorsoTexture(charId) : null;
-  const heroFaceTex = isCustomHero ? createHeroFaceTexture(charId) : null;
+  const heroTorsoTex = isCustomHero && directAppearance ? createHeroTorsoTexture(charId) : null;
+  const heroFaceTex = isCustomHero
+    ? directAppearance
+      ? createHeroFaceTexture(charId)
+      : fallbackSpec?.faceProxy
+        ? createHeroFaceTexture(fallbackSpec.faceProxy)
+        : createHeroFaceTexture(charId)
+    : null;
   const heroPrimaryHex = heroProfile?.outfitPrimaryHex ?? vis.outfitPrimaryHex;
   const heroSecondaryHex = heroProfile?.outfitSecondaryHex ?? vis.outfitSecondaryHex;
   const heroAccentHex = heroProfile?.accentHex ?? vis.accentHex;
-  const heroHairHex = heroProfile?.hairHex ?? vis.hairHex;
+  const heroHairHex = fallbackSpec?.hairColorOverride ?? heroProfile?.hairHex ?? vis.hairHex;
 
   const torsoMat = createAnimeMToonMaterial({
-    color: isCustomHero ? (heroTorsoTex ? 0xffffff : heroPrimaryHex) : 0xffffff,
+    color: isCustomHero
+      ? heroTorsoTex
+        ? 0xffffff
+        : heroProfile?.upperArmSkin
+          ? baseSkinHex
+          : heroPrimaryHex
+      : 0xffffff,
     map: isCustomHero ? heroTorsoTex ?? undefined : assets.torsos[arch],
     shadeColor: isCustomHero
       ? heroProfile?.upperArmSkin
@@ -988,24 +1866,34 @@ export function buildCharacterRig(
           ? 0x8c4b2d
           : 0xc98a6d,
     rimColor: isSanjiArch ? 0xe2e8f0 : isKaidoArch ? 0xfdba74 : 0xffe4c4,
-    surface: isSanjiArch || isCustomHero ? 'cloth' : 'skin',
+    surface: isSanjiArch || (isCustomHero && !heroProfile?.upperArmSkin) ? 'cloth' : 'skin',
   });
 
   const defaultPrimaryHex = isCustomHero
     ? heroPrimaryHex
     : isLuffy
-      ? 0xd92626
+      ? isLuffyPostTs
+        ? 0xb91c1c
+        : 0xd92626
       : isZoro
-        ? 0xffffff
+        ? isZoroPreTs
+          ? 0xf8fafc
+          : 0xffffff
         : isSanji
-          ? 0x181c28
+          ? isSanjiPreTs
+            ? 0x0f172a
+            : 0x181c28
           : 0x4c1d95;
   const defaultSecondaryHex = isCustomHero
     ? heroSecondaryHex
     : isLuffy
-      ? 0x1e4fd6
+      ? isLuffyPostTs
+        ? 0x1e3a8a
+        : 0x1e4fd6
       : isZoro
-        ? 0x131926
+        ? isZoroPreTs
+          ? 0x14532d
+          : 0x131926
         : isSanji
           ? 0x141824
           : 0x141624;
@@ -1014,14 +1902,18 @@ export function buildCharacterRig(
     : isLuffy
       ? 0xfbbf24
       : isZoro
-        ? 0x991b1b
+        ? isZoroPreTs
+          ? 0x166534
+          : 0x991b1b
         : isSanji
-          ? 0x7f1d32
+          ? isSanjiPreTs
+            ? 0x1d4ed8
+            : 0x7f1d32
           : 0x6d28d9;
 
   const outfitPrimaryMat = createAnimeMToonMaterial({
     color: defaultPrimaryHex,
-    map: isZoro ? assets.zoroYukata : undefined,
+    map: isZoro && !isZoroPreTs ? assets.zoroYukata : undefined,
     shadeColor: new THREE.Color(defaultPrimaryHex).multiplyScalar(0.55).getHex(),
     rimColor: isCustomHero ? vis.auraCoreHex : isLuffy ? 0xff9e80 : isZoro ? 0x86efac : isSanji ? 0xfda4af : 0xa855f7,
     surface: 'cloth',
@@ -2080,7 +2972,8 @@ export function buildCharacterRig(
     kaidoDragonAntlersGroup.visible = false;
     hairSpikesGroup.add(kaidoDragonAntlersGroup);
   } else if (isCustomHero) {
-    hairSpikesGroup.add(buildHeroHair(charId, headRadius, hairMat));
+    const hairSourceId = directAppearance ? charId : fallbackSpec?.hairProxy ?? charId;
+    hairSpikesGroup.add(buildHeroHair(hairSourceId, headRadius, hairMat));
   }
 
   // --- BLENDER LOOP-SUBDIVIDED MUSCULAR ARMS, CUFFS, & 5-FINGER ARTICULATED ANIME HANDS ---
@@ -2238,7 +3131,7 @@ export function buildCharacterRig(
     hand.group.position.y = -forearmLen * 0.98;
     forearm.add(hand.group);
 
-    return { shoulder, forearm, upperArmMesh: upperArm, forearmMesh, handMeshes: hand.meshes };
+    return { shoulder, forearm, hand: hand.group, upperArmMesh: upperArm, forearmMesh, handMeshes: hand.meshes };
   };
 
   const leftArm = buildArm(-1);
@@ -2390,7 +3283,10 @@ export function buildCharacterRig(
       }
     }
 
-    return { hip, shin, shinMesh };
+    const ankle = new THREE.Object3D();
+    ankle.position.set(0, -segLen, 0.08);
+    shin.add(ankle);
+    return { hip, shin, shinMesh, ankle };
   };
 
   const leftLeg = buildLeg(-1);
@@ -2428,6 +3324,33 @@ export function buildCharacterRig(
   }
   hagoromoGroup.visible = false;
   torso.add(hagoromoGroup);
+
+  // Luffy Gear 4 Forearm Haki Rings (Pneumatic Crimson Rings on Boundman vs Coiled Violet-Red Python Rings on Snakeman!)
+  const luffyForearmRingsL = new THREE.Group();
+  const luffyForearmRingsR = new THREE.Group();
+  const luffyForearmRingMat = new THREE.MeshBasicMaterial({
+    color: 0xf43f5e,
+    transparent: true,
+    opacity: 0.88,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  if (isLuffy) {
+    for (const targetGrp of [luffyForearmRingsL, luffyForearmRingsR]) {
+      for (let rIdx = 0; rIdx < 3; rIdx++) {
+        const torus = new THREE.Mesh(
+          new THREE.TorusGeometry(0.16 - rIdx * 0.014, 0.018, 6, 18),
+          luffyForearmRingMat
+        );
+        torus.rotation.x = Math.PI / 2 + (rIdx - 1) * 0.22;
+        torus.position.y = -0.14 - rIdx * 0.12;
+        targetGrp.add(torus);
+      }
+      targetGrp.visible = false;
+    }
+    leftArm.forearm.add(luffyForearmRingsL);
+    rightArm.forearm.add(luffyForearmRingsR);
+  }
 
   // 2. Zoro 3 Katanas (Enma, Wado Ichimonji, Sandai Kitetsu) + Asura + King of Hell
   const zoroFlames: THREE.Mesh[] = [];
@@ -2678,9 +3601,15 @@ export function buildCharacterRig(
     sqBody.scale.set(0.9, 1.15, 1.0);
     const sqHead = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), sqFurMat);
     sqHead.position.set(0, 0.2, 0.06);
-    const sqTail = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.38, 8), sqSparksMat);
-    sqTail.position.set(0, 0.22, -0.18);
-    sqTail.rotation.x = -0.65;
+    const sqTail = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 0.44, 8), sqSparksMat);
+    sqTail.position.set(0, 0.24, -0.19);
+    sqTail.rotation.x = -0.68;
+    const sqEyeMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+    for (const eyeS of [-1, 1]) {
+      const sqEye = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 6), sqEyeMat);
+      sqEye.position.set(eyeS * 0.052, 0.22, 0.155);
+      lokiRatatoskrGroup.add(sqEye);
+    }
     lokiRatatoskrGroup.add(sqBody, sqHead, sqTail);
     for (const earS of [-1, 1]) {
       const ear = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.14, 5), sqSparksMat);
@@ -2753,7 +3682,7 @@ export function buildCharacterRig(
     rightArm.forearm.add(lokiHybridClawR);
   }
 
-  // Mount signature 3D props/weapons & high-fidelity HeroAppearance accessories for all 19 Grand Sea Clash fighters!
+  // Mount signature 3D props/weapons & high-fidelity HeroAppearance accessories for all 42 roster fighters!
   let customHeroAnimatedShaders: THREE.ShaderMaterial[] = [];
   let customHeroAnimatedBack: THREE.Group | null = null;
   let customHeroHeadAcc: THREE.Object3D | null = null;
@@ -2766,32 +3695,51 @@ export function buildCharacterRig(
       customProp.head.position.y += headRadius * 1.02;
       head.add(customProp.head);
     }
-    if (customProp.animatedShaders) customHeroAnimatedShaders = customProp.animatedShaders;
+    if (customProp.animatedShaders) customHeroAnimatedShaders = [...customProp.animatedShaders];
     if (customProp.animatedBack) customHeroAnimatedBack = customProp.animatedBack;
 
-    const acc = buildHeroAccessories(
-      charId,
-      { headRadius, torsoH, shoulderW },
-      { hairMat, accentMat, skinMat }
-    );
-    if (acc.head) {
-      acc.head.position.y += headRadius * 1.02;
-      head.add(acc.head);
-      customHeroHeadAcc = acc.head;
+    const accTargetId = directAppearance ? charId : fallbackSpec?.accProxy;
+    if (accTargetId) {
+      const acc = buildHeroAccessories(
+        accTargetId,
+        { headRadius, torsoH, shoulderW },
+        { hairMat, accentMat, skinMat }
+      );
+      if (acc.head) {
+        acc.head.position.y += headRadius * 1.02;
+        head.add(acc.head);
+        customHeroHeadAcc = acc.head;
+      }
+      if (acc.torso) torso.add(acc.torso);
+      if (acc.back) torso.add(acc.back);
+      if (acc.handLeft) leftArm.forearm.add(acc.handLeft);
+      if (acc.handRight) rightArm.forearm.add(acc.handRight);
+      if (acc.hideLeftForearm) {
+        leftArm.forearm.visible = false;
+        leftArm.upperArmMesh.scale.y = 0.42;
+      }
     }
-    if (acc.torso) torso.add(acc.torso);
-    if (acc.back) torso.add(acc.back);
-    if (acc.handLeft) leftArm.forearm.add(acc.handLeft);
-    if (acc.handRight) rightArm.forearm.add(acc.handRight);
-    if (acc.hideLeftForearm) {
-      leftArm.forearm.visible = false;
-      leftArm.upperArmMesh.scale.y = 0.42;
+
+    if (!directAppearance) {
+      const sigExtras = buildSignatureHeroExtras(cidStr, { headRadius, torsoH, shoulderW });
+      if (sigExtras.head) {
+        sigExtras.head.position.y += headRadius * 1.02;
+        head.add(sigExtras.head);
+        if (!customHeroHeadAcc) customHeroHeadAcc = sigExtras.head;
+      }
+      if (sigExtras.torso) torso.add(sigExtras.torso);
+      if (sigExtras.back) torso.add(sigExtras.back);
+      if (sigExtras.handLeft) leftArm.forearm.add(sigExtras.handLeft);
+      if (sigExtras.handRight) rightArm.forearm.add(sigExtras.handRight);
+      if (sigExtras.animatedShaders.length > 0) {
+        customHeroAnimatedShaders.push(...sigExtras.animatedShaders);
+      }
     }
   }
 
-  // 5. Volumetric Awakening Battle-Aura Shell & Ground Wind Vortex (calibrated so it NEVER washes characters white!)
+  // 5. Volumetric Awakening Battle-Aura Shell (ring-free — zero circular ground ring!)
   const jfAuraGroup = new THREE.Group();
-  const jfAuraShader = createJumpForceFlameShader(vis.auraOuterHex, vis.auraCoreHex, 0.42);
+  const jfAuraShader = createJumpForceFlameShader(vis.auraOuterHex, vis.auraCoreHex, 0.28);
   const auraShellHeight = isKaidoArch ? 3.8 : 2.95;
   const auraShellRadius = isKaidoArch ? 1.35 : 0.86;
   const jfAuraShell = new THREE.Mesh(
@@ -2800,24 +3748,13 @@ export function buildCharacterRig(
   );
   jfAuraShell.position.y = auraShellHeight * 0.48;
   jfAuraGroup.add(jfAuraShell);
-
-  const jfGroundVortexMat = createJumpForceFlameShader(vis.auraOuterHex, vis.auraCoreHex, 0.52);
-  const jfGroundVortex = new THREE.Mesh(
-    new THREE.RingGeometry(auraShellRadius * 0.65, auraShellRadius * 1.95, 24, 2),
-    jfGroundVortexMat
-  );
-  jfGroundVortex.rotation.x = -Math.PI / 2;
-  jfGroundVortex.position.y = 0.06;
-  jfAuraGroup.add(jfGroundVortex);
   jfAuraGroup.visible = false;
   bodyPivot.add(jfAuraGroup);
 
-  const setJumpForceAuraColors = (outerHex: number, coreHex = 0xfde047, opacity = 0.42) => {
+  const setJumpForceAuraColors = (outerHex: number, coreHex = 0xfde047, opacity = 0.28) => {
     jfAuraShader.uniforms.uOuterColor.value.setHex(outerHex);
     jfAuraShader.uniforms.uCoreColor.value.setHex(coreHex);
     jfAuraShader.uniforms.uOpacity.value = opacity;
-    jfGroundVortexMat.uniforms.uOuterColor.value.setHex(outerHex);
-    jfGroundVortexMat.uniforms.uCoreColor.value.setHex(coreHex);
   };
 
   let currentSkinId = 'skin_default';
@@ -2904,6 +3841,14 @@ export function buildCharacterRig(
     auraLight.intensity = 0;
     auraLight.visible = false;
 
+    const luffyTier = isLuffyPostTs
+      ? formTier === 2
+        ? 3
+        : formTier >= 3
+          ? 4
+          : formTier
+      : formTier;
+
     if (isLuffy) {
       skinMat.color.setHex(0xe2a47b);
       skinMat.shadeColorFactor.setHex(0xa85f3e);
@@ -2916,9 +3861,9 @@ export function buildCharacterRig(
       torsoMat.emissive.setHex(0x000000);
       torsoMat.emissiveIntensity = 0;
 
-      outfitPrimaryMat.color.setHex(0xd92626);
+      outfitPrimaryMat.color.setHex(isLuffyPostTs ? 0xb91c1c : 0xd92626);
       outfitPrimaryMat.shadeColorFactor.setHex(0x88131b);
-      outfitSecondaryMat.color.setHex(0x1e4fd6);
+      outfitSecondaryMat.color.setHex(isLuffyPostTs ? 0x1e3a8a : 0x1e4fd6);
       outfitSecondaryMat.shadeColorFactor.setHex(0x142c7e);
       accentMat.color.setHex(0xfbbf24);
       accentMat.shadeColorFactor.setHex(0xb45309);
@@ -2939,69 +3884,82 @@ export function buildCharacterRig(
       setHandMaterial(leftArm.handMeshes, skinMat);
       leftLeg.shinMesh.material = skinMat;
       rightLeg.shinMesh.material = skinMat;
+      luffyForearmRingsL.visible = false;
+      luffyForearmRingsR.visible = false;
       hagoromoMat.shadeColorFactor.setHex(0xe2e8f0);
       vestPanels.forEach((p) => (p.visible = true));
 
-      if (formTier === 1) {
-        // Gear 2: Steaming Crimson-Pink Overdrive Aura
-        skinMat.color.setHex(0xff9aa2);
+      if (luffyTier === 1) {
+        // Gear 2 / Post-TS Red Hawk Overdrive: Steaming Crimson-Pink / Blazing Flame Overdrive Aura
+        skinMat.color.setHex(isLuffyPostTs ? 0xfca5a5 : 0xff9aa2);
         skinMat.shadeColorFactor.setHex(0xd65a6f);
-        skinMat.emissive.setHex(0xff4d6d);
-        skinMat.emissiveIntensity = 0.32;
+        skinMat.emissive.setHex(isLuffyPostTs ? 0xea580c : 0xff4d6d);
+        skinMat.emissiveIntensity = 0.34;
         torsoMat.color.setHex(0xffb3ba);
-        torsoMat.emissive.setHex(0xff4d6d);
+        torsoMat.emissive.setHex(isLuffyPostTs ? 0xea580c : 0xff4d6d);
         torsoMat.emissiveIntensity = 0.28;
-        auraLight.color.setHex(0xff6b81);
-        auraLight.intensity = 1.8;
-        setJumpForceAuraColors(0xff4d6d, 0xfda4af, 0.38);
-      } else if (formTier === 2) {
-        // Gear 3 (Bone Balloon Ready): Glossy Busoshoku Haki fists; dynamic thumb-blow inflates limb 5.8x-7.0x on attacks!
-        rightArm.forearm.scale.set(1.18, 1.08, 1.18);
-        leftArm.forearm.scale.set(1.18, 1.08, 1.18);
-        setHandMaterial(rightArm.handMeshes, hakiArmMat);
-        setHandMaterial(leftArm.handMeshes, hakiArmMat);
-        auraLight.color.setHex(0xbe123c);
+        auraLight.color.setHex(isLuffyPostTs ? 0xf97316 : 0xff6b81);
         auraLight.intensity = 1.9;
-        setJumpForceAuraColors(0xbe123c, 0xfda4af, 0.36);
-      } else if (formTier === 3) {
-        // Gear 4: Boundman vs Snakeman (distinct silhouettes, Haki patterns, hair, Hagoromo & aura!)
+        setJumpForceAuraColors(isLuffyPostTs ? 0xea580c : 0xff4d6d, isLuffyPostTs ? 0xfef08a : 0xfda4af, 0.4);
+      } else if (luffyTier === 2) {
+        // Gear 3 (Bone Balloon Ready): Pre-TS Luffy (`!isLuffyPostTs`) NEVER tints hands/arms dark Haki!
+        rightArm.forearm.scale.set(1.28, 1.14, 1.28);
+        leftArm.forearm.scale.set(1.28, 1.14, 1.28);
+        if (isLuffyPostTs) {
+          rightArm.forearmMesh.material = hakiArmMat;
+          leftArm.forearmMesh.material = hakiArmMat;
+          setHandMaterial(rightArm.handMeshes, hakiArmMat);
+          setHandMaterial(leftArm.handMeshes, hakiArmMat);
+          auraLight.color.setHex(0xbe123c);
+          auraLight.intensity = 1.9;
+          setJumpForceAuraColors(0xbe123c, 0xfda4af, 0.3);
+        } else {
+          rightArm.forearmMesh.material = skinMat;
+          leftArm.forearmMesh.material = skinMat;
+          setHandMaterial(rightArm.handMeshes, skinMat);
+          setHandMaterial(leftArm.handMeshes, skinMat);
+          auraLight.color.setHex(0xf8fafc);
+          auraLight.intensity = 1.45;
+          setJumpForceAuraColors(0xe2e8f0, 0xffffff, 0.22);
+        }
+      } else if (luffyTier === 3) {
+        // Gear 4: Boundman vs Snakeman (ring-free — zero forearm torus or Hagoromo hoop!)
         strawHatHead.visible = false;
         strawHatBack.visible = true;
         vestPanels.forEach((p) => (p.visible = false));
-        rightArm.forearmMesh.material = hakiArmMat;
-        setHandMaterial(rightArm.handMeshes, hakiArmMat);
-        leftArm.forearmMesh.material = hakiArmMat;
-        setHandMaterial(leftArm.handMeshes, hakiArmMat);
-        hagoromoGroup.visible = true;
+        if (isLuffyPostTs) {
+          rightArm.forearmMesh.material = hakiArmMat;
+          setHandMaterial(rightArm.handMeshes, hakiArmMat);
+          leftArm.forearmMesh.material = hakiArmMat;
+          setHandMaterial(leftArm.handMeshes, hakiArmMat);
+        }
+        luffyForearmRingsL.visible = false;
+        luffyForearmRingsR.visible = false;
+        hagoromoGroup.visible = false;
 
         if (subMode === 'boundman') {
-          // Boundman: colossal balloon-inflated muscular torso, massive black Haki arms & legs, billowing pure-white steam Hagoromo!
-          torso.scale.set(1.74, 1.38, 1.64);
-          rightArm.forearm.scale.set(1.56, 1.18, 1.56);
-          leftArm.forearm.scale.set(1.56, 1.18, 1.56);
-          hairSpikesGroup.scale.set(1.06, 1.08, 1.06);
-          leftLeg.shinMesh.material = hakiArmMat;
-          rightLeg.shinMesh.material = hakiArmMat;
-          hagoromoGroup.scale.set(1.32, 1.18, 1.25);
-          hagoromoMat.color.setHex(0xffffff);
-          hagoromoMat.shadeColorFactor.setHex(0xdbeafe);
-          hagoromoMat.emissive.setHex(0xfca5a5);
-          hagoromoMat.emissiveIntensity = 0.28;
+          torso.scale.set(1.84, 1.42, 1.74);
+          rightArm.forearm.scale.set(1.64, 1.22, 1.64);
+          leftArm.forearm.scale.set(1.64, 1.22, 1.64);
+          hairSpikesGroup.scale.set(1.08, 1.1, 1.08);
+          if (isLuffyPostTs) {
+            leftLeg.shinMesh.material = hakiArmMat;
+            rightLeg.shinMesh.material = hakiArmMat;
+          }
           torsoMat.emissive.setHex(0x991b1b);
-          torsoMat.emissiveIntensity = 0.24;
+          torsoMat.emissiveIntensity = 0.26;
           auraLight.color.setHex(0xdc2626);
           auraLight.intensity = 2.5;
-          setJumpForceAuraColors(0xdc2626, 0xfef2f2, 0.46);
+          setJumpForceAuraColors(0xdc2626, 0xfca5a5, 0.34);
         } else {
-          // Snakeman: lean tall athletic speedster silhouette, razor-tall wild upswept crimson-black hair, slender cobra arms, orbiting crimson-violet Hagoromo!
-          torso.scale.set(0.9, 1.18, 0.88);
-          rightArm.forearm.scale.set(0.96, 1.16, 0.96);
-          leftArm.forearm.scale.set(0.96, 1.16, 0.96);
+          torso.scale.set(0.88, 1.22, 0.86);
+          rightArm.forearm.scale.set(0.94, 1.2, 0.94);
+          leftArm.forearm.scale.set(0.94, 1.2, 0.94);
           setMToonMap(torsoMat, createSnakemanHakiTorsoTexture());
           torsoMat.color.setHex(0xffffff);
           torsoMat.shadeColorFactor.setHex(0x701a75);
           torsoMat.emissive.setHex(0xe11d48);
-          torsoMat.emissiveIntensity = 0.3;
+          torsoMat.emissiveIntensity = 0.32;
 
           skinMat.color.setHex(0xfda4af);
           skinMat.shadeColorFactor.setHex(0x9f1239);
@@ -3011,22 +3969,16 @@ export function buildCharacterRig(
           hairMat.color.setHex(0x1f0312);
           hairMat.shadeColorFactor.setHex(0x090105);
           hairMat.emissive.setHex(0xe11d48);
-          hairMat.emissiveIntensity = 0.36;
-          hairSpikesGroup.scale.set(1.38, 2.08, 1.38);
-          hairSpikesGroup.rotation.x = -0.28;
-
-          hagoromoGroup.scale.set(0.84, 1.05, 0.84);
-          hagoromoMat.color.setHex(0x2e0620);
-          hagoromoMat.shadeColorFactor.setHex(0x0f020d);
-          hagoromoMat.emissive.setHex(0xe879f9);
-          hagoromoMat.emissiveIntensity = 0.56;
+          hairMat.emissiveIntensity = 0.4;
+          hairSpikesGroup.scale.set(1.42, 2.22, 1.42);
+          hairSpikesGroup.rotation.x = -0.3;
 
           auraLight.color.setHex(0xe879f9);
-          auraLight.intensity = 2.8;
-          setJumpForceAuraColors(0x86198f, 0xf43f5e, 0.56);
+          auraLight.intensity = 2.6;
+          setJumpForceAuraColors(0x86198f, 0xf43f5e, 0.36);
         }
-      } else if (formTier === 4) {
-        // Gear 5: Sun God Nika (ONLY Luffy Gear 5 has the canonical white Nika form!)
+      } else if (luffyTier === 4) {
+        // Gear 5: Sun God Nika (ring-free — zero Hagoromo hoop!)
         strawHatHead.visible = false;
         strawHatBack.visible = true;
         hairMat.color.setHex(0xffffff);
@@ -3051,31 +4003,38 @@ export function buildCharacterRig(
         setMToonMap(faceMat, assets.faces.luffy_gear5);
         faceMat.shadeColorFactor.setHex(0xdcc2b2);
 
-        hagoromoGroup.visible = true;
-        hagoromoMat.color.setHex(0xffffff);
-        hagoromoMat.emissive.setHex(0xfef9c3);
-        hagoromoMat.emissiveIntensity = 0.46;
-        auraLight.color.setHex(0xfef9c3);
-        auraLight.intensity = 2.8;
-        setJumpForceAuraColors(0xfbbf24, 0xffffff, 0.5);
+        hagoromoGroup.visible = false;
+        auraLight.color.setHex(0xfef08a);
+        auraLight.intensity = 2.6;
+        setJumpForceAuraColors(0xdc2626, 0xfef08a, 0.34);
       }
     } else if (isZoro) {
       if (zoroBandana) zoroBandana.visible = formTier >= 1;
-      asuraGroup.visible = formTier === 1;
+      const isAsuraForm = isZoroPreTs ? formTier === 2 : formTier === 1;
+      const isEmeraldForm = !isZoroPreTs && formTier === 2;
+      asuraGroup.visible = isAsuraForm;
       zoroFlames.forEach((f) => {
         f.visible = formTier >= 1;
         const m = f.material as THREE.ShaderMaterial;
-        m.uniforms.uOuterColor.value.setHex(formTier === 2 ? 0x10b981 : 0x9333ea);
-        m.uniforms.uCoreColor.value.setHex(formTier === 2 ? 0xd9f99d : 0xd8b4fe);
+        m.uniforms.uOuterColor.value.setHex(
+          isEmeraldForm ? 0x10b981 : isAsuraForm ? 0x9333ea : 0xef4444
+        );
+        m.uniforms.uCoreColor.value.setHex(
+          isEmeraldForm ? 0xd9f99d : isAsuraForm ? 0xd8b4fe : 0xfef08a
+        );
       });
-      if (formTier === 1) {
-        auraLight.color.setHex(0x9333ea);
-        auraLight.intensity = 2.2;
-        setJumpForceAuraColors(0x9333ea, 0xd8b4fe, 0.42);
-      } else if (formTier === 2) {
+      if (isEmeraldForm) {
         auraLight.color.setHex(0x22c55e);
         auraLight.intensity = 2.8;
         setJumpForceAuraColors(0x10b981, 0x86efac, 0.48);
+      } else if (isAsuraForm) {
+        auraLight.color.setHex(0x9333ea);
+        auraLight.intensity = 2.4;
+        setJumpForceAuraColors(0x9333ea, 0xd8b4fe, 0.44);
+      } else if (formTier === 1) {
+        auraLight.color.setHex(0xef4444);
+        auraLight.intensity = 2.2;
+        setJumpForceAuraColors(0xdc2626, 0xfef08a, 0.4);
       }
     } else if (isSanji) {
       sanjiFlameRight.visible = formTier >= 1;
@@ -3109,8 +4068,14 @@ export function buildCharacterRig(
       accentMat.color.setHex(0x6d28d9);
       accentMat.shadeColorFactor.setHex(0x3b0764);
 
-      if (formTier === 0) {
-        // Form 0: Canon Wano Emperor Base (Muscular Oni Human Form)
+      // Canonical Kaido 4-Form Progression:
+      // 0 = Emperor Base | 1 = Full 3D Azure Dragon (`kaido_dragon`) | 2 = Man-Beast Hybrid (`kaido_hybrid`) | 3 = Flame Dragon Torch (`kaido_flamedragon`)
+      const isFullDragon = formTier === 1 || formTier >= 3;
+      const isHybrid = formTier === 2;
+      const isFlameDragon = formTier >= 3;
+
+      if (!isHybrid) {
+        // Base Human Oni materials (also clean reset while Full Dragon rig is active)
         skinMat.color.setHex(0xb87352);
         skinMat.shadeColorFactor.setHex(0x7c3f25);
         skinMat.emissive.setHex(0x000000);
@@ -3134,22 +4099,21 @@ export function buildCharacterRig(
         rightArm.forearmMesh.material = kaidoTattooArmMat;
         setHandMaterial(rightArm.handMeshes, skinMat);
       } else {
-        // Form 1 (Uo Uo no Mi Azure Dragon Hybrid) & Form 2 (Kaen Daiko Flame Dragon Torch)!
-        const isFlameDragon = formTier === 2;
-        skinMat.color.setHex(isFlameDragon ? 0xc2410c : 0x0284c7);
-        skinMat.shadeColorFactor.setHex(isFlameDragon ? 0x7c2d12 : 0x075985);
-        skinMat.emissive.setHex(isFlameDragon ? 0x991b1b : 0x0369a1);
-        skinMat.emissiveIntensity = isFlameDragon ? 0.38 : 0.16;
+        // Form 2: Man-Beast Hybrid (`kaido_hybrid`) — Sapphire-Azure Dragon Scales + 4 Horns + Kanabo Conqueror Haki!
+        skinMat.color.setHex(0x0284c7);
+        skinMat.shadeColorFactor.setHex(0x075985);
+        skinMat.emissive.setHex(0x0369a1);
+        skinMat.emissiveIntensity = 0.18;
 
         setMToonMap(torsoMat, assets.torsos.kaido_hybrid);
-        torsoMat.color.setHex(isFlameDragon ? 0xfb923c : 0xffffff);
-        torsoMat.shadeColorFactor.setHex(isFlameDragon ? 0x9a3412 : 0x075985);
-        torsoMat.emissive.setHex(isFlameDragon ? 0xb91c1c : 0x000000);
-        torsoMat.emissiveIntensity = isFlameDragon ? 0.32 : 0;
+        torsoMat.color.setHex(0xffffff);
+        torsoMat.shadeColorFactor.setHex(0x075985);
+        torsoMat.emissive.setHex(0x000000);
+        torsoMat.emissiveIntensity = 0;
 
         setMToonMap(faceMat, assets.faces.kaido_hybrid);
-        faceMat.color.setHex(isFlameDragon ? 0xfdba74 : 0xffffff);
-        faceMat.shadeColorFactor.setHex(isFlameDragon ? 0x9a3412 : 0x075985);
+        faceMat.color.setHex(0xffffff);
+        faceMat.shadeColorFactor.setHex(0x075985);
 
         leftArm.upperArmMesh.material = kaidoHybridArmMat;
         leftArm.forearmMesh.material = kaidoHybridArmMat;
@@ -3160,53 +4124,57 @@ export function buildCharacterRig(
         setHandMaterial(rightArm.handMeshes, kaidoHybridScaleHandMat);
       }
 
-      const isFullDragon = formTier >= 2;
-      const isFlameDragon = formTier >= 3;
-
       pelvis.visible = !isFullDragon;
       if (kaidoDragonRig) {
         kaidoDragonRig.root.visible = isFullDragon;
         kaidoDragonRig.setMagmaMode(isFlameDragon);
       }
 
-      kaidoTailGroup.visible = formTier === 1;
-      kaidoFlameCloudsGroup.visible = formTier === 1;
+      kaidoTailGroup.visible = isHybrid;
+      kaidoFlameCloudsGroup.visible = isHybrid;
       kaidoFlameDragonGroup.visible = false;
       if (kaidoHornsGroup) {
-        kaidoHornsGroup.scale.setScalar(formTier >= 1 ? 1.26 : 1.0);
+        kaidoHornsGroup.scale.setScalar(isHybrid ? 1.28 : 1.0);
       }
       if (kaidoDragonAntlersGroup) {
-        kaidoDragonAntlersGroup.visible = formTier === 1;
+        kaidoDragonAntlersGroup.visible = isHybrid;
       }
       if (kaidoKanabo) {
-        kaidoKanabo.hakiAura.visible = formTier === 1;
+        kaidoKanabo.hakiAura.visible = isHybrid;
       }
 
       if (formTier === 1) {
-        // Hybrid Form: Signature Purple-Black Conqueror's Haki + Sapphire-Azure Scales (ZERO white!)
-        auraLight.color.setHex(0x9333ea);
-        auraLight.intensity = 2.4;
-        setJumpForceAuraColors(0x581c87, 0xe879f9, 0.42);
-      } else if (formTier === 2) {
-        // Full 3D Azure Dragon (`Uo Uo no Mi, Model: Seiryu`) + Purple-Black Conqueror Aura!
+        // Form 1: Full 3D Azure Dragon (`Uo Uo no Mi, Model: Seiryu`) + Azure-Conqueror Aura!
         auraLight.color.setHex(0x0284c7);
         auraLight.intensity = 2.6;
         setJumpForceAuraColors(0x0284c7, 0x9333ea, 0.44);
+      } else if (formTier === 2) {
+        // Form 2: Man-Beast Hybrid — Signature Purple-Black Conqueror's Haki + Sapphire-Azure Scales!
+        auraLight.color.setHex(0x9333ea);
+        auraLight.intensity = 2.7;
+        setJumpForceAuraColors(0x581c87, 0xe879f9, 0.45);
       } else if (formTier >= 3) {
-        // Kaen Daiko: Volcanic Crimson-Magma & Molten Gold Full 3D Dragon (ZERO white!)
+        // Form 3: Kaen Daiko — Volcanic Crimson-Magma & Molten Gold Full 3D Dragon!
         auraLight.color.setHex(0xea580c);
         auraLight.intensity = 3.0;
         setJumpForceAuraColors(0x991b1b, 0xf59e0b, 0.48);
       }
     } else if (isCustomHero) {
       pelvis.visible = true;
+      skinMat.color.setHex(baseSkinHex);
+      skinMat.shadeColorFactor.setHex(baseSkinShade);
+      skinMat.emissive.setHex(0x000000);
+      skinMat.emissiveIntensity = 0;
+
       if (heroFaceTex) setMToonMap(faceMat, heroFaceTex);
       if (heroTorsoTex) setMToonMap(torsoMat, heroTorsoTex);
       outfitPrimaryMat.color.setHex(heroPrimaryHex);
       outfitPrimaryMat.shadeColorFactor.setHex(
         new THREE.Color(heroPrimaryHex).multiplyScalar(0.55).getHex()
       );
-      torsoMat.color.setHex(heroTorsoTex ? 0xffffff : heroPrimaryHex);
+      torsoMat.color.setHex(
+        heroTorsoTex ? 0xffffff : heroProfile?.upperArmSkin ? baseSkinHex : heroPrimaryHex
+      );
       torsoMat.emissive.setHex(formTier >= 2 ? vis.hakiLightningHex : 0x000000);
       torsoMat.emissiveIntensity = formTier >= 2 ? 0.24 : formTier === 1 ? 0.1 : 0;
       outfitSecondaryMat.color.setHex(heroSecondaryHex);
@@ -3214,7 +4182,36 @@ export function buildCharacterRig(
         new THREE.Color(heroSecondaryHex).multiplyScalar(0.55).getHex()
       );
       accentMat.color.setHex(heroAccentHex);
-      if (isLoki) {
+
+      if (cidStr === 'sengoku_buddha' && formTier >= 1) {
+        // Daibutsu Giant Golden Buddha Awakening: gleaming 24K Metallic Buddha Gold!
+        skinMat.color.setHex(0xfacc15);
+        skinMat.shadeColorFactor.setHex(0xb45309);
+        skinMat.emissive.setHex(0xd97706);
+        skinMat.emissiveIntensity = 0.34;
+        torsoMat.color.setHex(0xfacc15);
+        torsoMat.shadeColorFactor.setHex(0xb45309);
+        torsoMat.emissive.setHex(0xd97706);
+        torsoMat.emissiveIntensity = 0.34;
+        outfitPrimaryMat.color.setHex(0xfef08a);
+        outfitPrimaryMat.shadeColorFactor.setHex(0xca8a04);
+      } else if (cidStr === 'enel_god' && formTier >= 2) {
+        // 200M Volt Amaru Lightning Deity Form!
+        skinMat.color.setHex(0xe0f2fe);
+        skinMat.shadeColorFactor.setHex(0x0284c7);
+        skinMat.emissive.setHex(0x38bdf8);
+        skinMat.emissiveIntensity = 0.36;
+        torsoMat.color.setHex(0xe0f2fe);
+        torsoMat.emissive.setHex(0x38bdf8);
+        torsoMat.emissiveIntensity = 0.36;
+      } else if (cidStr === 'magellan_venom' && formTier >= 1) {
+        // Venom Demon Kinjite Crimson-Magenta Coating!
+        outfitPrimaryMat.color.setHex(0x881337);
+        outfitPrimaryMat.shadeColorFactor.setHex(0x4c0519);
+        torsoMat.color.setHex(0x9f1239);
+        torsoMat.emissive.setHex(0xe11d48);
+        torsoMat.emissiveIntensity = 0.32;
+      } else if (isLoki) {
         if (formTier === 2) {
           skinMat.color.setHex(0x4c1d95);
           skinMat.shadeColorFactor.setHex(0x1e1035);
@@ -3253,7 +4250,7 @@ export function buildCharacterRig(
       const ov = skinEntry.visualOverride;
       // Preserve canonical white Nika on Luffy Gear 5 unless Mythic skin is equipped
       const allowOutfitOverride =
-        !(isLuffy && formTier === 4) || skinEntry.rarity === 'MYTHIC';
+        !(isLuffy && luffyTier === 4) || skinEntry.rarity === 'MYTHIC';
       if (allowOutfitOverride) {
         if (ov.outfitPrimaryHex !== undefined) {
           outfitPrimaryMat.color.setHex(ov.outfitPrimaryHex);
@@ -3352,23 +4349,34 @@ export function buildCharacterRig(
 
     if (jfAuraGroup.visible) {
       jfAuraShader.uniforms.uTime.value = elapsed;
-      jfGroundVortexMat.uniforms.uTime.value = elapsed;
       jfAuraShell.rotation.y = elapsed * 2.2;
-      jfGroundVortex.rotation.z = -elapsed * 3.8;
     }
 
     if (isLuffy) {
+      const luffyAccTier = isLuffyPostTs
+        ? formTier === 2
+          ? 3
+          : formTier >= 3
+            ? 4
+            : formTier
+        : formTier;
       sashTails.forEach((tail, idx) => {
         tail.rotation.z = Math.sin(elapsed * 4.2 + idx * 1.2) * 0.14;
       });
+      if (luffyForearmRingsL.visible) {
+        const ringSpin = luffyAccTier === 3 && subMode === 'snakeman' ? 11.5 : 3.2;
+        luffyForearmRingsL.rotation.y = elapsed * ringSpin;
+        luffyForearmRingsR.rotation.y = -elapsed * ringSpin;
+      }
       if (hagoromoGroup.visible) {
-        const isSnakeman = formTier === 3 && subMode === 'snakeman';
-        const isBoundman = formTier === 3 && subMode === 'boundman';
-        hagoromoGroup.rotation.y = isSnakeman ? elapsed * 2.4 : Math.sin(elapsed * 1.4) * 0.14;
-        hagoromoGroup.position.y = isBoundman ? Math.abs(Math.sin(elapsed * 7.5)) * 0.08 : 0;
+        const isSnakeman = luffyAccTier === 3 && subMode === 'snakeman';
+        const isBoundman = luffyAccTier === 3 && subMode === 'boundman';
+        hagoromoGroup.rotation.y = isSnakeman ? elapsed * 2.6 : Math.sin(elapsed * 1.6) * 0.16;
+        hagoromoGroup.position.y =
+          torsoH * 0.88 +
+          (isBoundman ? Math.abs(Math.sin(elapsed * 7.5)) * 0.08 : Math.sin(elapsed * 3.8) * 0.04);
         hagoromoPuffs.forEach((p, idx) => {
-          p.position.y += Math.sin(elapsed * (isSnakeman ? 8.5 : 5.2) + idx * 0.7) * 0.0022;
-          const pulse = 1 + Math.sin(elapsed * (isSnakeman ? 9.5 : 6.2) + idx) * (isSnakeman ? 0.14 : 0.09);
+          const pulse = 1 + Math.sin(elapsed * (isSnakeman ? 9.5 : 6.2) + idx) * (isSnakeman ? 0.15 : 0.09);
           p.scale.setScalar(pulse);
         });
       }
@@ -3464,6 +4472,8 @@ export function buildCharacterRig(
     rightHip: rightLeg.hip,
     leftShin: leftLeg.shin,
     rightShin: rightLeg.shin,
+    kanabo: kaidoKanabo?.group,
+    strikeNodes: { lHand: leftArm.hand, rHand: rightArm.hand, lFoot: leftLeg.ankle, rFoot: rightLeg.ankle },
     contactShadow,
     auraLight,
     hitFlashMaterials,
@@ -3475,6 +4485,8 @@ export function buildCharacterRig(
     setStealthOpacity,
     triggerFaceIndent,
     applySkinOverride,
+    baseBodyScale,
     kaidoDragon: kaidoDragonRig,
+    lokiNidhogg: lokiNidhoggRig,
   };
 }

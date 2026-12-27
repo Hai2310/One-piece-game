@@ -156,16 +156,19 @@ export class JumpForceMaterial extends THREE.MeshStandardMaterial {
         uniform float uSubsurface;
         ` + shader.fragmentShader;
 
-      // Inject warm anime subsurface shadow contour + crisp Fresnel rim highlight before tone-mapping
+      // Inject warm anime subsurface shadow contour + 3-band cel crispness + clamped Fresnel rim highlight before tone-mapping
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
         vec3 jfViewDir = normalize(vViewPosition);
         float jfNdotV = clamp(dot(normal, jfViewDir), 0.0, 1.0);
-        float jfRim = pow(1.0 - jfNdotV, uRimPower + 1.1);
-        float shadowCurve = smoothstep(0.18, 0.88, 1.0 - jfNdotV);
-        outgoingLight *= mix(vec3(1.0), uShadeTint * 0.86, shadowCurve * uSubsurface * 0.52);
-        outgoingLight += uRimColor * jfRim * 0.19;
+        float jfRim = pow(1.0 - jfNdotV, uRimPower + 1.15);
+        float shadowCurve = smoothstep(0.18, 0.86, 1.0 - jfNdotV);
+        float jfLum = dot(outgoingLight, vec3(0.299, 0.587, 0.114));
+        float celBand = mix(0.84, 1.05, smoothstep(0.14, 0.42, jfLum));
+        outgoingLight *= celBand;
+        outgoingLight *= mix(vec3(1.0), uShadeTint * 0.88, shadowCurve * uSubsurface * 0.54);
+        outgoingLight += clamp(uRimColor * jfRim * 0.20, vec3(0.0), vec3(0.34));
         #include <opaque_fragment>
         `
       );

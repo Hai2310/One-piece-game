@@ -1,11 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import {
-  VRM,
-  VRMLoaderPlugin,
-  VRMUtils,
-  type VRMHumanBoneName,
-} from '@pixiv/three-vrm';
+import type { VRM, VRMHumanBoneName } from '@pixiv/three-vrm';
 import type { FighterState } from './types';
 
 export interface LoadedVrmAvatar {
@@ -49,6 +44,7 @@ export async function loadVrmAvatar(
   source: File | string,
   displayName?: string
 ): Promise<LoadedVrmAvatar> {
+  const { VRMLoaderPlugin, VRMUtils } = await import('@pixiv/three-vrm');
   const loader = new GLTFLoader();
   loader.register((parser) => new VRMLoaderPlugin(parser));
 

@@ -73,10 +73,10 @@ function createStoneBumpTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Seamless 256x256 tangent-space water normal map (linear NoColorSpace) for Water.js & PBR ocean
+ * Seamless 128x128 tangent-space water normal map (linear NoColorSpace) for Water.js & PBR ocean
  */
 function createWaterNormalsTexture(): THREE.CanvasTexture {
-  const size = 256;
+  const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -119,14 +119,16 @@ function createWaterNormalsTexture(): THREE.CanvasTexture {
 }
 
 /**
- * 512x512 Radial fractured stone crater + glowing impact core decal texture
+ * 256x256 Radial fractured stone crater + glowing impact core decal texture
  */
 function createCraterCrackTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
+  canvas.width = 256;
+  canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
-  ctx.clearRect(0, 0, 512, 512);
+  ctx.clearRect(0, 0, 256, 256);
+  ctx.save();
+  ctx.scale(0.5, 0.5);
 
   // Scorched dark crater basin
   const scorch = ctx.createRadialGradient(256, 256, 8, 256, 256, 220);
@@ -193,6 +195,7 @@ function createCraterCrackTexture(): THREE.CanvasTexture {
   ctx.beginPath();
   ctx.arc(256, 256, 52, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1426,9 +1429,13 @@ function createTorsoTexture(
 
 export class AssetManager {
   private loader = new THREE.TextureLoader();
+  private eagerTextures: THREE.Texture[] = [];
+  private lazyTextures: THREE.Texture[] = [];
   public assets!: LoadedAssets;
 
   async loadAll(renderer: THREE.WebGLRenderer): Promise<LoadedAssets> {
+    this.eagerTextures = [];
+    this.lazyTextures = [];
     const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
     const loadTex = (
@@ -1503,37 +1510,9 @@ export class AssetManager {
       loadTex(ASSETS.vfx.shockwaveRing, { srgb: true }),
     ]);
 
-    const straw = createStrawWeaveTextures();
-    straw.color.anisotropy = maxAniso;
-
-    const faces = {
-      luffy: createAnimeFaceTexture('luffy'),
-      luffy_gear5: createAnimeFaceTexture('luffy_gear5'),
-      zoro: createAnimeFaceTexture('zoro'),
-      sanji: createAnimeFaceTexture('sanji'),
-      kaido: createAnimeFaceTexture('kaido'),
-      kaido_hybrid: createAnimeFaceTexture('kaido_hybrid'),
-    };
-    Object.values(faces).forEach((t) => (t.anisotropy = maxAniso));
-
-    const torsos = {
-      luffy: createTorsoTexture('luffy'),
-      luffy_gear5: createTorsoTexture('luffy_gear5'),
-      zoro: createTorsoTexture('zoro'),
-      sanji: createTorsoTexture('sanji'),
-      kaido: createTorsoTexture('kaido'),
-      kaido_hybrid: createTorsoTexture('kaido_hybrid'),
-    };
-    Object.values(torsos).forEach((t) => (t.anisotropy = maxAniso));
-
-    const zoroYukata = createZoroYukataTexture();
-    zoroYukata.anisotropy = maxAniso;
-
-    const kaidoDragonArm = createKaidoDragonArmTexture();
-    kaidoDragonArm.anisotropy = maxAniso;
-
-    const kaidoHybridArm = createKaidoHybridArmTexture();
-    kaidoHybridArm.anisotropy = maxAniso;
+    const contactShadow = createContactShadowTexture();
+    const stoneBump = createStoneBumpTexture();
+    const waterNormals = createWaterNormalsTexture();
 
     const craterCrack = createCraterCrackTexture();
     craterCrack.anisotropy = maxAniso;
@@ -1541,7 +1520,7 @@ export class AssetManager {
     const pirateFlag = createPirateFlagTexture();
     pirateFlag.anisotropy = maxAniso;
 
-    this.assets = {
+    this.eagerTextures.push(
       toonGradient3,
       toonGradient5,
       arenaStone,
@@ -1554,33 +1533,108 @@ export class AssetManager {
       vfxNikaCloud,
       vfxImpactStar,
       vfxShockwaveRing,
-      contactShadow: createContactShadowTexture(),
-      stoneBump: createStoneBumpTexture(),
-      strawColor: straw.color,
-      strawBump: straw.bump,
-      zoroYukata,
-      kaidoDragonArm,
-      kaidoHybridArm,
-      waterNormals: createWaterNormalsTexture(),
+      contactShadow,
+      stoneBump,
+      waterNormals,
+      craterCrack,
+      pirateFlag
+    );
+
+    const defineLazyTex = <T extends object, K extends keyof T>(
+      target: T,
+      key: K,
+      factory: () => THREE.CanvasTexture
+    ): void => {
+      let cached: THREE.CanvasTexture | undefined;
+      Object.defineProperty(target, key, {
+        enumerable: true,
+        configurable: true,
+        get: () => {
+          if (!cached) {
+            cached = factory();
+            cached.anisotropy = maxAniso;
+            this.lazyTextures.push(cached);
+          }
+          return cached;
+        },
+      });
+    };
+
+    const characterVariants: Array<keyof LoadedAssets['faces']> = [
+      'luffy',
+      'luffy_gear5',
+      'zoro',
+      'sanji',
+      'kaido',
+      'kaido_hybrid',
+    ];
+
+    const faces = {} as LoadedAssets['faces'];
+    const torsos = {} as LoadedAssets['torsos'];
+    for (const variant of characterVariants) {
+      defineLazyTex(faces, variant, () => createAnimeFaceTexture(variant));
+      defineLazyTex(torsos, variant, () => createTorsoTexture(variant));
+    }
+
+    let strawCache: { color: THREE.CanvasTexture; bump: THREE.CanvasTexture } | null = null;
+    const getStraw = () => {
+      if (!strawCache) {
+        strawCache = createStrawWeaveTextures();
+        strawCache.color.anisotropy = maxAniso;
+        this.lazyTextures.push(strawCache.color, strawCache.bump);
+      }
+      return strawCache;
+    };
+
+    const assetsObj = {
+      toonGradient3,
+      toonGradient5,
+      arenaStone,
+      oceanWater,
+      woodCrate,
+      skyGrandLine,
+      vfxSlashArc,
+      vfxHakiLightning,
+      vfxFireBurst,
+      vfxNikaCloud,
+      vfxImpactStar,
+      vfxShockwaveRing,
+      contactShadow,
+      stoneBump,
+      waterNormals,
       craterCrack,
       pirateFlag,
       faces,
       torsos,
-    };
+    } as unknown as LoadedAssets;
 
+    Object.defineProperty(assetsObj, 'strawColor', {
+      enumerable: true,
+      configurable: true,
+      get: () => getStraw().color,
+    });
+    Object.defineProperty(assetsObj, 'strawBump', {
+      enumerable: true,
+      configurable: true,
+      get: () => getStraw().bump,
+    });
+    defineLazyTex(assetsObj, 'zoroYukata', createZoroYukataTexture);
+    defineLazyTex(assetsObj, 'kaidoDragonArm', createKaidoDragonArmTexture);
+    defineLazyTex(assetsObj, 'kaidoHybridArm', createKaidoHybridArmTexture);
+
+    this.assets = assetsObj;
     return this.assets;
   }
 
   dispose(): void {
     if (!this.assets) return;
-    Object.values(this.assets).forEach((val) => {
-      if (val instanceof THREE.Texture) {
-        val.dispose();
-      } else if (val && typeof val === 'object') {
-        Object.values(val).forEach((nested) => {
-          if (nested instanceof THREE.Texture) nested.dispose();
-        });
-      }
-    });
+    for (const tex of this.eagerTextures) {
+      tex.dispose();
+    }
+    this.eagerTextures = [];
+    for (const tex of this.lazyTextures) {
+      tex.dispose();
+    }
+    this.lazyTextures = [];
   }
 }

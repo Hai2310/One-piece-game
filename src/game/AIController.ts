@@ -15,29 +15,38 @@ interface AIProfile {
 
 const PROFILES: Record<AIDifficulty, AIProfile> = {
   rookie: {
-    decisionInterval: 0.42,
-    guardChance: 0.22,
-    skillChance: 0.24,
-    transformEagerness: 0.25,
-    clashMashRate: 4.5,
-    comboExtendChance: 0.35,
+    decisionInterval: 0.62,
+    guardChance: 0.12,
+    skillChance: 0.16,
+    transformEagerness: 0.2,
+    clashMashRate: 3.4,
+    comboExtendChance: 0.22,
   },
   warlord: {
-    decisionInterval: 0.24,
-    guardChance: 0.48,
-    skillChance: 0.46,
-    transformEagerness: 0.62,
-    clashMashRate: 7.5,
-    comboExtendChance: 0.65,
+    decisionInterval: 0.38,
+    guardChance: 0.30,
+    skillChance: 0.34,
+    transformEagerness: 0.48,
+    clashMashRate: 5.8,
+    comboExtendChance: 0.46,
   },
   yonko: {
-    decisionInterval: 0.14,
-    guardChance: 0.72,
-    skillChance: 0.68,
-    transformEagerness: 0.9,
-    clashMashRate: 10.5,
-    comboExtendChance: 0.88,
+    decisionInterval: 0.22,
+    guardChance: 0.56,
+    skillChance: 0.56,
+    transformEagerness: 0.78,
+    clashMashRate: 8.8,
+    comboExtendChance: 0.74,
   },
+};
+
+const WARMUP_WEAK_PROFILE: AIProfile = {
+  decisionInterval: 1.35,
+  guardChance: 0.05,
+  skillChance: 0.08,
+  transformEagerness: 0.0,
+  clashMashRate: 2.0,
+  comboExtendChance: 0.05,
 };
 
 const _move = new THREE.Vector3();
@@ -135,12 +144,13 @@ export class AIController {
     nowMs: number,
     ai: Fighter,
     target: Fighter,
-    difficulty: AIDifficulty
+    difficulty: AIDifficulty,
+    weakWarmup = false
   ): THREE.Vector3 {
     _move.set(0, 0, 0);
     if (ai.state === 'ko' || target.state === 'ko') return _move;
 
-    const prof = PROFILES[difficulty];
+    const prof = weakWarmup ? WARMUP_WEAK_PROFILE : PROFILES[difficulty];
     const toTarget = target.position.clone().sub(ai.position);
     toTarget.y = 0;
     const dist = toTarget.length();
@@ -197,7 +207,7 @@ export class AIController {
       }
 
       // Occasionally toggle Gear 4 Boundman <-> Snakeman when CPU plays Luffy
-      if (ai.spec.id === 'luffy' && ai.formIndex === 3 && Math.random() < 0.22) {
+      if (ai.currentForm.id === 'luffy_gear4' && Math.random() < 0.22) {
         ai.tryToggleGear4SubMode();
       }
 
@@ -231,15 +241,16 @@ export class AIController {
         }
       }
 
-      // 3. 3-Bar Cinematic Ultimate (300 Rage) — especially eager when opponent HP <= 45%!
+      // 3. Aimed ultimate — especially eager when opponent HP <= 45%!
       const targetLowHp = target.hp / Math.max(1, target.maxHp) <= 0.45;
       if (
-        ai.rage >= 300 &&
+        !weakWarmup &&
+        ai.rage >= (ai.activeSkills.O_ult.rageCost ?? 300) &&
         dist < 11.5 &&
         ai.canAct() &&
         Math.random() < (targetLowHp ? 0.88 : 0.42)
       ) {
-        if (ai.startSkill('O_ult', target.position, false)) {
+        if (ai.startBotUltimate(target.position)) {
           return _move;
         }
       }

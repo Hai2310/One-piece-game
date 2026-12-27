@@ -171,7 +171,8 @@ export class RubberWorldShaderController {
           #include <color_fragment>
           if (vRubberBounce > 0.01) {
             vec3 nikaPastel = vec3(0.98, 0.95, 1.0);
-            diffuseColor.rgb = mix(diffuseColor.rgb, nikaPastel, clamp(vRubberBounce * (0.38 + uNikaTintStrength * 0.35), 0.0, 0.72));
+            // Only the crests shimmer: a floor that turns white all over swallows the fighters.
+            diffuseColor.rgb = mix(diffuseColor.rgb, nikaPastel, vRubberBounce * vRubberBounce * (0.12 + uNikaTintStrength * 0.1));
           }
           `
         );
