@@ -1,0 +1,174 @@
+.rf-score,.rf-feed {
+  position:fixed; left:50%; transform-origin:top center; pointer-events:none;
+  font-family:Arial,sans-serif; font-variant-numeric:tabular-nums; text-align:center;
+  filter:drop-shadow(0 3px 3px #020916b0);
+}
+.rf-score { top:6px; z-index:30; width:408px; height:62px; }
+.rf-side { position:absolute; top:2px; width:164px; height:52px; }
+.rf-blue { left:0; color:#59e4ff; }
+.rf-red { right:0; color:#ff7087; }
+.rf-rail { position:absolute; inset:0; width:100%; }
+.rf-red .rf-rail { transform:scaleX(-1); }
+.rf-side strong,.rf-count { position:absolute; top:8px; height:32px; display:flex; align-items:center; justify-content:center; }
+.rf-side strong { font-size:24px; font-weight:1000; width:44px; text-shadow:0 1px 2px #000,0 0 12px currentColor; }
+.rf-blue strong { left:95px; }
+.rf-red strong { right:95px; }
+.rf-count { gap:4px; font-size:15px; }
+.rf-count b { color:white; }
+.rf-blue .rf-count { left:58px; }
+.rf-red .rf-count { right:58px; flex-direction:row-reverse; }
+.rf-mine {
+  position:absolute; top:47px; font-size:9px; font-style:normal; font-weight:900; letter-spacing:.05em; white-space:nowrap;
+  color:#ffe9a8; text-shadow:0 1px 2px #000,0 0 4px #000;
+}
+.rf-blue .rf-mine { left:56px; }
+.rf-red .rf-mine { right:56px; }
+@media (max-height:480px), (max-width:620px) { .rf-mine { font-size:12px; top:46px; } }
+.rf-dial {
+  position:absolute; z-index:1; left:127px; top:0; width:154px; height:60px;
+  background:linear-gradient(170deg,#fff2bc,#a3763b 46%,#ffe5a3 70%,#a67333);
+  clip-path:polygon(0 0,100% 0,84% 75%,60% 86%,50% 100%,40% 86%,16% 75%);
+}
+.rf-dial:before,.rf-dial:after { content:''; position:absolute; clip-path:inherit; z-index:-1; }
+.rf-dial:before { inset:2px 4px 3px; background:linear-gradient(#233852,#060e22 80%); }
+.rf-dial:after { inset:45px 66px 4px; background:linear-gradient(#fff6cb,#e0a143); }
+.rf-dial div { color:#ffdc96; font-size:9px; line-height:12px; margin-top:5px; font-weight:800; letter-spacing:1.6px; text-transform:uppercase; }
+.rf-dial strong { display:block; color:#fff; font-size:23px; font-weight:900; line-height:25px; letter-spacing:1px; }
+.rf-dial span { position:absolute; right:33px; top:19px; font-size:13px; color:#ffde98; }
+.rf-settings { position:absolute; right:-29px; top:9px; display:grid; width:30px; height:30px; place-items:center; border-radius:50%; border:1px solid #d2b277; color:#ffe7ba; background:#091426; pointer-events:auto; cursor:pointer; }
+.rf-settings:hover,.rf-settings:focus-visible { color:white; box-shadow:0 0 9px #eebe65; }
+.rf-feed { z-index:40; width:466px; }
+.rf-banner { position:relative; height:92px; isolation:isolate; color:var(--jewel); }
+.rf-banner:before,.rf-banner:after {
+  content:''; position:absolute; z-index:-1;
+  clip-path:polygon(0 0,43% 6%,50% 0,57% 6%,100% 0,94% 50%,100% 100%,57% 94%,50% 100%,43% 94%,0 100%,6% 50%);
+}
+.rf-banner:before { inset:8px 27px; background:linear-gradient(120deg,#a87839,#fff5c4 24%,#d29a48 43%,#fff1b3 50%,#be8746 66%,#fff2bd 86%,#8d5a21); }
+.rf-banner:after { inset:10px 30px; background:radial-gradient(ellipse at bottom,color-mix(in srgb,var(--jewel) 24%,transparent),transparent 85%),linear-gradient(#172033,#040c1b 76%); }
+.rf-medal {
+  position:absolute; top:11px; width:70px; height:70px; display:grid; place-items:center; border-radius:50%;
+  background:conic-gradient(from 30deg,#fff7d1,#a16a29,#ffdc8a,#835626,#fff4b5,#bd8643,#fff7d1);
+  box-shadow:0 0 0 2px #201a19,0 0 13px var(--ring); color:var(--ring);
+}
+.rf-medal:before { content:''; position:absolute; inset:4px; border-radius:inherit; border:2px solid var(--ring); background:radial-gradient(#264261,#030d1b); }
+.rf-medal>* { position:relative; }
+.rf-medal:first-of-type { left:29px; }
+.rf-medal:last-of-type { right:29px; }
+.rf-medal .rf-sigil { display:grid; place-items:center; font-size:36px; filter:drop-shadow(0 0 5px currentColor); }
+.rf-medal .rf-fallen { filter:grayscale(.8) brightness(.78); }
+.rf-medal .rf-cut { position:absolute; width:75px; height:4px; transform:rotate(-48deg); background:#fff2df; box-shadow:0 0 6px 2px #ff3b55; clip-path:polygon(0 50%,50% 0,100% 50%,50% 100%); }
+.rf-vanes { position:absolute; width:466px; inset:0; z-index:-2; }
+.rf-label { position:absolute; inset:14px 101px; display:flex; flex-direction:column; justify-content:center; gap:3px; }
+.rf-label strong { font-weight:1000; line-height:1.14; text-transform:uppercase; color:#fff6dc; text-shadow:0 2px 1px #020914,0 0 13px var(--jewel); }
+.rf-caption { color:#eff6ff; font-size:12px; font-weight:700; display:flex; justify-content:center; align-items:center; gap:6px; }
+.rf-caption span,.rf-previous { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rf-caption svg { flex-shrink:0; color:#ffc874; }
+.rf-reward { color:#ffda87; white-space:nowrap; }
+.rf-previous { display:inline-block; max-width:366px; background:linear-gradient(90deg,transparent,#061125ed 10% 90%,transparent); padding:4px 32px; color:white; font-size:12px; font-weight:700; }
+.rf-edge { position:fixed; inset:0; pointer-events:none; z-index:29; opacity:0; }
+.rf-edge svg { position:absolute; width:14vw; height:100%; left:0; }
+.rf-edge svg+svg { left:auto; right:0; transform:scaleX(-1); }
+@keyframes rf-pop { from {transform:scale(1.32);color:white} }
+@keyframes rf-land { from {opacity:0; transform:translateY(-9px) scale(.84)} 65% {transform:scale(1.025)} to {opacity:1;transform:scale(1)} }
+@keyframes rf-out { to {opacity:0} }
+@keyframes rf-edge { 0%,100%{opacity:0} 15%{opacity:.95} }
+@keyframes rf-cut { from {transform:rotate(-48deg) scaleX(0)} }
+@media(prefers-reduced-motion:no-preference) {
+  .rf-side strong,.rf-count b { animation:rf-pop .32s ease-out; }
+  .rf-banner { animation:rf-land .34s ease-out,rf-out .38s ease-in 4.35s forwards; }
+  .rf-cut { animation:rf-cut .19s ease-out .18s both; }
+  .rf-edge { animation:rf-edge .92s ease-out; }
+}
+
+/* ── Hero-styled announcer (MobaAnnouncer + heroAnnounce.ts) ─────────────
+   Everything below animates transform/opacity only; no backdrop-filter. */
+.rf-feed .rf-banner.rf-hero { --hp:#c99543; --ha:#fff1b3; --hg:var(--jewel); }
+.rf-feed .rf-banner.rf-skinned:before {
+  background:linear-gradient(118deg,color-mix(in srgb,var(--hp) 80%,#000),var(--ha) 20%,color-mix(in srgb,var(--hp) 55%,#fff) 40%,var(--ha) 50%,var(--hp) 64%,color-mix(in srgb,var(--ha) 80%,#fff) 84%,color-mix(in srgb,var(--hp) 70%,#000));
+}
+.rf-feed .rf-banner.rf-skinned:after {
+  background:radial-gradient(ellipse at 50% 125%,color-mix(in srgb,var(--hg) 42%,transparent),transparent 72%),
+    linear-gradient(100deg,color-mix(in srgb,var(--hp) 62%,#040a17),#081022 34% 66%,color-mix(in srgb,var(--hp) 62%,#040a17));
+}
+.rf-skin {
+  position:absolute; inset:10px 30px; z-index:0; overflow:hidden; pointer-events:none; display:block;
+  clip-path:polygon(0 0,43% 6%,50% 0,57% 6%,100% 0,94% 50%,100% 100%,57% 94%,50% 100%,43% 94%,0 100%,6% 50%);
+}
+.rf-mark { position:absolute; width:86px; height:86px; left:58px; top:-8px; color:var(--hg); opacity:.2; transform:rotate(-14deg); }
+.rf-mark-r { left:auto; right:58px; transform:scaleX(-1) rotate(-14deg); opacity:.14; }
+.rf-ink { position:absolute; inset:0; width:100%; height:100%; color:var(--hg); fill:currentColor; opacity:.34; transform-origin:4% 50%; }
+.rf-banner:not(.rf-skinned) .rf-ink { color:var(--jewel); opacity:.18; }
+.rf-sheen {
+  position:absolute; top:-20%; bottom:-20%; left:0; width:34%; opacity:0;
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ha) 55%,#fff0) 45%,#fff8 50%,transparent 60%);
+  transform:translateX(-120%) skewX(-22deg);
+}
+.rf-sparks { position:absolute; left:50%; top:50%; width:0; height:0; z-index:2; display:block; }
+.rf-sparks span {
+  position:absolute; left:-7px; top:-9px; font-size:14px; line-height:18px; font-weight:900; opacity:0;
+  color:var(--ha); text-shadow:0 0 6px var(--hg),0 0 2px #000;
+}
+.rf-sparks span:nth-child(3n) { color:var(--hg); }
+.rf-crest {
+  position:absolute; z-index:3; left:79px; top:58px; width:24px; height:24px; display:grid; place-items:center;
+  border-radius:50%; background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--hp) 60%,#fff),var(--hp) 70%);
+  border:1.5px solid var(--ha); box-shadow:0 0 0 1.5px #111a,0 0 9px var(--hg); color:var(--ha);
+}
+.rf-crest svg { width:15px; height:15px; }
+.rf-hero .rf-label { inset:12px 101px; gap:2px; z-index:1; }
+.rf-skinned .rf-label strong { text-shadow:0 2px 1px #020914,0 0 10px var(--hg),0 0 22px color-mix(in srgb,var(--hg) 55%,transparent); }
+.rf-quote {
+  display:block; font-size:11.5px; line-height:14px; font-style:italic; font-weight:700; color:var(--ha);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 2px #000;
+}
+/* a hero kill hangs the streak and the gold on the two medals: both names get the line between them */
+.rf-pin {
+  position:absolute; z-index:3; top:69px; left:45px; transform:translateX(-50%); padding:1px 7px; border-radius:99px;
+  font-size:10.5px; line-height:14px; font-weight:900; letter-spacing:.3px; white-space:nowrap; color:#fff;
+  background:color-mix(in srgb,var(--hg) 55%,#200); box-shadow:0 0 0 1.5px #111a,0 0 8px var(--hg);
+}
+.rf-pin-r { left:auto; right:64px; transform:translateX(50%); color:#ffe6a3; background:#2b1c06; box-shadow:0 0 0 1px #d9a441,0 2px 6px #000a; }
+.rf-burst {
+  position:absolute; left:50%; top:50%; width:340px; height:340px; margin:-170px 0 0 -170px; z-index:-3; border-radius:50%; opacity:0;
+  background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--hg) 60%,transparent) 0 6deg,transparent 6deg 18deg);
+  -webkit-mask:radial-gradient(circle,#000 18%,transparent 68%); mask:radial-gradient(circle,#000 18%,transparent 68%);
+}
+.rf-t4 .rf-burst,.rf-t5 .rf-burst { background:repeating-conic-gradient(from 0deg,var(--ha) 0 4deg,transparent 4deg 10deg,color-mix(in srgb,var(--hg) 70%,transparent) 10deg 14deg,transparent 14deg 22deg); }
+.rf-t5:before { background:linear-gradient(118deg,#ff6b6b,#ffd36b 18%,#fff 30%,#7dffb0 44%,#5fd0ff 58%,#c07dff 72%,#fff 84%,#ff6b9c) !important; }
+.rf-mine .rf-medal:first-of-type { box-shadow:0 0 0 2px #201a19,0 0 16px var(--hg),0 0 4px #fff; }
+.rf-doom .rf-label strong { color:#ffd9de; }
+.rf-calm .rf-sheen,.rf-calm .rf-burst { display:none; }
+.rf-calm .rf-sparks span { text-shadow:none; }
+
+@keyframes rf-slam {
+  0% { opacity:0; transform:scale(1.7) rotate(-2deg); }
+  38% { opacity:1; transform:scale(.93,1.08); }
+  58% { transform:scale(1.04,.96); }
+  78% { transform:scale(.99,1.01); }
+  100% { opacity:1; transform:none; }
+}
+@keyframes rf-shake { 0%,100%{transform:none} 20%{transform:translate(-5px,2px)} 40%{transform:translate(4px,-2px)} 60%{transform:translate(-3px,1px)} 80%{transform:translate(2px,0)} }
+@keyframes rf-ink { from { transform:scaleX(0); opacity:0 } 40% { opacity:.6 } }
+@keyframes rf-sheen { 0% { opacity:0; transform:translateX(-120%) skewX(-22deg) } 15% { opacity:1 } 100% { opacity:0; transform:translateX(420%) skewX(-22deg) } }
+@keyframes rf-spark { 0% { opacity:0; transform:translate(0,0) scale(.3) } 18% { opacity:1 } 100% { opacity:0; transform:translate(var(--x),var(--y)) scale(var(--s)) rotate(160deg) } }
+@keyframes rf-mark { from { opacity:0; transform:scale(.4) rotate(-60deg) } }
+@keyframes rf-crest { from { transform:scale(0) rotate(-180deg) } 70% { transform:scale(1.25) } }
+@keyframes rf-burst { 0% { opacity:0; transform:scale(.35) rotate(0) } 25% { opacity:.85 } 100% { opacity:0; transform:scale(1.15) rotate(40deg) } }
+@keyframes rf-quote { from { opacity:0; transform:translateY(5px) } }
+@keyframes rf-glow { 50% { opacity:.45 } }
+
+@media(prefers-reduced-motion:no-preference) {
+  .rf-feed .rf-banner.rf-hero { animation:rf-slam .46s cubic-bezier(.2,.9,.3,1.25) both,rf-out .38s ease-in 4.35s forwards; }
+  .rf-feed .rf-banner.rf-hero.rf-t3:not(.rf-calm),
+  .rf-feed .rf-banner.rf-hero.rf-t4:not(.rf-calm),
+  .rf-feed .rf-banner.rf-hero.rf-t5:not(.rf-calm) { animation:rf-slam .46s cubic-bezier(.2,.9,.3,1.25) both,rf-shake .34s linear .46s,rf-out .38s ease-in 4.35s forwards; }
+  .rf-hero .rf-ink { animation:rf-ink .32s cubic-bezier(.3,.8,.3,1) .12s both; }
+  .rf-hero .rf-sheen { animation:rf-sheen 1.1s ease-in-out .45s; }
+  .rf-t4 .rf-sheen,.rf-t5 .rf-sheen { animation:rf-sheen 1s ease-in-out .45s 3; }
+  .rf-hero .rf-mark { animation:rf-mark .5s ease-out .1s both; }
+  .rf-sparks span { animation:rf-spark .95s cubic-bezier(.15,.7,.3,1) calc(.22s + var(--d)) both; }
+  .rf-crest { animation:rf-crest .45s ease-out .3s both; }
+  .rf-burst { animation:rf-burst 1.3s ease-out .1s; }
+  .rf-quote { animation:rf-quote .35s ease-out .55s both; }
+  .rf-t5:not(.rf-calm) .rf-mark { animation:rf-mark .5s ease-out .1s both,rf-glow .7s ease-in-out .6s 4; }
+}

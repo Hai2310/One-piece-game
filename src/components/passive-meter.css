@@ -1,0 +1,70 @@
+.passive-meter {
+  --edge: #54e5ff;
+  --deep: #0772bf;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--edge) 35%, #0a142b);
+  border-radius: 6px;
+  padding: 2px 7px 3px;
+  background: linear-gradient(100deg, #132842, #071326 52%, #0c192e);
+  box-shadow: inset 0 1px #ffffff12;
+}
+.passive-meter[data-full=true] {
+  --edge: #ffe684;
+  --deep: #ef820b;
+  background: linear-gradient(100deg, #533016, #241927 54%, #3a2315);
+  box-shadow: inset 0 1px #fff3be33, 0 0 9px #ffa61d29;
+}
+.passive-meter[data-full=true]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 36%, #fff4af40, transparent 64%);
+  animation: passive-sweep 2.4s ease-out infinite;
+}
+.passive-gems {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  transform: skewX(-16deg);
+  filter: drop-shadow(0 1px 1px #0008);
+}
+.passive-gems i {
+  width: 13px;
+  height: 10px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px #465777;
+  background: #0a1221;
+}
+.passive-gems i[data-lit=true] {
+  background: linear-gradient(125deg,transparent 39%,#fff8 40%,transparent 55%),
+    linear-gradient(#fff, var(--edge) 24%, var(--deep) 62%, var(--edge));
+  box-shadow: inset 0 0 0 1px #ffffff55, 0 0 5px var(--deep);
+  animation: passive-charge .32s ease-out;
+}
+.passive-fuse {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  transform-origin: left;
+  background: var(--edge);
+  box-shadow: 0 0 6px var(--edge);
+  transition: transform 100ms linear;
+}
+.passive-meter[data-fading=true] .passive-fuse { background: #ff805d; }
+.passive-meter[data-fading=true] > :last-child { color: #ffab88; }
+@keyframes passive-charge {
+  from { transform: scale(.6); opacity: .35 }
+  38% { transform: scale(1.26); filter: brightness(1.8) }
+  to { transform: scale(1); opacity: 1 }
+}
+@keyframes passive-sweep {
+  0% { transform: translateX(-75%) }
+  45%,100% { transform: translateX(75%) }
+}
+@media (prefers-reduced-motion: reduce) {
+  .passive-meter[data-full=true]::before { display: none }
+  .passive-gems i[data-lit=true], .passive-fuse { animation: none; transition: none }
+}

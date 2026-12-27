@@ -8,6 +8,7 @@ import {
   Gem,
   LogOut,
   Mail,
+  RefreshCw,
   Share2,
   ShieldCheck,
   Sparkles,
@@ -15,10 +16,16 @@ import {
   X,
 } from 'lucide-react';
 import { FIGHTER_CATALOG, type FighterId } from '../../shared/economyCatalog';
-import { formatBountyCompact, getBountyTierMeta } from '../../shared/combatConstants';
+import {
+  INITIAL_BOUNTY_ELO,
+  formatBountyCompact,
+  getBountyTierMeta,
+} from '../../shared/combatConstants';
 import { liveOpsClient, type ClientUserProfile } from '../network/LiveOpsClient';
+import { toast } from 'sonner';
 import { CharacterPortrait } from './FighterEmblem';
 import { useI18n } from '../i18n';
+import { getLocalizedFighterName } from '../i18n/catalogLocalization';
 
 interface AuthModalProps {
   open: boolean;
@@ -41,7 +48,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onAuthenticated,
   onOpenWantedPoster,
 }) => {
-  const { t, isEn } = useI18n();
+  const { t, lang, isEn } = useI18n();
   const [tab, setTab] = useState<'LOGIN' | 'REGISTER'>(initialTab);
   const [identifier, setIdentifier] = useState('');
   const [email, setEmail] = useState('');
@@ -51,11 +58,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [forceLoginForm, setForceLoginForm] = useState(false);
 
   useEffect(() => {
     if (open) {
       setTab(initialTab);
       setErrorMsg(null);
+      setForceLoginForm(false);
       setUsername((prev) => {
         if (prev) return prev;
         if (profile?.username && !profile.username.startsWith('ThuyenTruong_')) {
@@ -68,7 +77,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   if (!open) return null;
 
-  const isLoggedIn = Boolean(profile && !profile.isGuest);
+  const isLoggedIn = Boolean(profile && !profile.isGuest && !forceLoginForm);
   const heroCatalog = FIGHTER_CATALOG[showcaseFighterId] ?? FIGHTER_CATALOG.luffy;
   const rankMeta = getBountyTierMeta(profile?.rankTier ?? 'ROOKIE');
 
@@ -90,11 +99,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         identifier: identifier.trim(),
         password,
       });
+      setForceLoginForm(false);
       setPassword('');
       onAuthenticated?.(updated);
       onClose();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Login failed.');
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Login failed.'
+            : 'Đăng nhập thất bại.'
+      );
     } finally {
       setBusy(false);
     }
@@ -119,12 +135,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         username: username.trim(),
         password,
       });
+      setForceLoginForm(false);
       setPassword('');
       setConfirmPassword('');
       onAuthenticated?.(updated);
       onClose();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Registration failed.');
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Registration failed.'
+            : 'Đăng ký thất bại.'
+      );
     } finally {
       setBusy(false);
     }
@@ -136,6 +159,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setBusy(true);
     try {
       const updated = await liveOpsClient.linkGoogleAccount();
+      setForceLoginForm(false);
       onAuthenticated?.(updated);
       onClose();
     } catch (err) {
@@ -157,9 +181,49 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setErrorMsg(null);
     try {
       await liveOpsClient.logoutToGuest();
+      toast.success(
+        isEn ? 'Signed out successfully!' : 'Đã đăng xuất tài khoản thành công!'
+      );
       onClose();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Logout failed.');
+      const msg =
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Logout failed.'
+            : 'Không thể đăng xuất tài khoản.';
+      setErrorMsg(msg);
+      toast.error(msg);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSwitchAccount = async () => {
+    if (busy) return;
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await liveOpsClient.logoutToGuest();
+      setIdentifier('');
+      setPassword('');
+      setConfirmPassword('');
+      setTab('LOGIN');
+      setForceLoginForm(true);
+      toast.success(
+        isEn
+          ? 'Signed out! Sign in with another account below.'
+          : 'Đã đăng xuất! Vui lòng đăng nhập tài khoản khác bên dưới.'
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Unable to switch account right now.'
+            : 'Không thể đổi tài khoản lúc này.';
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setBusy(false);
     }
@@ -171,7 +235,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={isLoggedIn ? t('auth.titleAccount') : t('auth.titleLogin')}
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/82 backdrop-blur-md p-3 sm:p-5 pointer-events-auto"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/92 p-3 sm:p-5 pointer-events-auto"
     >
       <div className="relative w-full max-w-4xl overflow-hidden rounded-2xl border-2 border-amber-400/65 bg-[#090e1c] text-slate-100 shadow-[0_24px_70px_rgba(0,0,0,0.85)] grid grid-cols-1 md:grid-cols-12">
         {/* Decorative Gold Corner Studs */}
@@ -196,7 +260,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <div className="mt-2 relative aspect-[4/4] w-full overflow-hidden rounded border-2 border-[#4a3018] bg-[#141a29]">
                 <CharacterPortrait
                   id={showcaseFighterId}
-                  alt={heroCatalog.commercialName}
+                  alt={getLocalizedFighterName(showcaseFighterId, lang)}
                   className="absolute inset-0 w-full h-full"
                   imgClassName="w-full h-full object-cover object-[50%_16%]"
                 />
@@ -206,10 +270,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   DEAD OR ALIVE
                 </div>
                 <div className="mt-0.5 font-display text-base font-black uppercase truncate">
-                  {profile?.username ?? t('nav.captainDefault')}
+                  {forceLoginForm ? t('nav.captainDefault') : (profile?.username ?? t('nav.captainDefault'))}
                 </div>
                 <div className="mt-0.5 font-mono text-xs font-black tracking-wider text-[#3d250f]">
-                  ฿ {(profile?.bountyElo ?? 30_000_000).toLocaleString('en-US')} —
+                  ฿ {(forceLoginForm ? INITIAL_BOUNTY_ELO : (profile?.bountyElo ?? INITIAL_BOUNTY_ELO)).toLocaleString('en-US')} —
                 </div>
               </div>
             </div>
@@ -247,7 +311,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-400">
                   {isLoggedIn
-                    ? `${t('auth.loggedInAs')} · ${rankMeta.titleVi}`
+                    ? `${t('auth.loggedInAs')} · ${isEn ? rankMeta.titleEn : rankMeta.titleVi}`
                     : isEn
                       ? 'Grand Line Duel 3D Official Pirate Account'
                       : 'Hệ thống Định Danh Thuyền Trưởng Chính Thức · Grand Line Duel 3D'}
@@ -256,7 +320,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Close"
+                aria-label={isEn ? 'Close' : 'Đóng'}
                 className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-300 hover:border-amber-400 hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
@@ -285,7 +349,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       {t('auth.loggedInAs')}
                     </span>
                     <span className="font-mono text-xs text-amber-300 font-bold">
-                      ฿{formatBountyCompact(profile.bountyElo)}
+                      {formatBountyCompact(profile.bountyElo)}
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs pt-1">
@@ -308,7 +372,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       <div className="mt-0.5 font-mono font-bold text-amber-300">
                         {profile.gold.toLocaleString('en-US')} ·{' '}
                         <span className="text-cyan-300">
-                          {profile.diamonds.toLocaleString('en-US')} KC
+                          {profile.diamonds.toLocaleString('en-US')} {t('nav.diamonds')}
                         </span>
                       </div>
                     </div>
@@ -323,7 +387,29 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
+                {profile.isAdmin && (
+                  <button
+                    type="button"
+                    data-testid="auth-modal-enter-admin"
+                    onClick={() => {
+                      onClose();
+                      if (typeof window !== 'undefined') {
+                        window.history.pushState({}, '', '/admin');
+                        window.dispatchEvent(new PopStateEvent('popstate'));
+                      }
+                    }}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border-2 border-amber-200 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 hover:from-amber-300 hover:to-yellow-200 px-4 py-3 font-display text-xs font-black tracking-wider text-stone-950 uppercase shadow-lg cursor-pointer"
+                  >
+                    <ShieldCheck className="h-4 w-4" />
+                    <span>
+                      {isEn
+                        ? 'Enter Admin Dashboard'
+                        : 'Vào Trang Quản Trị Admin'}
+                    </span>
+                  </button>
+                )}
+
+                <div className="space-y-2.5">
                   {onOpenWantedPoster && (
                     <button
                       type="button"
@@ -331,21 +417,42 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         onClose();
                         onOpenWantedPoster();
                       }}
-                      className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 hover:bg-amber-300 px-4 py-3 text-xs font-black text-stone-950 cursor-pointer"
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 hover:bg-amber-300 px-4 py-3 text-xs font-black text-stone-950 cursor-pointer transition-colors"
                     >
-                      <Share2 className="h-4 w-4" />
+                      <Share2 className="h-4 w-4 shrink-0" />
                       <span>{t('nav.wantedPng')}</span>
                     </button>
                   )}
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={handleLogout}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-500/45 bg-rose-500/15 hover:bg-rose-500/25 px-4 py-3 text-xs font-bold text-rose-200 cursor-pointer"
-                  >
-                    <LogOut className="h-4 w-4" />
-                    <span>{t('auth.logoutBtn')}</span>
-                  </button>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      data-testid="auth-modal-switch-account-btn"
+                      disabled={busy}
+                      onClick={() => void handleSwitchAccount()}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-sky-400/50 bg-sky-500/15 hover:bg-sky-500 px-4 py-3 text-xs font-bold text-sky-200 hover:text-white transition-colors cursor-pointer disabled:opacity-60"
+                    >
+                      <RefreshCw className="h-4 w-4 shrink-0" />
+                      <span>{isEn ? 'Switch Account' : 'Đổi Tài Khoản Khác'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      data-testid="auth-modal-logout-btn"
+                      disabled={busy}
+                      onClick={() => void handleLogout()}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-400/55 bg-rose-500/20 hover:bg-rose-500 px-4 py-3 text-xs font-bold text-rose-200 hover:text-white transition-colors cursor-pointer disabled:opacity-60"
+                    >
+                      <LogOut className="h-4 w-4 shrink-0" />
+                      <span>
+                        {busy
+                          ? '...'
+                          : isEn
+                            ? 'Log Out'
+                            : 'Đăng Xuất Tài Khoản'}
+                      </span>
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : (
@@ -398,7 +505,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           autoComplete="username"
                           value={identifier}
                           onChange={(e) => setIdentifier(e.target.value)}
-                          placeholder="luffy@grandline.vn / VuaHaiTac"
+                          placeholder={isEn ? 'luffy@grandline.gg / PirateKing' : 'luffy@grandline.vn / VuaHaiTac'}
                           className="w-full rounded-xl border border-slate-700 bg-slate-950 pl-9 pr-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
                         />
                       </div>
@@ -421,7 +528,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setShowPassword((s) => !s)}
-                          aria-label="Toggle password visibility"
+                          aria-label={isEn ? 'Toggle password visibility' : 'Hiện/ẩn mật khẩu'}
                           className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white cursor-pointer"
                         >
                           {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -455,7 +562,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             maxLength={24}
                             value={username}
                             onChange={(e) => setUsername(e.target.value)}
-                            placeholder="Mugiwara_VN"
+                            placeholder={isEn ? 'Mugiwara_Captain' : 'Mugiwara_VN'}
                             className="w-full rounded-xl border border-slate-700 bg-slate-950 pl-9 pr-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
                           />
                         </div>
@@ -473,7 +580,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             autoComplete="email"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            placeholder="captain@grandline.vn"
+                            placeholder={isEn ? 'captain@grandline.gg' : 'captain@grandline.vn'}
                             className="w-full rounded-xl border border-slate-700 bg-slate-950 pl-9 pr-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
                           />
                         </div>

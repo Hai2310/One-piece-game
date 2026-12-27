@@ -1,0 +1,45 @@
+.trait-meter {
+  --c: #7dd3fc;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, #0a142b);
+  border-radius: 7px;
+  padding: 2px 7px 3px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--c) 16%, #08101f), #071326 60%);
+  color: color-mix(in srgb, var(--c) 70%, white);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+}
+.trait-meter[data-hot=true] {
+  box-shadow: 0 0 10px color-mix(in srgb, var(--c) 45%, transparent), inset 0 1px #ffffff22;
+  animation: trait-pulse 0.9s ease-in-out infinite alternate;
+}
+.trait-icon { flex: none; font-size: 12px; filter: drop-shadow(0 0 3px var(--c)); }
+.trait-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trait-value { margin-left: auto; flex: none; font-variant-numeric: tabular-nums; }
+/* pips: nth / tide (round), mark / overload (diamond), focus (bars) */
+.trait-pips { display: flex; flex: none; gap: 3px; }
+.trait-pips i { width: 9px; height: 9px; border-radius: 50%; background: #0a1221; box-shadow: inset 0 0 0 1px #4b5d80; }
+.trait-pips i[data-lit=true] { background: var(--c); box-shadow: 0 0 6px var(--c); }
+.trait-pips[data-shape=diamond] i { border-radius: 1px; transform: rotate(45deg) scale(0.85); }
+.trait-pips[data-shape=bar] { gap: 2px; align-items: flex-end; }
+.trait-pips[data-shape=bar] i { width: 4px; border-radius: 1px; }
+.trait-pips[data-shape=bar] i:nth-child(1) { height: 5px; }
+.trait-pips[data-shape=bar] i:nth-child(2) { height: 7px; }
+.trait-pips[data-shape=bar] i:nth-child(3) { height: 9px; }
+.trait-pips[data-shape=bar] i:nth-child(4) { height: 11px; }
+.trait-pips[data-shape=bar] i:nth-child(5) { height: 13px; }
+/* bars: fury (flame), momentum (stripes), bulwark (shield fill) */
+.trait-bar { position: relative; flex: none; width: 54px; height: 7px; border-radius: 4px; background: #0a1221; box-shadow: inset 0 0 0 1px #3b4a66; overflow: hidden; }
+.trait-bar b { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--c); transition: width 0.15s linear; }
+.trait-bar[data-kind=fury] b { background: linear-gradient(90deg, #f59e0b, var(--c), #fff1a8); }
+.trait-bar[data-kind=momentum] b { background: repeating-linear-gradient(115deg, var(--c) 0 5px, color-mix(in srgb, var(--c) 55%, white) 5px 8px); }
+.trait-bar[data-kind=bulwark] { border-radius: 2px 2px 6px 6px; }
+.trait-bar[data-kind=renown] b { border-radius: 0; transition: width 0.3s, left 0.3s; }
+.trait-bar[data-kind=edge] b { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 55%, #0a1221), var(--c)); }
+@keyframes trait-pulse { from { filter: brightness(1); } to { filter: brightness(1.35); } }
+@media (prefers-reduced-motion: reduce) { .trait-meter[data-hot=true] { animation: none; } }

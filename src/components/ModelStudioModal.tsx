@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import type { CharacterId } from '../game/types';
+import { useI18n } from '../i18n';
 import {
   deleteStudioAsset,
   extractSketchfabUid,
@@ -28,36 +29,37 @@ const FEATURED_LUFFY_URL =
 interface FormSlotOption {
   key: string;
   characterId: CharacterId;
-  label: string;
+  labelVi: string;
+  labelEn: string;
 }
 
 const FORM_SLOTS: FormSlotOption[] = [
-  { key: 'char:luffy', characterId: 'luffy', label: 'Luffy · Mặc định mọi dạng' },
-  { key: 'luffy_base', characterId: 'luffy', label: 'Luffy · Base (Dạng Thường)' },
-  { key: 'luffy_gear2', characterId: 'luffy', label: 'Luffy · Gear 2' },
-  { key: 'luffy_gear3', characterId: 'luffy', label: 'Luffy · Gear 3' },
-  { key: 'luffy_gear4_boundman', characterId: 'luffy', label: 'Luffy · Gear 4 Boundman' },
-  { key: 'luffy_gear4_snakeman', characterId: 'luffy', label: 'Luffy · Gear 4 Snakeman' },
-  { key: 'luffy_gear5', characterId: 'luffy', label: 'Luffy · Gear 5 Sun God Nika' },
-  { key: 'char:zoro', characterId: 'zoro', label: 'Zoro · Mặc định mọi dạng' },
-  { key: 'zoro_base', characterId: 'zoro', label: 'Zoro · Santoryu Base' },
-  { key: 'zoro_asura', characterId: 'zoro', label: 'Zoro · Kyutoryu Asura' },
-  { key: 'zoro_koh', characterId: 'zoro', label: 'Zoro · King of Hell' },
-  { key: 'char:sanji', characterId: 'sanji', label: 'Sanji · Mặc định mọi dạng' },
-  { key: 'sanji_base', characterId: 'sanji', label: 'Sanji · Black Leg Base' },
-  { key: 'sanji_diable', characterId: 'sanji', label: 'Sanji · Diable Jambe' },
-  { key: 'sanji_ifrit', characterId: 'sanji', label: 'Sanji · Ifrit Jambe' },
-  { key: 'char:kaido', characterId: 'kaido', label: 'Kaido · Mặc định mọi dạng' },
-  { key: 'kaido_base', characterId: 'kaido', label: 'Kaido · Emperor Base' },
-  { key: 'kaido_hybrid', characterId: 'kaido', label: 'Kaido · Azure Dragon Hybrid' },
-  { key: 'kaido_dragon', characterId: 'kaido', label: 'Kaido · Full 3D Thanh Long' },
-  { key: 'kaido_flamedragon', characterId: 'kaido', label: 'Kaido · Hỏa Long Kaen Daiko' },
-  { key: 'char:whitebeard_quake', characterId: 'whitebeard_quake', label: 'Râu Trắng · Mặc định mọi dạng' },
-  { key: 'whitebeard_base', characterId: 'whitebeard_quake', label: 'Râu Trắng · Gura Gura Base' },
-  { key: 'char:marco_phoenix', characterId: 'marco_phoenix', label: 'Marco · Mặc định mọi dạng' },
-  { key: 'marco_base', characterId: 'marco_phoenix', label: 'Marco · Phượng Hoàng Bất Tử' },
-  { key: 'char:doflamingo_string', characterId: 'doflamingo_string', label: 'Doflamingo · Mặc định mọi dạng' },
-  { key: 'doflamingo_base', characterId: 'doflamingo_string', label: 'Doflamingo · Thiên Dạ Xoa' },
+  { key: 'char:luffy', characterId: 'luffy', labelVi: 'Luffy · Mặc định mọi dạng', labelEn: 'Luffy · Default (All Forms)' },
+  { key: 'luffy_base', characterId: 'luffy', labelVi: 'Luffy · Base (Dạng Thường)', labelEn: 'Luffy · Base Form' },
+  { key: 'luffy_gear2', characterId: 'luffy', labelVi: 'Luffy · Gear 2', labelEn: 'Luffy · Gear 2' },
+  { key: 'luffy_gear3', characterId: 'luffy', labelVi: 'Luffy · Gear 3', labelEn: 'Luffy · Gear 3' },
+  { key: 'luffy_gear4_boundman', characterId: 'luffy', labelVi: 'Luffy · Gear 4 Boundman', labelEn: 'Luffy · Gear 4 Boundman' },
+  { key: 'luffy_gear4_snakeman', characterId: 'luffy', labelVi: 'Luffy · Gear 4 Snakeman', labelEn: 'Luffy · Gear 4 Snakeman' },
+  { key: 'luffy_gear5', characterId: 'luffy', labelVi: 'Luffy · Gear 5 Sun God Nika', labelEn: 'Luffy · Gear 5 Sun God Nika' },
+  { key: 'char:zoro', characterId: 'zoro', labelVi: 'Zoro · Mặc định mọi dạng', labelEn: 'Zoro · Default (All Forms)' },
+  { key: 'zoro_base', characterId: 'zoro', labelVi: 'Zoro · Santoryu Base', labelEn: 'Zoro · Santoryu Base' },
+  { key: 'zoro_asura', characterId: 'zoro', labelVi: 'Zoro · Kyutoryu Asura', labelEn: 'Zoro · Kyutoryu Asura' },
+  { key: 'zoro_koh', characterId: 'zoro', labelVi: 'Zoro · King of Hell', labelEn: 'Zoro · King of Hell' },
+  { key: 'char:sanji', characterId: 'sanji', labelVi: 'Sanji · Mặc định mọi dạng', labelEn: 'Sanji · Default (All Forms)' },
+  { key: 'sanji_base', characterId: 'sanji', labelVi: 'Sanji · Black Leg Base', labelEn: 'Sanji · Black Leg Base' },
+  { key: 'sanji_diable', characterId: 'sanji', labelVi: 'Sanji · Diable Jambe', labelEn: 'Sanji · Diable Jambe' },
+  { key: 'sanji_ifrit', characterId: 'sanji', labelVi: 'Sanji · Ifrit Jambe', labelEn: 'Sanji · Ifrit Jambe' },
+  { key: 'char:kaido', characterId: 'kaido', labelVi: 'Kaido · Mặc định mọi dạng', labelEn: 'Kaido · Default (All Forms)' },
+  { key: 'kaido_base', characterId: 'kaido', labelVi: 'Kaido · Emperor Base', labelEn: 'Kaido · Emperor Base' },
+  { key: 'kaido_hybrid', characterId: 'kaido', labelVi: 'Kaido · Azure Dragon Hybrid', labelEn: 'Kaido · Azure Dragon Hybrid' },
+  { key: 'kaido_dragon', characterId: 'kaido', labelVi: 'Kaido · Full 3D Thanh Long', labelEn: 'Kaido · Full 3D Azure Dragon' },
+  { key: 'kaido_flamedragon', characterId: 'kaido', labelVi: 'Kaido · Hỏa Long Kaen Daiko', labelEn: 'Kaido · Flame Dragon Kaen Daiko' },
+  { key: 'char:whitebeard_quake', characterId: 'whitebeard_quake', labelVi: 'Râu Trắng · Mặc định mọi dạng', labelEn: 'Whitebeard · Default (All Forms)' },
+  { key: 'whitebeard_base', characterId: 'whitebeard_quake', labelVi: 'Râu Trắng · Gura Gura Base', labelEn: 'Whitebeard · Gura Gura Base' },
+  { key: 'char:marco_phoenix', characterId: 'marco_phoenix', labelVi: 'Marco · Mặc định mọi dạng', labelEn: 'Marco · Default (All Forms)' },
+  { key: 'marco_base', characterId: 'marco_phoenix', labelVi: 'Marco · Phượng Hoàng Bất Tử', labelEn: 'Marco · Immortal Phoenix' },
+  { key: 'char:doflamingo_string', characterId: 'doflamingo_string', labelVi: 'Doflamingo · Mặc định mọi dạng', labelEn: 'Doflamingo · Default (All Forms)' },
+  { key: 'doflamingo_base', characterId: 'doflamingo_string', labelVi: 'Doflamingo · Thiên Dạ Xoa', labelEn: 'Doflamingo · Heavenly Yaksha' },
 ];
 
 interface ModelStudioModalProps {
@@ -71,6 +73,8 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
   onClose,
   onAssetsUpdated,
 }) => {
+  const { isEn } = useI18n();
+  const tr = (vi: string, en: string) => (isEn ? en : vi);
   const [activeTab, setActiveTab] = useState<'sketchfab' | 'upload' | 'videos'>(
     'sketchfab'
   );
@@ -131,10 +135,18 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
           setFeaturedLuffy(single);
           setPreviewEmbedUid(single.uid);
           setStatusMsg(
-            `Đã tìm thấy model Sketchfab "${single.name}" (${single.faceCount.toLocaleString()} faces).`
+            tr(
+              `Đã tìm thấy model Sketchfab "${single.name}" (${single.faceCount.toLocaleString()} faces).`,
+              `Found Sketchfab model "${single.name}" (${single.faceCount.toLocaleString()} faces).`
+            )
           );
         } else {
-          setStatusMsg('Không tìm thấy UID Sketchfab này, đang tìm theo từ khóa...');
+          setStatusMsg(
+            tr(
+              'Không tìm thấy UID Sketchfab này, đang tìm theo từ khóa...',
+              'Sketchfab UID not found, searching by keywords...'
+            )
+          );
         }
       } else {
         const list = await searchSketchfabModels(searchQuery);
@@ -147,7 +159,12 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
   };
 
   const handleImportSketchfab = async (model: SketchfabModelSummary) => {
-    setStatusMsg(`Đang kiểm tra tải tự động "${model.name}"...`);
+    setStatusMsg(
+      tr(
+        `Đang kiểm tra tải tự động "${model.name}"...`,
+        `Checking auto-download for "${model.name}"...`
+      )
+    );
     const result = await tryAutoDownloadSketchfabGlb(model.uid);
     if (result.status === 'downloaded') {
       await saveStudioAsset({
@@ -162,12 +179,18 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
       await refreshSaved();
       onAssetsUpdated();
       setStatusMsg(
-        `Đã tải & gắn trực tiếp "${model.name}" (.glb) vào [${selectedTarget}]!`
+        tr(
+          `Đã tải & gắn trực tiếp "${model.name}" (.glb) vào [${selectedTarget}]!`,
+          `Downloaded & bound "${model.name}" (.glb) to [${selectedTarget}]!`
+        )
       );
     } else {
       setPreviewEmbedUid(model.uid);
       setStatusMsg(
-        `Sketchfab yêu cầu đăng nhập khi tải file gốc: bấm "Mở trang tải .glb" bên dưới, chọn Autoconverted format (glTF -> .glb) rồi kéo thả file .glb vào khung Nạp File bên phải!`
+        tr(
+          `Sketchfab yêu cầu đăng nhập khi tải file gốc: bấm "Mở trang tải .glb" bên dưới, chọn Autoconverted format (glTF -> .glb) rồi kéo thả file .glb vào khung Nạp File bên phải!`,
+          `Sketchfab requires login for original downloads: click "Open .glb Download Page" below, choose Autoconverted format (glTF -> .glb), then drag & drop the .glb file into the Upload box on the right!`
+        )
       );
     }
   };
@@ -189,7 +212,10 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
 
     if (!isVideo && !isModel) {
       setStatusMsg(
-        'Định dạng chưa hỗ trợ. Hãy chọn file .vrm, .glb, .gltf, .fbx (Model 3D) hoặc .mp4, .webm (Video Ultimate).'
+        tr(
+          'Định dạng chưa hỗ trợ. Hãy chọn file .vrm, .glb, .gltf, .fbx (Model 3D) hoặc .mp4, .webm (Video Ultimate).',
+          'Unsupported format. Choose a .vrm, .glb, .gltf, .fbx (3D Model) or .mp4, .webm (Ultimate Video) file.'
+        )
       );
       return;
     }
@@ -216,8 +242,14 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
     onAssetsUpdated();
     setStatusMsg(
       isVideo
-        ? `Đã lưu Video Ultimate "${file.name}" cho [${selectedTarget}] vào bộ nhớ trình duyệt!`
-        : `Đã nạp Model 3D "${file.name}" (.${ext.toUpperCase()}) cho [${selectedTarget}]!`
+        ? tr(
+            `Đã lưu Video Ultimate "${file.name}" cho [${selectedTarget}] vào bộ nhớ trình duyệt!`,
+            `Saved Ultimate Video "${file.name}" for [${selectedTarget}] to browser storage!`
+          )
+        : tr(
+            `Đã nạp Model 3D "${file.name}" (.${ext.toUpperCase()}) cho [${selectedTarget}]!`,
+            `Loaded 3D Model "${file.name}" (.${ext.toUpperCase()}) for [${selectedTarget}]!`
+          )
     );
   };
 
@@ -225,7 +257,12 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
     await deleteStudioAsset(key);
     await refreshSaved();
     onAssetsUpdated();
-    setStatusMsg(`Đã gỡ "${key}" và khôi phục Procedural Anime Rig mặc định.`);
+    setStatusMsg(
+      tr(
+        `Đã gỡ "${key}" và khôi phục Procedural Anime Rig mặc định.`,
+        `Removed "${key}" and restored the default Procedural Anime Rig.`
+      )
+    );
   };
 
   if (!open) return null;
@@ -240,14 +277,17 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
               Universal 3D Anime Model & Cut-In Studio
             </h2>
             <p className="mt-0.5 text-xs text-slate-400">
-              Hỗ trợ .VRM · .GLB (Sketchfab) · .FBX (Mixamo) · Video Ultimate .MP4/.WEBM theo từng cấp biến hình
+              {tr(
+                'Hỗ trợ .VRM · .GLB (Sketchfab) · .FBX (Mixamo) · Video Ultimate .MP4/.WEBM theo từng cấp biến hình',
+                'Supports .VRM · .GLB (Sketchfab) · .FBX (Mixamo) · Ultimate Videos .MP4/.WEBM per transformation form'
+              )}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded-lg border border-slate-800 bg-slate-900 p-2 text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
-            aria-label="Đóng"
+            aria-label={tr('Đóng', 'Close')}
           >
             <X className="h-4 w-4" />
           </button>
@@ -260,7 +300,7 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
               htmlFor="studio-target-select"
               className="text-xs font-semibold text-slate-300 whitespace-nowrap"
             >
-              Gán cho Nhân vật / Trạng thái:
+              {tr('Gán cho Nhân vật / Trạng thái:', 'Assign to Fighter / Form:')}
             </label>
             <select
               id="studio-target-select"
@@ -270,7 +310,7 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
             >
               {FORM_SLOTS.map((slot) => (
                 <option key={slot.key} value={slot.key}>
-                  {slot.label}
+                  {isEn ? slot.labelEn : slot.labelVi}
                 </option>
               ))}
             </select>
@@ -297,7 +337,7 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Nạp File (.VRM / .GLB / .FBX)
+              {tr('Nạp File (.VRM / .GLB / .FBX)', 'Upload File (.VRM / .GLB / .FBX)')}
             </button>
             <button
               type="button"
@@ -308,7 +348,7 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Video Ultimate (.MP4 / .WEBM)
+              {tr('Video Ultimate (.MP4 / .WEBM)', 'Ultimate Video (.MP4 / .WEBM)')}
             </button>
           </div>
         </div>
@@ -329,7 +369,10 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Dán link Sketchfab hoặc tìm: luffy gear 5, zoro, kaido..."
+                    placeholder={tr(
+                      'Dán link Sketchfab hoặc tìm: luffy gear 5, zoro, kaido...',
+                      'Paste Sketchfab link or search: luffy gear 5, zoro, kaido...'
+                    )}
                     className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
                   />
                   <button
@@ -338,13 +381,13 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
                     className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 transition-colors hover:bg-amber-400 whitespace-nowrap shrink-0"
                   >
                     <Search className="h-3.5 w-3.5" />
-                    {searching ? 'Đang tìm...' : 'Tìm Sketchfab'}
+                    {searching ? tr('Đang tìm...', 'Searching...') : tr('Tìm Sketchfab', 'Search Sketchfab')}
                   </button>
                 </form>
 
                 {/* Quick Preset Queries */}
                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                  <span>Gợi ý nhanh:</span>
+                  <span>{tr('Gợi ý nhanh:', 'Quick Presets:')}</span>
                   {[
                     { label: 'Luffy (338ea5a3)', q: FEATURED_LUFFY_URL },
                     { label: 'Luffy Gear 5', q: 'luffy gear 5' },
@@ -400,14 +443,14 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
                       )}
                       <div className="min-w-0 flex-1">
                         <div className="text-xs text-amber-300">
-                          Model đề xuất từ link của bạn · {featuredLuffy.licenseLabel}
+                          {tr('Model đề xuất từ link của bạn', 'Suggested model from your link')} · {featuredLuffy.licenseLabel}
                         </div>
                         <h3 className="truncate text-sm font-bold text-white mt-0.5">
                           {featuredLuffy.name} — {featuredLuffy.author}
                         </h3>
                         <p className="mt-1 text-xs text-slate-400 tabular-nums">
                           {featuredLuffy.faceCount.toLocaleString()} faces ·{' '}
-                          {featuredLuffy.animationCount} animation · Hỗ trợ glTF (.glb)
+                          {featuredLuffy.animationCount} animation · {tr('Hỗ trợ glTF (.glb)', 'Supports glTF (.glb)')}
                         </p>
                         <div className="mt-3 flex flex-wrap items-center gap-2">
                           <button
@@ -416,7 +459,7 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
                             className="flex items-center gap-1.5 rounded-md bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 whitespace-nowrap"
                           >
                             <Download className="h-3.5 w-3.5" />
-                            Nạp vào [{selectedTarget}]
+                            {tr(`Nạp vào [${selectedTarget}]`, `Load into [${selectedTarget}]`)}
                           </button>
                           <a
                             href={`${featuredLuffy.viewerUrl}#download`}
@@ -425,14 +468,14 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
                             className="flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-slate-500 hover:text-white whitespace-nowrap"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
-                            Mở trang tải .glb
+                            {tr('Mở trang tải .glb', 'Open .glb Download Page')}
                           </a>
                           <button
                             type="button"
                             onClick={() => setPreviewEmbedUid(featuredLuffy.uid)}
                             className="rounded-md border border-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:text-white whitespace-nowrap"
                           >
-                            Xem 3D
+                            {tr('Xem 3D', '3D Preview')}
                           </button>
                         </div>
                       </div>
@@ -474,7 +517,7 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
                           onClick={() => setPreviewEmbedUid(item.uid)}
                           className="rounded border border-slate-700 px-2.5 py-1 text-[11px] text-slate-300 hover:text-white whitespace-nowrap"
                         >
-                          Xem 3D
+                          {tr('Xem 3D', '3D Preview')}
                         </button>
                         <a
                           href={`${item.viewerUrl}#download`}
@@ -483,7 +526,7 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
                           className="flex items-center gap-1 rounded bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-amber-300 hover:bg-slate-700 whitespace-nowrap"
                         >
                           <ExternalLink className="h-3 w-3" />
-                          Tải .GLB
+                          {tr('Tải .GLB', 'Get .GLB')}
                         </a>
                       </div>
                     </div>
@@ -514,10 +557,16 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
                 >
                   <Upload className="h-7 w-7 text-amber-400" />
                   <span className="mt-2 text-xs font-bold text-white">
-                    Kéo thả file .GLB / .VRM / .FBX vừa tải vào đây
+                    {tr(
+                      'Kéo thả file .GLB / .VRM / .FBX vừa tải vào đây',
+                      'Drag & drop downloaded .GLB / .VRM / .FBX file here'
+                    )}
                   </span>
                   <span className="mt-1 text-[11px] text-slate-400">
-                    Tự động gắn Anime Cel-Shader, viền sáng Haki & khớp xương chiến đấu cho [{selectedTarget}]
+                    {tr(
+                      `Tự động gắn Anime Cel-Shader, viền sáng Haki & khớp xương chiến đấu cho [${selectedTarget}]`,
+                      `Automatically applies Anime Cel-Shader, Haki rim glow & combat bone rig for [${selectedTarget}]`
+                    )}
                   </span>
                   <input
                     type="file"
@@ -542,10 +591,16 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
               >
                 <FolderOpen className="h-9 w-9 text-amber-400" />
                 <span className="mt-3 text-sm font-bold text-white">
-                  Chọn hoặc kéo thả Model 3D (.VRM · .GLB · .GLTF · .FBX)
+                  {tr(
+                    'Chọn hoặc kéo thả Model 3D (.VRM · .GLB · .GLTF · .FBX)',
+                    'Choose or drag & drop 3D Model (.VRM · .GLB · .GLTF · .FBX)'
+                  )}
                 </span>
                 <span className="mt-1.5 max-w-md text-xs text-slate-400">
-                  Mỗi dạng biến hình (Base, Gear 2, Gear 4, Gear 5, Thanh Long, Hỏa Long...) có thể gắn 1 model 3D riêng và được lưu vĩnh viễn trong IndexedDB.
+                  {tr(
+                    'Mỗi dạng biến hình (Base, Gear 2, Gear 4, Gear 5, Thanh Long, Hỏa Long...) có thể gắn 1 model 3D riêng và được lưu vĩnh viễn trong IndexedDB.',
+                    'Each transformation form (Base, Gear 2, Gear 4, Gear 5, Azure Dragon, Flame Dragon...) can bind its own 3D model and is saved persistently in IndexedDB.'
+                  )}
                 </span>
                 <input
                   type="file"
@@ -557,11 +612,14 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
 
               <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
                 <h3 className="text-sm font-bold text-white">
-                  Danh sách Tài nguyên Đã Lưu ({savedItems.length})
+                  {tr(`Danh sách Tài nguyên Đã Lưu (${savedItems.length})`, `Saved Custom Assets (${savedItems.length})`)}
                 </h3>
                 {savedItems.length === 0 ? (
                   <p className="mt-3 text-xs text-slate-400">
-                    Chưa có file tùy chỉnh nào. Game đang sử dụng High-Detail Procedural Anime Rig & 3D Serpentine Kaido Dragon mặc định.
+                    {tr(
+                      'Chưa có file tùy chỉnh nào. Game đang sử dụng High-Detail Procedural Anime Rig & 3D Serpentine Kaido Dragon mặc định.',
+                      'No custom files yet. The game is using the default High-Detail Procedural Anime Rig & 3D Serpentine Kaido Dragon.'
+                    )}
                   </p>
                 ) : (
                   <div className="mt-3 space-y-2 max-h-60 overflow-y-auto">
@@ -582,7 +640,7 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
                           type="button"
                           onClick={() => handleDelete(it.key)}
                           className="rounded p-1.5 text-slate-400 hover:bg-red-950/60 hover:text-red-300"
-                          aria-label="Xóa tài nguyên"
+                          aria-label={tr('Xóa tài nguyên', 'Delete asset')}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -606,10 +664,16 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
               >
                 <Film className="h-9 w-9 text-rose-400" />
                 <span className="mt-3 text-sm font-bold text-white">
-                  Gắn Video Cut-In Ultimate (.MP4 / .WEBM) cho [{selectedTarget}]
+                  {tr(
+                    `Gắn Video Cut-In Ultimate (.MP4 / .WEBM) cho [${selectedTarget}]`,
+                    `Attach Ultimate Cut-In Video (.MP4 / .WEBM) for [${selectedTarget}]`
+                  )}
                 </span>
                 <span className="mt-1.5 max-w-md text-xs text-slate-400">
-                  Khi bấm [O] Ultimate ở đúng trạng thái biến hình này, game sẽ phát đoạn phim anime .mp4/.webm của bạn rồi chớp trắng chuyển thẳng sang vụ nổ 3D trên sàn đấu!
+                  {tr(
+                    'Khi bấm [R] Ultimate ở đúng trạng thái biến hình này, game sẽ phát đoạn phim anime .mp4/.webm của bạn rồi chớp trắng chuyển thẳng sang vụ nổ 3D trên sàn đấu!',
+                    'When pressing [R] Ultimate in this transformation state, the game plays your .mp4/.webm anime clip and flashes straight into the 3D arena explosion!'
+                  )}
                 </span>
                 <input
                   type="file"
@@ -621,13 +685,19 @@ export const ModelStudioModal: React.FC<ModelStudioModalProps> = ({
 
               <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 text-xs text-slate-300 space-y-2.5">
                 <h3 className="text-sm font-bold text-white">
-                  Cơ chế Cắt Cảnh Kép (3D GSAP + Video Cut-In)
+                  {tr('Cơ chế Cắt Cảnh Kép (3D GSAP + Video Cut-In)', 'Dual Cutscene Pipeline (3D GSAP + Video Cut-In)')}
                 </h3>
                 <p>
-                  1. Mặc định không cần file ngoài: mỗi trạng thái biến hình trong 16 dạng đều có kịch bản 4 góc máy 3D thời gian thực (GSAP Camera Director) + hoạt cảnh Sakuga 60 FPS riêng biệt.
+                  {tr(
+                    '1. Mặc định không cần file ngoài: mỗi trạng thái biến hình trong 16 dạng đều có kịch bản 4 góc máy 3D thời gian thực (GSAP Camera Director) + hoạt cảnh Sakuga 60 FPS riêng biệt.',
+                    '1. Default without external files: every transformation form features a 4-angle real-time 3D GSAP Camera Director script + custom 60 FPS Sakuga animation.'
+                  )}
                 </p>
                 <p>
-                  2. Khi bạn nạp video `.mp4` hoặc `.webm` cho bất kỳ trạng thái nào (ví dụ `luffy_gear5` dùng clip Bajrang Gun, `zoro_koh` dùng clip 103 Mercies), video sẽ tự động phát mượt mà kèm hiệu ứng chuyển cảnh chớp sáng vào đòn kết liễu 3D!
+                  {tr(
+                    '2. Khi bạn nạp video `.mp4` hoặc `.webm` cho bất kỳ trạng thái nào (ví dụ `luffy_gear5` dùng clip Bajrang Gun, `zoro_koh` dùng clip 103 Mercies), video sẽ tự động phát mượt mà kèm hiệu ứng chuyển cảnh chớp sáng vào đòn kết liễu 3D!',
+                    '2. When you upload an `.mp4` or `.webm` video for any form (e.g., `luffy_gear5` with a Bajrang Gun clip, `zoro_koh` with 103 Mercies), the video plays smoothly with a flash transition into the 3D finisher!'
+                  )}
                 </p>
               </div>
             </div>

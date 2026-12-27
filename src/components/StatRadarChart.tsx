@@ -4,6 +4,8 @@ import {
   type ComputedRuneTotals,
   type FighterId,
 } from '../../shared/economyCatalog';
+import { useI18n } from '../i18n';
+import { getLocalizedFighterName } from '../i18n/catalogLocalization';
 
 export interface StatRadarChartProps {
   fighterId: FighterId;
@@ -80,8 +82,10 @@ function buildPolygonPoints(radii: number[], angles: number[]): string {
 }
 
 export const StatRadarChart: React.FC<StatRadarChartProps> = ({ fighterId, runeTotals }) => {
+  const { lang, isEn } = useI18n();
   const entry = FIGHTER_CATALOG[fighterId] ?? FIGHTER_CATALOG.luffy;
   const s = entry.combatStats;
+  const heroName = isEn ? getLocalizedFighterName(fighterId, lang) : entry.commercialName;
 
   const axes: AxisSpec[] = useMemo(() => {
     const baseCritDmg = Math.round(s.critDamageMult * 100);
@@ -105,7 +109,7 @@ export const StatRadarChart: React.FC<StatRadarChartProps> = ({ fighterId, runeT
       },
       {
         key: 'atk',
-        label: 'Công',
+        label: isEn ? 'Attack' : 'Công',
         angleDeg: -30,
         baseVal: s.attackPower,
         effVal: effAtk,
@@ -115,7 +119,7 @@ export const StatRadarChart: React.FC<StatRadarChartProps> = ({ fighterId, runeT
       },
       {
         key: 'critRate',
-        label: 'Tỷ lệ CM',
+        label: isEn ? 'Crit rate' : 'Tỷ lệ CM',
         angleDeg: 30,
         baseVal: s.critRatePct,
         effVal: effCritRate,
@@ -125,7 +129,7 @@ export const StatRadarChart: React.FC<StatRadarChartProps> = ({ fighterId, runeT
       },
       {
         key: 'critDmg',
-        label: 'ST CM',
+        label: isEn ? 'Crit damage' : 'ST CM',
         angleDeg: 90,
         baseVal: baseCritDmg,
         effVal: effCritDmg,
@@ -135,7 +139,7 @@ export const StatRadarChart: React.FC<StatRadarChartProps> = ({ fighterId, runeT
       },
       {
         key: 'def',
-        label: 'Giáp',
+        label: isEn ? 'Armour' : 'Giáp',
         angleDeg: 150,
         baseVal: s.defensePct,
         effVal: effDef,
@@ -145,7 +149,7 @@ export const StatRadarChart: React.FC<StatRadarChartProps> = ({ fighterId, runeT
       },
       {
         key: 'spd',
-        label: 'Tốc độ',
+        label: isEn ? 'Speed' : 'Tốc độ',
         angleDeg: 210,
         baseVal: s.moveSpeed,
         effVal: effSpd,
@@ -154,7 +158,7 @@ export const StatRadarChart: React.FC<StatRadarChartProps> = ({ fighterId, runeT
         format: (v) => `${v.toFixed(2)}x`,
       },
     ];
-  }, [s, runeTotals]);
+  }, [s, runeTotals, isEn]);
 
   const angles = axes.map((a) => a.angleDeg);
   const scaleRadius = (val: number, maxVal: number) =>
@@ -178,25 +182,27 @@ export const StatRadarChart: React.FC<StatRadarChartProps> = ({ fighterId, runeT
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         <div>
           <h3 className="text-xs font-bold uppercase tracking-wider text-amber-300">
-            Biểu Đồ Lục Giác Sức Mạnh · {entry.commercialName}
+            {isEn ? 'Power Hexagon' : 'Biểu Đồ Lục Giác Sức Mạnh'} · {heroName}
           </h3>
           <p className="text-[11px] text-slate-400">
-            Chuẩn hóa theo chỉ số gốc cao nhất trong toàn bộ kho tướng
+            {isEn
+              ? 'Measured against the highest base stat of all heroes'
+              : 'Chuẩn hóa theo chỉ số gốc cao nhất trong toàn bộ kho tướng'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
           <span className="inline-flex items-center gap-1.5 text-sky-300">
             <span className="w-2.5 h-2.5 rounded-sm bg-sky-400/50 border border-sky-400" />
-            Gốc
+            {isEn ? 'Base' : 'Gốc'}
           </span>
           <span className="inline-flex items-center gap-1.5 text-amber-300">
             <span className="w-2.5 h-2.5 rounded-sm bg-amber-400/50 border border-amber-400" />
-            Gốc + Ngọc
+            {isEn ? 'Base + runes' : 'Gốc + Ngọc'}
           </span>
           <span className="inline-flex items-center gap-1.5 text-slate-300">
             <span className="w-3 border-t-2 border-dashed border-slate-400" />
-            TB Kho Tướng
+            {isEn ? 'Average hero' : 'TB Kho Tướng'}
           </span>
         </div>
       </div>
@@ -206,7 +212,9 @@ export const StatRadarChart: React.FC<StatRadarChartProps> = ({ fighterId, runeT
           viewBox="0 0 390 330"
           className="w-full h-auto select-none"
           role="img"
-          aria-label={`Biểu đồ radar 6 chỉ số của ${entry.commercialName}`}
+          aria-label={
+            isEn ? `Six stats of ${heroName}` : `Biểu đồ radar 6 chỉ số của ${heroName}`
+          }
         >
           {/* Concentric Hex Grid */}
           {[0.25, 0.5, 0.75, 1.0].map((ratio) => (

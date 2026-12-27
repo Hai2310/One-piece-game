@@ -1,0 +1,43 @@
+/* A move: its painted picture, or a light shape on the colour of the hero's form. */
+.si {
+  --t: #38bdf8;
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: inherit;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 32% 22%, color-mix(in srgb, var(--t) 62%, #fff) 0, transparent 46%),
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--t) 78%, #0b1020) 0, color-mix(in srgb, var(--t) 26%, #070b16) 72%, #050914 100%);
+}
+.si-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.si svg {
+  position: absolute;
+  inset: 13%;
+  width: 74%;
+  height: 74%;
+  overflow: visible;
+  filter: drop-shadow(0 1.5px 1.5px rgba(3, 7, 18, 0.75));
+}
+.si-body { fill: #fffdf5; stroke: #0a1022; stroke-width: 2; stroke-linejoin: round; paint-order: stroke; }
+.si-soft { fill: color-mix(in srgb, var(--t) 45%, #fff); }
+.si-core { fill: color-mix(in srgb, var(--t) 70%, #ffd76a); stroke: #0a1022; stroke-width: 1.4; stroke-linejoin: round; }
+.si-ink { fill: none; stroke: #0a1022; stroke-width: 2; stroke-linecap: round; }
+.si-dim { fill: none; stroke: color-mix(in srgb, var(--t) 35%, #fff); stroke-width: 2.6; stroke-linecap: round; opacity: 0.85; }
+.si-tile {
+  position: relative;
+  display: block;
+  flex: none;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  border-radius: 10px;
+  background: #070b16;
+}

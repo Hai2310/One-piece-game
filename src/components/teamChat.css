@@ -1,0 +1,123 @@
+.tc-bot {
+  flex: none;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #0e7490;
+  color: #ecfeff;
+  font-size: 0.72em;
+  font-weight: 900;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+}
+
+.tc {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(300px, 74vw);
+  pointer-events: none;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.tc[hidden] { display: none; }
+.tc-lines { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.tc[data-open='true'] .tc-lines {
+  max-height: 190px;
+  overflow-y: auto;
+  pointer-events: auto;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(5, 11, 24, 0.86);
+  border: 1px solid rgba(125, 211, 252, 0.28);
+}
+.tc-empty { color: #94a3b8; }
+.tc-line {
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 8px;
+  color: #f1f5f9;
+  background: rgba(5, 11, 24, 0.62);
+  overflow-wrap: anywhere;
+  animation: tc-in 0.22s ease-out both, tc-out 1.2s ease-in 7.8s forwards;
+}
+.tc[data-open='true'] .tc-line { background: none; padding: 0; animation: none; }
+.tc-name { max-width: 60%; margin-right: 6px; font-weight: 800; color: #7dd3fc; vertical-align: bottom; }
+.tc-line[data-mine='true'] .tc-name { color: #fcd34d; }
+
+.tc-form { display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
+.tc-quick { display: flex; flex-wrap: wrap; gap: 4px; }
+.tc-quick button {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(252, 211, 77, 0.4);
+  background: rgba(13, 22, 41, 0.92);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tc-quick button:hover { background: rgba(120, 83, 14, 0.75); }
+.tc-row { display: flex; gap: 4px; }
+.tc-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(125, 211, 252, 0.45);
+  background: rgba(5, 11, 24, 0.95);
+  color: #fff;
+  /* 16px keeps phone browsers from zooming the game when the keyboard opens. */
+  font-size: max(16px, 1em);
+  user-select: text;
+}
+.tc-row input:focus { outline: none; border-color: #fcd34d; }
+.tc-row button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  flex: none;
+  border-radius: 8px;
+  background: #fbbf24;
+  color: #1c1306;
+  cursor: pointer;
+}
+.tc-row button + button { background: rgba(30, 41, 59, 0.95); color: #cbd5e1; }
+.tc-row svg, .tc-open svg { width: 15px; height: 15px; }
+
+.tc-open {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  background: rgba(6, 13, 28, 0.78);
+  color: #bae6fd;
+  font-size: 11px;
+  font-weight: 800;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.tc-open:hover { border-color: #fcd34d; color: #fde68a; }
+.tc-open[data-unread='true'] { border-color: #fcd34d; }
+.tc-open kbd { padding: 0 4px; border-radius: 4px; background: rgba(148, 163, 184, 0.2); font-size: 9.5px; }
+@media (pointer: coarse) {
+  .tc-open kbd { display: none; }
+}
+@media (max-height: 520px) {
+  .tc { font-size: 11.5px; }
+  .tc[data-open='true'] .tc-lines { max-height: 96px; }
+  .tc:not([data-open='true']) .tc-line:nth-last-child(n + 3) { display: none; }
+}
+
+@keyframes tc-in { from { opacity: 0; transform: translateX(-10px); } }
+@keyframes tc-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .tc-line { animation: tc-out 0.01s linear 9s forwards; }
+}
+
+/* In the match: next to the map, below the score; left and top come from the HUD's own scale. */
+.moba-chat-dock { position: fixed; z-index: 31; pointer-events: none; }
+.moba-chat-dock .tc { flex-direction: column; width: min(262px, 42vw); }
+.moba-chat-dock .tc:not([data-open='true']) .tc-open { order: -1; }

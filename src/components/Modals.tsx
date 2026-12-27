@@ -1,40 +1,34 @@
 import { useState } from 'react';
-import { X, Play, RotateCcw, Home, BookOpen, Trophy, Coins, Share2, Settings } from 'lucide-react';
+import { X, Play, RotateCcw, Home, BookOpen, Settings, Flame } from 'lucide-react';
 import {
-  STAGE_LABELS,
   STAGE_ORDER,
   getActiveFormSkills,
   getSkillRageCost,
+  withSkillScrolls,
 } from '../game/combatRules';
+import { shopSkillArt, skillArt, specialArt } from '../game/skillArt';
+import { comboGuide } from '../game/comboGuide';
 import { formatKeyCode, useGameSettings } from '../game/GameSettings';
-import { formatBountyCompact, getBountyTierMeta } from '../../shared/combatConstants';
-import { getRankFromRp } from '../../shared/rankedLadder';
-import type { MatchSettlementPayload } from '../../shared/protocol';
-import { getCharacterSpec, getCombosData } from '../game/specsLoader';
+import { getCharacterSpec } from '../game/specsLoader';
 import { CharacterPortrait } from './FighterEmblem';
-import { RankEmblem } from './RankEmblem';
-import { useI18n } from '../i18n';
-import type {
-  CharacterId,
-  Gear4SubMode,
-  GraphicsQuality,
-  HudSnapshot,
-  SkillSlot,
-  StageId,
-  WeatherId,
-} from '../game/types';
+import { SkillTile } from './SkillIcon';
+import { getLocalizedFighterName, getLocalizedFormName, getLocalizedSkillName, useI18n } from '../i18n';
+import type { CharacterId, Gear4SubMode, GraphicsQuality, SkillSlot, StageId, WeatherId } from '../game/types';
 
 export function MoveListModal({
   charId,
   formIndex,
   subMode,
+  scrollIds,
   onClose,
 }: {
   charId: CharacterId;
   formIndex: number;
   subMode: Gear4SubMode;
+  scrollIds?: Partial<Record<SkillSlot, string>>;
   onClose: () => void;
 }) {
+  const { lang, isEn } = useI18n();
   const spec = getCharacterSpec(charId);
   const settings = useGameSettings();
   const b = settings.bindings;
@@ -43,57 +37,61 @@ export function MoveListModal({
   const [previewSub, setPreviewSub] = useState<Gear4SubMode>(subMode);
 
   const form = spec.forms[previewTier] ?? spec.forms[0];
-  const activeSkills = getActiveFormSkills(form, previewSub);
+  const { skills: activeSkills, ids: scrollBySlot } = withSkillScrolls(getActiveFormSkills(form, previewSub), charId, previewTier, scrollIds);
   const condSkills = form.conditionalSkills;
-  const combos = getCombosData();
+  const heroDisplayName = getLocalizedFighterName(charId, lang);
+  const formDisplayName = getLocalizedFormName(form.id, form.name, lang);
 
   const skillRows: Array<{ key: string; slot: SkillSlot }> = [
-    { key: `${k(b.p1_up)} + ${k(b.p1_skill1)} (Chiêu thường)`, slot: 'W_U' },
-    { key: `${k(b.p1_down)} + ${k(b.p1_skill1)} (Chiêu thường)`, slot: 'S_U' },
-    { key: `${k(b.p1_down)} + ${k(b.p1_skill2)} (Chiêu thường)`, slot: 'S_I' },
-    { key: `${k(b.p1_skill1)} (EX · 1 Nấc Nộ)`, slot: 'U_neutral' },
-    { key: `${k(b.p1_skill2)} (Siêu chiêu · 2 Nấc)`, slot: 'I_neutral' },
-    { key: `${k(b.p1_up)} + ${k(b.p1_skill2)} (Siêu chiêu · 2 Nấc)`, slot: 'W_I' },
-    { key: `${k(b.p1_ult)} (Ultimate · 3 Nấc Nộ)`, slot: 'O_ult' },
+    { key: `${k(b.p1_up)} + ${k(b.p1_skill1)} (${isEn ? 'Normal Skill' : 'Chiêu thường'})`, slot: 'W_U' },
+    { key: `${k(b.p1_down)} + ${k(b.p1_skill1)} (${isEn ? 'Normal Skill' : 'Chiêu thường'})`, slot: 'S_U' },
+    { key: `${k(b.p1_down)} + ${k(b.p1_skill2)} (${isEn ? 'Normal Skill' : 'Chiêu thường'})`, slot: 'S_I' },
+    { key: `${k(b.p1_skill1)} (${isEn ? 'EX · 1 Rage Bar' : 'EX · 1 Nấc Nộ'})`, slot: 'U_neutral' },
+    { key: `${k(b.p1_skill2)} (${isEn ? 'Super · 2 Rage Bars' : 'Siêu chiêu · 2 Nấc'})`, slot: 'I_neutral' },
+    { key: `${k(b.p1_up)} + ${k(b.p1_skill2)} (${isEn ? 'Super · 2 Rage Bars' : 'Siêu chiêu · 2 Nấc'})`, slot: 'W_I' },
+    { key: `${k(b.p1_ult)} (${isEn ? 'Ultimate · 3 Rage Bars' : 'Ultimate · 3 Nấc Nộ'})`, slot: 'O_ult' },
   ];
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4"
+      className="fixed inset-0 z-[96] flex items-center justify-center bg-black/75 p-3 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
-      aria-label="Move List and Combos"
+      aria-label={isEn ? 'Move List and Combos' : 'Bảng Chiêu Thức & Combo'}
     >
-      <div className="w-full max-w-4xl max-h-[86vh] overflow-y-auto bg-[#0f1422] border-2 border-amber-400 rounded-xl p-6 shadow-[0_10px_0_#07090f]">
-        <div className="flex items-center justify-between border-b border-stone-800 pb-4 mb-4">
-          <div className="flex items-center gap-3">
+      <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto overflow-x-hidden bg-[#0f1422] border-2 border-amber-400/90 rounded-2xl p-4 sm:p-6 shadow-[0_10px_0_#07090f,0_24px_60px_rgba(0,0,0,0.85)]">
+        <div className="flex items-start sm:items-center justify-between gap-3 border-b border-stone-800 pb-4 mb-4 min-w-0">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <CharacterPortrait
               id={charId}
               formId={
-                charId === 'luffy' && previewTier === 3
+                form.id === 'luffy_gear4'
                   ? `luffy_gear4_${previewSub}`
                   : form.id
               }
-              isGear5={charId === 'luffy' && previewTier === 4}
-              alt={`${spec.name} portrait`}
-              className="w-14 h-14 rounded-lg border-2 border-amber-400"
+              isGear5={form.id === 'luffy_gear5'}
+              alt={`${heroDisplayName} portrait`}
+              className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg border-2 border-amber-400 shrink-0"
             />
-            <div>
-              <h2 className="font-display text-2xl font-black text-amber-300 leading-none">
-                {spec.name} — Hệ Thống Chiêu Thức &amp; 3 Nấc Nộ
+            <div className="min-w-0">
+              <h2 className="font-display text-lg sm:text-2xl font-black text-amber-300 leading-tight break-words">
+                {heroDisplayName} — {isEn ? 'Moveset & 3-Bar Rage System' : 'Hệ Thống Chiêu Thức & 3 Nấc Nộ'}
               </h2>
               <p className="text-xs text-stone-300 mt-1">
-                Dạng hiện tại: <span className="text-white font-semibold">{form.name}</span>
-                {charId === 'luffy' && previewTier === 3 ? ` (${previewSub.toUpperCase()})` : ''}
-                {' · '}Thanh Nộ 0–300 · Thức Tỉnh (≤35% HP) · Đường Cùng (≤15% HP)
+                {isEn ? 'Current Form:' : 'Dạng hiện tại:'}{' '}
+                <span className="text-white font-semibold">{formDisplayName}</span>
+                {form.id === 'luffy_gear4' ? ` (${previewSub.toUpperCase()})` : ''}
+                {isEn
+                  ? ' · Rage 0–300 · Awakening (≤35% HP) · Desperation (≤15% HP)'
+                  : ' · Thanh Nộ 0–300 · Thức Tỉnh (≤35% HP) · Đường Cùng (≤15% HP)'}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close Move List"
-            className="p-2 bg-stone-800 hover:bg-stone-700 text-stone-200 rounded-lg cursor-pointer"
+            aria-label={isEn ? 'Close Move List' : 'Đóng Bảng Chiêu'}
+            className="shrink-0 p-2 bg-stone-800 hover:bg-stone-700 border border-stone-700 text-stone-200 rounded-lg cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -112,10 +110,10 @@ export function MoveListModal({
                   : 'bg-[#171e31] text-stone-300 hover:text-white border border-stone-700'
               }`}
             >
-              [{fm.hotkey}] {fm.name}
+              [{fm.hotkey}] {getLocalizedFormName(fm.id, fm.name, lang)}
             </button>
           ))}
-          {charId === 'luffy' && previewTier === 3 && (
+          {form.id === 'luffy_gear4' && (
             <div className="flex items-center gap-1 ml-2">
               {(['boundman', 'snakeman'] as const).map((sm) => (
                 <button
@@ -128,7 +126,7 @@ export function MoveListModal({
                       : 'bg-stone-900 text-stone-400 hover:text-white border border-stone-700'
                   }`}
                 >
-                  [R] {sm}
+                  [{k(b.p1_gear4_toggle)}] {sm}
                 </button>
               ))}
             </div>
@@ -139,7 +137,7 @@ export function MoveListModal({
           {/* Active Form 7 Signature Skills + Conditional Arts */}
           <div>
             <h3 className="font-impact text-sm uppercase tracking-widest text-amber-400 mb-3">
-              01. Bộ Chiêu Phân Cấp Nộ — {form.name}
+              {isEn ? '01. Rage-Tiered Moveset' : '01. Bộ Chiêu Phân Cấp Nộ'} — {formDisplayName}
             </h3>
             <div className="flex flex-col gap-2">
               {skillRows.map(({ key, slot }) => {
@@ -148,18 +146,25 @@ export function MoveListModal({
                 return (
                   <div
                     key={slot}
-                    className="flex items-center justify-between gap-3 bg-[#171e31] border border-stone-700/80 rounded-lg px-3 py-2"
+                    className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 bg-[#171e31] border border-stone-700/80 rounded-lg px-3 py-2 min-w-0"
                   >
-                    <div className="min-w-0">
-                      <div className="text-sm font-bold text-white truncate">{sk.name}</div>
+                    <SkillTile art={scrollBySlot[slot] ? shopSkillArt(scrollBySlot[slot]!) : skillArt(charId, previewTier, slot, form.id, previewSub)} />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-bold text-white leading-tight line-clamp-2">
+                        {getLocalizedSkillName(scrollBySlot[slot] ?? '', sk.name, lang)}
+                      </div>
                       <div className="text-[11px] text-stone-400">
                         DMG {sk.damage} ·{' '}
                         {rageCost === 0
-                          ? `0 Nộ · Hồi chiêu ${sk.cd ?? 4}s`
-                          : `${Math.round(rageCost / 100)} Nấc Nộ (${rageCost})`}
+                          ? isEn
+                            ? `0 Rage · CD ${sk.cd ?? 4}s`
+                            : `0 Nộ · Hồi chiêu ${sk.cd ?? 4}s`
+                          : isEn
+                            ? `${Math.round(rageCost / 100)} Rage Bar(s) (${rageCost})`
+                            : `${Math.round(rageCost / 100)} Nấc Nộ (${rageCost})`}
                       </div>
                     </div>
-                    <span className="font-mono-num text-xs font-bold text-amber-300 shrink-0">
+                    <span className="px-2 py-0.5 rounded bg-slate-950/75 border border-amber-400/30 font-mono-num text-[11px] font-bold text-amber-300 shrink-0">
                       {key}
                     </span>
                   </div>
@@ -169,12 +174,16 @@ export function MoveListModal({
               {condSkills && (
                 <>
                   <div className="flex items-center justify-between gap-3 bg-amber-950/45 border border-amber-500/60 rounded-lg px-3 py-2 mt-1">
-                    <div className="min-w-0">
-                      <div className="text-sm font-bold text-amber-200 truncate">
-                        {condSkills.Y_awakened.name}
+                    <SkillTile art={specialArt(charId, 'Y_awakened')} />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-bold text-amber-200 leading-tight line-clamp-2">
+                        {getLocalizedSkillName('', condSkills.Y_awakened.name, lang)}
                       </div>
                       <div className="text-[11px] text-stone-300">
-                        DMG {condSkills.Y_awakened.damage} · Mở khi Thức Tỉnh (HP ≤ 35%) · 1 Nấc Nộ
+                        DMG {condSkills.Y_awakened.damage} ·{' '}
+                        {isEn
+                          ? 'Unlocked in Awakening (HP ≤ 35%) · 1 Rage Bar'
+                          : 'Mở khi Thức Tỉnh (HP ≤ 35%) · 1 Nấc Nộ'}
                       </div>
                     </div>
                     <span className="font-mono-num text-xs font-bold text-amber-300 shrink-0">
@@ -182,12 +191,16 @@ export function MoveListModal({
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-3 bg-red-950/50 border border-red-500/70 rounded-lg px-3 py-2">
-                    <div className="min-w-0">
-                      <div className="text-sm font-bold text-red-200 truncate">
-                        {condSkills.P_desperation.name}
+                    <SkillTile art={specialArt(charId, 'P_desperation')} />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-bold text-red-200 leading-tight line-clamp-2">
+                        {getLocalizedSkillName('', condSkills.P_desperation.name, lang)}
                       </div>
                       <div className="text-[11px] text-stone-300">
-                        DMG {condSkills.P_desperation.damage} · Đường Cùng (HP ≤ 15%) · 0 Nộ · 1 lần/trận
+                        DMG {condSkills.P_desperation.damage} ·{' '}
+                        {isEn
+                          ? 'Desperation (HP ≤ 15%) · 0 Rage · 1x/Match'
+                          : 'Đường Cùng (HP ≤ 15%) · 0 Nộ · 1 lần/trận'}
                       </div>
                     </div>
                     <span className="font-mono-num text-xs font-bold text-red-300 shrink-0">
@@ -195,12 +208,16 @@ export function MoveListModal({
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-3 bg-yellow-950/40 border border-yellow-400/60 rounded-lg px-3 py-2">
-                    <div className="min-w-0">
-                      <div className="text-sm font-bold text-yellow-200 truncate">
-                        {condSkills.F_finisher.name}
+                    <SkillTile art={specialArt(charId, 'F_finisher')} />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-bold text-yellow-200 leading-tight line-clamp-2">
+                        {getLocalizedSkillName('', condSkills.F_finisher.name, lang)}
                       </div>
                       <div className="text-[11px] text-stone-300">
-                        DMG {condSkills.F_finisher.damage} · Kết liễu khi Combo ≥ 20 đòn · 0 Nộ
+                        DMG {condSkills.F_finisher.damage} ·{' '}
+                        {isEn
+                          ? 'Combo Finisher at ≥ 20 Hits · 0 Rage'
+                          : 'Kết liễu khi Combo ≥ 20 đòn · 0 Nộ'}
                       </div>
                     </div>
                     <span className="font-mono-num text-xs font-bold text-yellow-300 shrink-0">
@@ -215,35 +232,66 @@ export function MoveListModal({
           {/* Universal Combo Tree & Jump Force Rules */}
           <div>
             <h3 className="font-impact text-sm uppercase tracking-widest text-amber-400 mb-3">
-              02. Hệ Thống Jump Force, 3v3 &amp; Chuỗi Đòn Đánh
+              {isEn
+                ? '02. Jump Force, 3-Hero Tag & Combo Chain System'
+                : '02. Hệ Thống Jump Force, Đội 3 Tướng & Chuỗi Đòn Đánh'}
             </h3>
             <div className="bg-[#131a2c] border border-stone-700/80 rounded-lg px-3 py-2.5 mb-3 text-xs text-stone-200 space-y-1.5">
               <div className="font-bold text-amber-300">
-                [{k(b.p1_awaken)}] Thức Tỉnh Jump Force &amp; Thanh Nộ 3 Nấc (0 – 300):
+                [{k(b.p1_awaken)}]{' '}
+                {isEn
+                  ? 'Jump Force Awakening & 3-Bar Rage Gauge (0 – 300):'
+                  : 'Thức Tỉnh Jump Force & Thanh Nộ 3 Nấc (0 – 300):'}
               </div>
               <div>
-                Đủ 50% Nộ nhấn <span className="text-amber-300 font-bold">[{k(b.p1_awaken)}]</span> để lên cấp biến hình · Đầy 100% Nộ nhấn <span className="text-amber-300 font-bold">[{k(b.p1_awaken)}]</span> lên thẳng Dạng Tối Thượng (Gear 5 / Vua Địa Ngục / Ifrit / Hỏa Long). Giữ <span className="text-amber-300 font-bold">[{k(b.p1_awaken)}]</span> 0.6s để hạ về Base giữ nguyên Nộ (P2: {k(b.p2_awaken)}).
+                {isEn ? (
+                  <>
+                    At 50% Rage press <span className="text-amber-300 font-bold">[{k(b.p1_awaken)}]</span> to transform · At 100% Rage press <span className="text-amber-300 font-bold">[{k(b.p1_awaken)}]</span> to enter Ultimate Form directly (Gear 5 / King of Hell / Ifrit / Flame Dragon). Hold <span className="text-amber-300 font-bold">[{k(b.p1_awaken)}]</span> 0.6s to revert to Base keeping Rage (P2: {k(b.p2_awaken)}).
+                  </>
+                ) : (
+                  <>
+                    Đủ 50% Nộ nhấn <span className="text-amber-300 font-bold">[{k(b.p1_awaken)}]</span> để lên cấp biến hình · Đầy 100% Nộ nhấn <span className="text-amber-300 font-bold">[{k(b.p1_awaken)}]</span> lên thẳng Dạng Tối Thượng (Gear 5 / Vua Địa Ngục / Ifrit / Hỏa Long). Giữ <span className="text-amber-300 font-bold">[{k(b.p1_awaken)}]</span> 0.6s để hạ về Base giữ nguyên Nộ (P2: {k(b.p2_awaken)}).
+                  </>
+                )}
               </div>
               <div>
-                <span className="text-cyan-300 font-bold">Đấu Đội 3v3:</span> Chung thanh Máu &amp; Nộ, mỗi đồng đội nhớ riêng Dạng Biến Hình. Nhấn <span className="text-amber-300 font-bold">[{k(b.p1_assist)}]</span> gọi Assist · Nhấn <span className="text-cyan-300 font-bold">[{k(b.p1_tag)}] / [{k(b.p1_tag_alt)}]</span> đổi người nối combo tốc biến!
+                {isEn ? (
+                  <>
+                    <span className="text-cyan-300 font-bold">3-Hero Team Battle:</span> Shared HP & Rage bar; each ally remembers their own Transformation Form. Press <span className="text-amber-300 font-bold">[{k(b.p1_assist)}]</span> for Assist · Press <span className="text-cyan-300 font-bold">[{k(b.p1_tag)}] / [{k(b.p1_tag_alt)}]</span> to quick-tag mid-combo!
+                  </>
+                ) : (
+                  <>
+                    <span className="text-cyan-300 font-bold">Đấu Đội 3 Tướng:</span> Chung thanh Máu &amp; Nộ, mỗi đồng đội nhớ riêng Dạng Biến Hình. Nhấn <span className="text-amber-300 font-bold">[{k(b.p1_assist)}]</span> gọi Assist · Nhấn <span className="text-cyan-300 font-bold">[{k(b.p1_tag)}] / [{k(b.p1_tag_alt)}]</span> đổi người nối combo tốc biến!
+                  </>
+                )}
               </div>
               <div>
-                <span className="text-sky-300 font-bold">Truy Kích &amp; Area Change:</span> Nhấn <span className="text-sky-300 font-bold">[{k(b.p1_chase)}] / [{k(b.p1_dash)}]</span> lướt không trung truy kích khi đối thủ bị hất tung. Khi đối thủ ≤ 50% HP trúng đòn mạnh / Ultimate sát rìa sàn sẽ phá vỡ tường bay sang Map mới!
+                {isEn ? (
+                  <>
+                    <span className="text-sky-300 font-bold">High-Speed Chase &amp; Area Change:</span> Press <span className="text-sky-300 font-bold">[{k(b.p1_chase)}] / [{k(b.p1_dash)}]</span> to dash mid-air after launched foes. When an opponent ≤ 50% HP takes a heavy/Ultimate hit near the arena wall, they crash through to a new Arena!
+                  </>
+                ) : (
+                  <>
+                    <span className="text-sky-300 font-bold">Truy Kích &amp; Area Change:</span> Nhấn <span className="text-sky-300 font-bold">[{k(b.p1_chase)}] / [{k(b.p1_dash)}]</span> lướt không trung truy kích khi đối thủ bị hất tung. Khi đối thủ ≤ 50% HP trúng đòn mạnh / Ultimate sát rìa sàn sẽ phá vỡ tường bay sang Map mới!
+                  </>
+                )}
               </div>
               <div className="text-stone-400">
-                Đánh trúng: +6 Nộ · Bị trúng: +9 Nộ · Đỡ: +3 Nộ · Perfect Guard: +15 Nộ · HP ≤ 35%: +15% DMG, hồi Nộ ×1.5 · Tạm dừng: {k(b.sys_pause)} · Bảng chiêu: Tab
+                {isEn
+                  ? `On Hit: +6 Rage · Hit Taken: +9 Rage · Guard: +3 Rage · Perfect Guard: +33 Rage · HP ≤ 35%: +15% DMG, 1.5x Rage · Pause: ${k(b.sys_pause)} · Move List: Tab`
+                  : `Đánh trúng: +6 Nộ · Bị trúng: +9 Nộ · Đỡ: +3 Nộ · Perfect Guard: +33 Nộ · HP ≤ 35%: +15% DMG, hồi Nộ ×1.5 · Tạm dừng: ${k(b.sys_pause)} · Bảng chiêu: Tab`}
               </div>
             </div>
             <div className="flex flex-col gap-2">
-              {combos.comboTree.map((c) => (
+              {comboGuide(isEn, b).map((c) => (
                 <div
-                  key={c.sequence}
+                  key={c.name}
                   className="bg-[#171e31] border border-stone-800 rounded-lg px-3 py-2"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-white">{c.name}</span>
-                    <span className="font-mono-num text-[11px] font-bold text-sky-300 shrink-0">
-                      {c.sequence}
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 min-w-0">
+                    <span className="text-xs font-bold text-white min-w-0">{c.name}</span>
+                    <span className="font-mono-num text-[11px] font-bold text-sky-300">
+                      {c.keys}
                     </span>
                   </div>
                   <div className="text-[11px] text-stone-400 mt-0.5">{c.effect}</div>
@@ -257,10 +305,42 @@ export function MoveListModal({
   );
 }
 
+/** One row of the pause menu: a label and the choices beside it. */
+function PauseChoice<T extends string>({ label, value, options, tone, onPick }: {
+  label: string;
+  value: string;
+  options: readonly { id: T; label: string }[];
+  tone: string;
+  onPick: (id: T) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 min-w-0">
+      <span className="text-[13px] font-impact uppercase tracking-wider text-stone-200">{label}</span>
+      <div className="flex flex-wrap items-center gap-1">
+        {options.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            onClick={() => onPick(o.id)}
+            aria-pressed={value === o.id}
+            className={`px-2.5 py-1 rounded-md text-xs font-impact uppercase tracking-wider whitespace-nowrap cursor-pointer ${
+              value === o.id ? `${tone} text-stone-950 font-bold` : 'bg-stone-800 text-stone-200 hover:bg-stone-700 hover:text-white'
+            }`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function PauseModal({
   stage,
   weather,
   graphicsQuality,
+  place = 'duel',
+  online = false,
   onSetStage,
   onSetWeather,
   onSetGraphicsQuality,
@@ -273,6 +353,10 @@ export function PauseModal({
   stage: StageId;
   weather: WeatherId;
   graphicsQuality: GraphicsQuality;
+  /** The 5v5 has its own map, so there is no arena and no weather to choose. */
+  place?: 'duel' | 'rift';
+  /** An online match runs on for the others: nothing of the world can be changed or restarted. */
+  online?: boolean;
   onSetStage: (stage: StageId) => void;
   onSetWeather: (weather: WeatherId) => void;
   onSetGraphicsQuality: (quality: GraphicsQuality) => void;
@@ -282,102 +366,83 @@ export function PauseModal({
   onOpenSettings?: () => void;
   onTitle: () => void;
 }) {
-  const { isEn, stageLabel } = useI18n();
+  const { isEn, stageLabel, t } = useI18n();
+  const side = 'flex items-center justify-center gap-2 min-h-[42px] py-2 px-3 bg-stone-800 hover:bg-stone-700 text-white font-impact text-sm uppercase tracking-wide rounded-lg cursor-pointer text-center leading-tight';
   return (
     <div
-      className="fixed inset-0 z-30 flex items-center justify-center bg-black/70 p-4"
+      className="fixed inset-0 z-30 flex items-center justify-center bg-black/75 p-3 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
-      aria-label="Game Paused"
+      aria-label={isEn ? 'Game Paused' : 'Tạm Dừng'}
     >
-      <div className="w-full max-w-md bg-[#0f1422] border-2 border-amber-400 rounded-xl p-6 shadow-[0_10px_0_#07090f] flex flex-col gap-3">
-        <div className="text-center pb-2 border-b border-stone-800">
-          <h2 className="font-display text-3xl font-black text-amber-300 tracking-wider">
-            {isEn ? 'PAUSED' : 'TẠM DỪNG'}
+      <div className="relative w-full max-w-lg max-h-[94vh] overflow-y-auto overflow-x-hidden bg-[#0f1422] border-2 border-amber-400/90 rounded-2xl p-5 shadow-[0_18px_60px_rgba(0,0,0,0.85)] flex flex-col gap-3">
+        <button
+          type="button"
+          onClick={onResume}
+          aria-label={isEn ? 'Close Pause Menu' : 'Đóng Menu Tạm Dừng'}
+          className="absolute right-3.5 top-3.5 rounded-lg border border-stone-700 bg-stone-900/90 p-1.5 text-stone-300 hover:bg-stone-800 hover:text-white cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+        <div className="text-center pb-2 border-b border-stone-800 px-8">
+          <h2 className="font-display text-2xl sm:text-3xl font-black text-amber-300 tracking-wider">
+            {online ? (isEn ? 'MENU' : 'BẢNG CHỌN') : isEn ? 'PAUSED' : 'TẠM DỪNG'}
           </h2>
-          <p className="text-xs text-stone-400 mt-1">
-            Grand Line Duel 3D · {stageLabel(stage)}
+          <p className="text-[13px] text-stone-300 mt-0.5">
+            {online
+              ? isEn ? 'An online match does not stop: the battle goes on.' : 'Trận trực tuyến không dừng lại, giao tranh vẫn tiếp diễn.'
+              : place === 'rift' ? (isEn ? '5v5 against bots' : 'Trận 5v5 với bot') : stageLabel(stage)}
           </p>
         </div>
 
-        <div className="flex flex-col gap-2.5 py-2 border-b border-stone-800">
-          <div className="flex flex-col gap-1">
-            <span className="text-xs font-impact uppercase tracking-wider text-stone-300">
-              {isEn ? '3D Arena (5 Worlds)' : 'Sàn Đấu 3D (5 Thế Giới)'}
-            </span>
-            <div className="flex flex-wrap items-center gap-1">
-              {STAGE_ORDER.map((stId) => (
-                <button
-                  key={stId}
-                  type="button"
-                  onClick={() => onSetStage(stId)}
-                  className={`px-2 py-1 rounded text-[10px] font-impact uppercase tracking-wider cursor-pointer whitespace-nowrap ${
-                    stage === stId
-                      ? 'bg-amber-400 text-stone-950 font-bold'
-                      : 'bg-stone-800 text-stone-300 hover:text-white'
-                  }`}
-                >
-                  {stageLabel(stId)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-impact uppercase tracking-wider text-stone-300">
-              Weather
-            </span>
-            <div className="flex items-center gap-1">
-              {(
-                [
-                  { id: 'sunset', label: 'Sunset' },
-                  { id: 'storm', label: 'Storm' },
-                  { id: 'moonlight', label: 'Moon' },
-                ] as const
-              ).map((w) => (
-                <button
-                  key={w.id}
-                  type="button"
-                  onClick={() => onSetWeather(w.id)}
-                  className={`px-2 py-1 rounded text-[11px] font-impact uppercase tracking-wider cursor-pointer ${
-                    weather === w.id
-                      ? 'bg-sky-400 text-stone-950 font-bold'
-                      : 'bg-stone-800 text-stone-300 hover:text-white'
-                  }`}
-                >
-                  {w.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-impact uppercase tracking-wider text-stone-300">
-              Graphics
-            </span>
-            <div className="flex items-center gap-1">
-              {(
-                [
-                  { id: 'low', label: 'Low' },
-                  { id: 'medium', label: 'Med' },
-                  { id: 'high', label: 'High' },
-                ] as const
-              ).map((q) => (
-                <button
-                  key={q.id}
-                  type="button"
-                  onClick={() => onSetGraphicsQuality(q.id)}
-                  className={`px-2 py-1 rounded text-[11px] font-impact uppercase tracking-wider cursor-pointer ${
-                    graphicsQuality === q.id
-                      ? 'bg-emerald-400 text-stone-950 font-bold'
-                      : 'bg-stone-800 text-stone-300 hover:text-white'
-                  }`}
-                >
-                  {q.label}
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="flex flex-col gap-2.5 pb-3 border-b border-stone-800 min-w-0">
+          {place === 'duel' && !online && (
+            <>
+              <div className="flex flex-col gap-1.5 min-w-0">
+                <span className="text-[13px] font-impact uppercase tracking-wider text-stone-200">
+                  {isEn ? `3D Arena (${STAGE_ORDER.length} Worlds)` : `Sàn Đấu 3D (${STAGE_ORDER.length} Thế Giới)`}
+                </span>
+                <div className="flex flex-wrap items-center gap-1">
+                  {STAGE_ORDER.map((stId) => (
+                    <button
+                      key={stId}
+                      type="button"
+                      onClick={() => onSetStage(stId)}
+                      aria-pressed={stage === stId}
+                      className={`px-2 py-1 rounded-md text-[11px] font-impact uppercase tracking-wide cursor-pointer whitespace-nowrap ${
+                        stage === stId ? 'bg-amber-400 text-stone-950 font-bold' : 'bg-stone-800 text-stone-200 hover:bg-stone-700 hover:text-white'
+                      }`}
+                    >
+                      {stageLabel(stId)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <PauseChoice
+                label={isEn ? 'Weather' : 'Thời Tiết'}
+                value={weather}
+                tone="bg-sky-400"
+                onPick={onSetWeather}
+                options={[
+                  { id: 'sunset', label: t('modes.weatherSunset') },
+                  { id: 'storm', label: t('modes.weatherStorm') },
+                  { id: 'moonlight', label: t('modes.weatherMoon') },
+                ]}
+              />
+            </>
+          )}
+          <PauseChoice
+            label={isEn ? 'Graphics' : 'Đồ Họa'}
+            value={graphicsQuality as string}
+            tone="bg-emerald-400"
+            onPick={(q) => onSetGraphicsQuality(q as GraphicsQuality)}
+            options={[
+              { id: 'low', label: t('settings.qualLow') },
+              { id: 'medium', label: t('settings.qualMed') },
+              { id: 'high', label: t('settings.qualHigh') },
+              { id: 'ultra', label: t('settings.qualUltra') },
+            ]}
+          />
         </div>
 
         <button
@@ -386,231 +451,38 @@ export function PauseModal({
           className="flex items-center justify-center gap-2 py-3 px-4 bg-amber-500 hover:bg-amber-400 text-stone-950 font-impact text-base font-bold uppercase tracking-wider rounded-lg cursor-pointer"
         >
           <Play className="w-4 h-4" />
-          <span>Resume Battle</span>
+          <span>{isEn ? 'Resume Battle' : 'Tiếp Tục Trận Đấu'}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={onMoveList}
-          className="flex items-center justify-center gap-2 py-2.5 px-4 bg-stone-800 hover:bg-stone-700 text-white font-impact text-sm uppercase tracking-wider rounded-lg cursor-pointer"
-        >
-          <BookOpen className="w-4 h-4 text-amber-300" />
-          <span>Move List &amp; Combos</span>
-        </button>
-
-        {onOpenSettings && (
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="flex items-center justify-center gap-2 py-2.5 px-4 bg-stone-800 hover:bg-stone-700 text-white font-impact text-sm uppercase tracking-wider rounded-lg cursor-pointer"
-          >
-            <Settings className="w-4 h-4 text-cyan-300" />
-            <span>Cài Đặt &amp; Phím Tắt</span>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={onMoveList} className={side}>
+            <BookOpen className="w-4 h-4 shrink-0 text-amber-300" />
+            <span>{isEn ? 'Moves & Combos' : 'Chiêu & Combo'}</span>
           </button>
-        )}
-
-        <button
-          type="button"
-          onClick={onRestart}
-          className="flex items-center justify-center gap-2 py-2.5 px-4 bg-stone-800 hover:bg-stone-700 text-white font-impact text-sm uppercase tracking-wider rounded-lg cursor-pointer"
-        >
-          <RotateCcw className="w-4 h-4 text-sky-300" />
-          <span>Restart Match</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onTitle}
-          className="flex items-center justify-center gap-2 py-2.5 px-4 bg-stone-900 hover:bg-stone-800 text-stone-300 font-impact text-sm uppercase tracking-wider rounded-lg border border-stone-700 cursor-pointer"
-        >
-          <Home className="w-4 h-4" />
-          <span>Character Select</span>
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export function GameOverModal({
-  hud,
-  settlement,
-  adClaimed,
-  onClaimDoubleGoldAd,
-  onOpenWantedPoster,
-  onRematch,
-  onTitle,
-}: {
-  hud: HudSnapshot;
-  settlement?: MatchSettlementPayload | null;
-  adClaimed?: boolean;
-  onClaimDoubleGoldAd?: () => void;
-  onOpenWantedPoster?: () => void;
-  onRematch: () => void;
-  onTitle: () => void;
-}) {
-  const { isEn } = useI18n();
-  const p1Won = hud.winnerSlot === 1;
-  const winner = p1Won ? hud.p1 : hud.p2;
-  const rankMeta = settlement ? getBountyTierMeta(settlement.newRankTier) : null;
-
-  return (
-    <div
-      className="fixed inset-0 z-30 flex items-center justify-center bg-black/75 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={p1Won ? 'Victory' : 'Defeat'}
-    >
-      <div className="w-full max-w-lg bg-[#0f1422] border-2 border-amber-400 rounded-xl p-6 shadow-[0_10px_0_#07090f] flex flex-col items-center gap-3.5 text-center">
-        <div className="flex items-center gap-2 text-amber-300">
-          <Trophy className="w-7 h-7" />
-          <span className="font-impact text-sm uppercase tracking-[0.25em]">
-            {hud.mode === '2p_local'
-              ? `Player ${hud.winnerSlot} Wins`
-              : p1Won
-                ? isEn
-                  ? 'Grand Line Victory!'
-                  : 'Chiến Thắng Đại Hải Trình!'
-                : isEn
-                  ? 'Defeated at Sea'
-                  : 'Thất Bại Trên Biển'}
-          </span>
+          {onOpenSettings && (
+            <button type="button" onClick={onOpenSettings} className={side}>
+              <Settings className="w-4 h-4 shrink-0 text-cyan-300" />
+              <span>{isEn ? 'Settings & Keys' : 'Cài Đặt & Phím'}</span>
+            </button>
+          )}
+          {!online && (
+            <button type="button" onClick={onRestart} className={side}>
+              <RotateCcw className="w-4 h-4 shrink-0 text-sky-300" />
+              <span>{isEn ? 'Restart Match' : 'Đấu Lại'}</span>
+            </button>
+          )}
+          <button type="button" onClick={onTitle} data-testid="pause-leave" className={`${side} ${online ? 'col-span-2 !bg-rose-950/80 hover:!bg-rose-900 !text-rose-100 border border-rose-500/60' : ''}`}>
+            <Home className="w-4 h-4 shrink-0" />
+            <span>{online ? (isEn ? 'Leave to the lobby' : 'Rời Trận Về Sảnh') : isEn ? 'Back to Lobby' : 'Về Sảnh'}</span>
+          </button>
         </div>
-
-        <CharacterPortrait
-          id={winner.characterId}
-          isGear5={winner.characterId === 'luffy' && winner.peakFormName.includes('Gear 5')}
-          alt={`${winner.name} victory portrait`}
-          className="w-20 h-20 rounded-xl border-2 border-amber-400 shadow-[0_6px_0_#07090f]"
-        />
-
-        <div>
-          <h2 className="font-display text-2xl font-black text-white tracking-wide">
-            {winner.name}
-          </h2>
-          <p className="text-xs text-amber-300 font-semibold mt-0.5">
-            Dạng Đỉnh Cao: {winner.peakFormName}
+        {online && (
+          <p className="-mt-1 text-center text-[12.5px] leading-snug text-stone-300">
+            {place === 'rift'
+              ? isEn ? 'A bot plays for you while you are away. You can come back until the match ends.' : 'Bot đánh thay khi bạn vắng mặt. Bạn vào lại được cho tới khi trận kết thúc.'
+              : isEn ? 'Away for more than 15 seconds can cost you the match.' : 'Vắng mặt quá 15 giây có thể bị xử thua.'}
           </p>
-        </div>
-
-        <div className="w-full grid grid-cols-3 gap-2 py-2.5 border-y border-stone-800">
-          <div>
-            <div className="text-[10px] font-impact uppercase tracking-wider text-stone-400">
-              Tỷ Số Hiệp
-            </div>
-            <div className="font-mono-num text-lg font-bold text-white mt-0.5">
-              {hud.p1.roundsWon} – {hud.p2.roundsWon}
-            </div>
-          </div>
-          <div>
-            <div className="text-[10px] font-impact uppercase tracking-wider text-stone-400">
-              Sát Thương P1
-            </div>
-            <div className="font-mono-num text-lg font-bold text-amber-300 mt-0.5">
-              {Math.round(hud.p1.totalDamageDealt)}
-            </div>
-          </div>
-          <div>
-            <div className="text-[10px] font-impact uppercase tracking-wider text-stone-400">
-              Max Combo
-            </div>
-            <div className="font-mono-num text-lg font-bold text-sky-300 mt-0.5">
-              {hud.p1.maxCombo}
-            </div>
-          </div>
-        </div>
-
-        {settlement && (
-          <div className="w-full bg-[#151c2e] border border-stone-700 rounded-lg p-3 text-xs flex flex-col gap-1.5">
-            <div className="flex items-center justify-between tabular-nums">
-              <span className="text-stone-300">Mức Truy Nã Mới ({rankMeta?.titleVi}):</span>
-              <span className="font-bold text-amber-300">
-                ฿{formatBountyCompact(settlement.newBountyElo)} (
-                {settlement.bountyDelta >= 0
-                  ? `+${formatBountyCompact(settlement.bountyDelta)}`
-                  : `-${formatBountyCompact(Math.abs(settlement.bountyDelta))}`}
-                )
-              </span>
-            </div>
-            {settlement.rankedRpDelta !== undefined && settlement.newRankedRp !== undefined && (() => {
-              const rInfo = getRankFromRp(settlement.newRankedRp);
-              return (
-                <div className="flex items-center justify-between gap-2 rounded-md border border-amber-400/35 bg-black/35 px-2.5 py-1.5 tabular-nums">
-                  <div className="flex items-center gap-2">
-                    <RankEmblem rp={settlement.newRankedRp} size="sm" />
-                    <div className="text-left">
-                      <div className="font-bold text-white">
-                        {rInfo.titleVi} · {rInfo.metalVi} {rInfo.divisionLabel}
-                      </div>
-                      <div className="text-[11px] text-slate-400">
-                        Tổng {settlement.newRankedRp} RP
-                      </div>
-                    </div>
-                  </div>
-                  <span
-                    className={`font-mono text-sm font-black ${
-                      settlement.rankedRpDelta >= 0 ? 'text-emerald-300' : 'text-rose-400'
-                    }`}
-                  >
-                    {settlement.rankedRpDelta >= 0
-                      ? `+${settlement.rankedRpDelta} RP`
-                      : `${settlement.rankedRpDelta} RP`}
-                  </span>
-                </div>
-              );
-            })()}
-            <div className="flex items-center justify-between tabular-nums">
-              <span className="text-stone-300">Phần Thưởng Trận Đấu:</span>
-              <span className="font-bold text-emerald-300">
-                +{settlement.goldEarned} Vàng · +{settlement.passXpEarned} XP Pass
-                {settlement.vipBonusGold > 0 ? ` (VIP +${settlement.vipBonusGold})` : ''}
-                {settlement.mvpBonusGold > 0 ? ` (MVP +${settlement.mvpBonusGold})` : ''}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 mt-1">
-              {settlement.canDoubleGoldViaAd && !adClaimed && onClaimDoubleGoldAd && (
-                <button
-                  type="button"
-                  onClick={onClaimDoubleGoldAd}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold text-xs cursor-pointer whitespace-nowrap"
-                >
-                  <Coins className="w-3.5 h-3.5" />
-                  <span>Xem Quảng Cáo Nhận x2 Vàng (+{settlement.goldEarned})</span>
-                </button>
-              )}
-              {onOpenWantedPoster && (
-                <button
-                  type="button"
-                  onClick={onOpenWantedPoster}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-stone-800 hover:bg-stone-700 border border-amber-400/60 text-amber-200 font-bold text-xs cursor-pointer whitespace-nowrap"
-                >
-                  <Share2 className="w-3.5 h-3.5" />
-                  <span>Khoe Tấm Truy Nã PNG</span>
-                </button>
-              )}
-            </div>
-          </div>
         )}
-
-        <div className="w-full flex gap-3">
-          <button
-            type="button"
-            data-start="true"
-            onClick={onRematch}
-            className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-red-600 hover:bg-red-500 text-white border-2 border-amber-300 font-impact text-base font-bold uppercase tracking-wider rounded-lg cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span>{isEn ? 'Rematch' : 'Tái Đấu'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={onTitle}
-            className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-stone-800 hover:bg-stone-700 text-stone-100 font-impact text-base font-bold uppercase tracking-wider rounded-lg cursor-pointer"
-          >
-            <Home className="w-4 h-4" />
-            <span>{isEn ? '3D Lobby' : 'Về Sảnh 3D'}</span>
-          </button>
-        </div>
       </div>
     </div>
   );

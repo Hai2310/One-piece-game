@@ -1,0 +1,38 @@
+.role-ico { width: 1em; height: 1em; fill: currentColor; overflow: visible; }
+.role-ico .line, .role-ico .ring { fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; }
+.role-ico .ring { stroke-width: 5; }
+.role-ico .cut { fill: none; stroke: var(--cut, #0b1326); stroke-width: 1.9; stroke-linecap: round; }
+.role-ico .cut.wide { stroke-width: 3.4; stroke-linecap: butt; }
+
+.role-bar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.role-bar > button {
+  position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; height: 52px; padding: 0 12px 0 7px; text-align: left; cursor: pointer; overflow: hidden;
+  border-radius: 14px 5px 14px 5px; border: 1px solid color-mix(in srgb, var(--role) 26%, #1c2742);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--role) 15%, #0b1428), #0b1326 62%);
+  transition: transform .16s, border-color .16s, box-shadow .16s, background .16s;
+}
+.role-bar > button::after { content: ''; position: absolute; inset: auto 14px 0; height: 2px; border-radius: 2px; background: var(--role); transform: scaleX(0); transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
+.role-bar > button:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--role) 70%, transparent); }
+.role-bar > button:focus-visible { outline: 2px solid var(--role); outline-offset: 2px; }
+.role-bar > button[aria-pressed='true'] { border-color: var(--role); background: linear-gradient(100deg, color-mix(in srgb, var(--role) 44%, #0b1428), color-mix(in srgb, var(--role) 13%, #0b1326) 70%); box-shadow: 0 6px 22px color-mix(in srgb, var(--role) 26%, transparent), inset 0 1px 0 rgb(255 255 255 / .16); }
+.role-bar > button[aria-pressed='true']::after { transform: scaleX(1); }
+.role-crest { --cut: #101a33; flex: none; display: grid; place-items: center; width: 38px; height: 38px; font-size: 24px; color: var(--role); clip-path: polygon(50% 0, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%); background: linear-gradient(160deg, color-mix(in srgb, var(--role) 34%, #0c1530), #0a1122); transition: color .16s, background .16s, scale .16s; }
+.role-bar > button:hover .role-crest { scale: 1.07; }
+.role-bar > button[aria-pressed='true'] .role-crest { --cut: color-mix(in srgb, var(--role) 78%, #fff); color: #0b1326; background: linear-gradient(160deg, #fff, var(--role) 55%); }
+.role-name { min-width: 0; display: grid; line-height: 1.15; }
+.role-name b { font: 800 13px/1.2 var(--font-display, inherit); color: #f3f6ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.role-name small { font-size: 10.5px; font-weight: 600; color: color-mix(in srgb, var(--role) 55%, #aebbd4); font-variant-numeric: tabular-nums; }
+.role-bar > p { grid-column: 1 / -1; margin: -1px 0 0; padding-left: 10px; border-left: 3px solid var(--role); font-size: 12px; line-height: 1.35; color: #d5deef; animation: role-in .22s ease-out; }
+@keyframes role-in { from { opacity: 0; transform: translateX(-6px); } }
+
+.role-badge { --cut: rgb(6 10 22 / .85); display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px 0 4px; border-radius: 8px 3px 8px 3px; font-size: 13px; color: var(--role); background: rgb(6 10 22 / .82); border: 1px solid color-mix(in srgb, var(--role) 45%, transparent); }
+.role-badge b { font-size: 10px; font-weight: 800; color: #f1f5ff; white-space: nowrap; }
+
+@media (max-width: 1023px) {
+  .role-bar { display: flex; overflow-x: auto; scrollbar-width: none; flex-wrap: wrap; }
+  .role-bar > button { flex: 1 0 auto; height: 44px; padding-right: 10px; gap: 7px; }
+  .role-crest { width: 32px; height: 32px; font-size: 20px; }
+  .role-bar > p { flex-basis: 100%; }
+}
+@media (max-width: 1023px) and (max-height: 500px), (max-width: 640px) { .role-bar { flex-wrap: nowrap; } .role-bar > p { display: none; } }
+@media (prefers-reduced-motion: reduce) { .role-bar > button, .role-bar > button::after, .role-crest { transition: none; } .role-bar > p { animation: none; } }

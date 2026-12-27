@@ -1,0 +1,69 @@
+.rc { pointer-events: auto; position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: radial-gradient(90% 60% at 50% 0, #1b2750 0, #0a1024 60%, #060a16 100%); color: #dfe7ff; }
+.rc-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px clamp(14px, 2vw, 28px); border-bottom: 1px solid rgb(251 191 36 / .22); background: rgb(8 13 30 / .75); }
+.rc-top h1 { font: 700 clamp(18px, 1.7vw, 26px)/1.2 var(--font-display); text-transform: uppercase; letter-spacing: .03em; color: #fff; }
+.rc-btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 13px; border-radius: 10px; border: 1px solid rgb(251 191 36 / .4); background: rgb(251 191 36 / .08); color: #ffe3a1; font: 700 12.5px/1.2 var(--font-body); white-space: nowrap; cursor: pointer; }
+.rc-btn:hover { background: #fbbf24; color: #1a1206; }
+.rc-btn svg { width: 15px; height: 15px; }
+.rc-body { flex: 1; min-height: 0; overflow-y: auto; width: 100%; max-width: 1480px; margin: 0 auto; padding: 14px clamp(14px, 2vw, 28px) 22px; display: flex; flex-direction: column; gap: 10px; }
+.rc-body > * { flex: none; }
+.rc-heads { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; }
+.rc-heads > section { display: flex; align-items: center; gap: 18px; min-height: 128px; padding: 14px 20px; border-radius: 16px; border: 1px solid rgb(148 163 214 / .22); background: rgb(14 21 46 / .8); }
+.rc-heads h2 { display: flex; align-items: center; gap: 8px; font: 700 clamp(16px, 1.5vw, 22px)/1.25 var(--font-display); color: #fff; }
+.rc-heads h2 svg { width: 18px; height: 18px; color: #7dd3fc; }
+.rc-heads p { margin: 6px 0; font: 500 13px/1.45 var(--font-body); color: #aebbdf; }
+.rc-heads section > div { flex: 1; min-width: 0; }
+.rc-claim { position: relative; flex-wrap: wrap; }
+.rc-claim.is-ready { border-color: #fbbf24; background: linear-gradient(110deg, #5a3407 0, #2a1a10 45%, #131936 100%); box-shadow: 0 0 34px rgb(251 191 36 / .22); }
+.rc-claim.is-ready > svg { animation: rc-hop 1.5s ease-in-out infinite; }
+.rc-claim.is-ready > div { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 18px; }
+.rc-claim.is-ready h2 { grid-column: 1; }
+.rc-claim.is-ready .rc-loot { grid-column: 1; justify-content: flex-start; font-size: 17px; }
+.rc-open { grid-column: 2; grid-row: 1 / span 2; padding: 13px 26px; border: 0; border-radius: 12px; background: linear-gradient(180deg, #ffe08a, #f59e0b); color: #241503; font: 700 17px/1.1 var(--font-display); text-transform: uppercase; white-space: nowrap; cursor: pointer; box-shadow: 0 8px 22px rgb(245 158 11 / .35); }
+.rc-open:hover { filter: brightness(1.08); }
+.rc-open:disabled { opacity: .6; cursor: default; }
+.rc-note { flex-basis: 100%; color: #fda4af !important; }
+.rc-bar { height: 10px; margin-top: 10px; border-radius: 99px; background: #070c1c; border: 1px solid rgb(148 163 214 / .25); overflow: hidden; }
+.rc-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f59e0b, #fde68a); }
+.rc-loot { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 12px; font: 700 14px/1.3 var(--font-mono); color: #ffe3a1; }
+.rc-loot span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.rc-loot .is-gem { color: #9be8ff; }
+.rc-ico { width: 1.25em; height: 1.25em; }
+.rc-month .rc-loot { justify-content: flex-start; }
+.rc-body h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-top: 4px; font: 700 clamp(15px, 1.3vw, 19px)/1.25 var(--font-display); text-transform: uppercase; color: #fff; }
+.rc-body h3 small { font: 500 12.5px/1.4 var(--font-body); text-transform: none; color: #9fadd4; }
+.rc-tiers, .rc-marks { display: grid; gap: 10px; }
+.rc-tiers { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.rc-marks { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.rc-tiers > div, .rc-marks > div { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 5px; padding: 10px 8px; border-radius: 14px; border: 1px solid rgb(148 163 214 / .18); background: rgb(12 18 40 / .85); text-align: center; }
+.rc-tiers > div { background: linear-gradient(180deg, color-mix(in srgb, var(--c) 20%, #0c1228) 0, #0b1126 75%); }
+.rc-tiers > .is-now { border-color: #fbbf24; box-shadow: 0 0 0 1px #fbbf24, 0 0 24px rgb(251 191 36 / .25); }
+.rc-tiers b { font: 700 15px/1.2 var(--font-display); color: #fff; }
+.rc-tiers em, .rc-marks em { display: inline-flex; align-items: center; gap: 4px; font: 600 12px/1.3 var(--font-body); color: #9fadd4; }
+.rc-marks em svg { width: 12px; height: 12px; }
+.rc-marks strong { display: inline-flex; align-items: center; gap: 5px; font: 700 17px/1.1 var(--font-display); color: #ffd873; }
+.rc-marks strong svg { width: 14px; height: 14px; fill: currentColor; }
+.rc-marks .is-done { opacity: .72; }
+.rc-marks .is-done em { color: #86efac; }
+.rc-marks .is-ready { border-color: #fbbf24; background: linear-gradient(180deg, #55340b, #17142c); }
+.rc-marks .is-ready em { color: #ffe08a; }
+@keyframes rc-hop { 0%, 60%, 100% { transform: none; } 72% { transform: translateY(-7px) rotate(-4deg); } 84% { transform: translateY(0) rotate(3deg); } }
+@media (max-width: 900px) {
+  .rc-heads { grid-template-columns: 1fr; }
+  .rc-tiers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rc-marks { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 1500px) and (min-height: 800px) {
+  .rc-body { padding-top: 24px; gap: 16px; }
+  .rc-heads > section { min-height: 170px; }
+  .rc-tiers > div, .rc-marks > div { padding: 18px 10px; gap: 9px; }
+  .rc-loot { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .rc-claim.is-ready > svg { animation: none; } }
+@media (min-width: 1000px) and (max-height: 700px) {
+  .rc-top { padding-block: 6px; }
+  .rc-body { gap: 8px; padding-block: 10px 14px; }
+  .rc-heads > section { min-height: 96px; padding-block: 8px; }
+  .rc-heads > section > svg { width: 64px; height: 64px; }
+  .rc-tiers > div, .rc-marks > div { padding-block: 7px; gap: 3px; }
+  .rc-marks > div > svg { width: 36px; height: 36px; }
+}
