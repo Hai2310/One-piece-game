@@ -103,7 +103,7 @@ type PowerHero = RenownInput & { fighterId: FighterId; level: number; items: rea
 export const powerOf = (h: PowerHero): HeroPower => heroPower({ ...h, tier: rankOf(h.fighterId) });
 
 /** Score board: how strong a hero is right now, against the strongest one in the match, and where it comes from. */
-export function PowerBar({ hero, top, en }: { hero: PowerHero; top: number; en: boolean }) {
+export function PowerBar({ hero, top, en, plain = false }: { hero: PowerHero; top: number; en: boolean; plain?: boolean }) {
   const power = powerOf(hero);
   const title = [
     `${en ? 'Strength' : 'Sức mạnh'} ${power.total} (${en ? 'every hero starts from 100' : 'gốc 100'})`,
@@ -118,15 +118,15 @@ export function PowerBar({ hero, top, en }: { hero: PowerHero; top: number; en: 
         ))}
       </span>
       <span className={`shrink-0 font-mono-num text-[10.5px] font-black tabular-nums ${power.total >= top ? 'text-amber-300' : 'text-slate-200'}`}>
-        💪{power.total}
+        {!plain && '💪'}{power.total}
       </span>
     </div>
   );
 }
-export function PowerLegend({ en }: { en: boolean }) {
+export function PowerLegend({ en, plain = false }: { en: boolean; plain?: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px] font-bold text-slate-300">
-      <span>💪 {en ? 'Strength' : 'Sức mạnh'}:</span>
+      <span>{!plain && '💪 '}{en ? 'Strength' : 'Sức mạnh'}</span>
       {POWER_PARTS.map((part) => (
         <span key={part.key} className="inline-flex items-center gap-1">
           <i className="h-2 w-2 rounded-sm" style={{ background: part.color }} />
