@@ -33,6 +33,13 @@ html:not(.is-in) .only-in,html.is-in .only-out{display:none}
 .nav a:hover,.top-end>a:not(.btn):hover{color:var(--foam);background:rgba(150,185,230,.1)}
 .nav a[aria-current]{color:var(--gold)}
 .top-end{display:flex;align-items:center;gap:4px}.top-end .btn{margin-left:8px}
+.site-languages{display:flex;align-items:center;padding:3px;background:var(--deep);border:1px solid var(--line);border-radius:10px}
+.site-languages a{display:grid;place-items:center;width:38px;height:32px;border-radius:7px;text-decoration:none;color:var(--mist);font:800 13px/1 var(--body)}
+.site-languages a:hover{background:var(--hull2);color:var(--foam)}
+.site-languages a[aria-current]{background:var(--gold);color:var(--gold-ink)}
+.site-languages a:focus-visible{outline:2px solid var(--gem);outline-offset:1px}
+@media(max-width:530px){.top .brand span{display:none}.top.top{gap:6px;padding-inline:8px}.top .top-end .btn{margin-left:2px;padding-inline:10px;font-size:14px}.site-languages a{width:32px}}
+@media(max-width:360px){.top-end .btn svg{display:none}}
 .is-in .top-end .login{display:none}
 .menu{display:none;position:relative}
 .menu summary{list-style:none;width:44px;height:44px;display:grid;place-content:center;gap:5px;cursor:pointer}.menu summary::-webkit-details-marker{display:none}

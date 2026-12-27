@@ -127,7 +127,15 @@ function Doc({ spec, shell }: { spec: PageSpec; shell: SiteShell }) {
           </a>
           <nav className="nav" aria-label={t('Trang chính', 'Main')}>{links}</nav>
           <div className="top-end">
-            <a className="lang" href={path[other]} hrefLang={other} lang={other} data-lang={other}>{other === 'en' ? 'English' : 'Tiếng Việt'}</a>
+            <nav className="site-languages" aria-label={t('Ngôn ngữ', 'Language')}>
+              {(['en', 'vi'] as const).map(code => (
+                <a key={code} href={path[code]} hrefLang={code} lang={code} data-lang={code}
+                  aria-label={code === 'en' ? 'English' : 'Tiếng Việt'}
+                  aria-current={lang === code ? 'page' : undefined}>
+                  {code === 'en' ? 'EN' : 'VN'}
+                </a>
+              ))}
+            </nav>
             <a className="login only-out" href="/login">{t('Đăng nhập', 'Log in')}</a>
             <a className="btn" href="/play"><Play /><span className="only-out">{t('Chơi ngay', 'Play now')}</span><span className="only-in">{t('Vào game', 'Enter game')}</span></a>
           </div>
