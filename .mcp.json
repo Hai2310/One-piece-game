@@ -1,0 +1,30 @@
+{
+  "mcpServers": {
+    "blender-mcp": {
+      "type": "stdio",
+      "command": "/home/mhai/.local/bin/mcp-for-blender",
+      "args": ["--port", "9877"],
+      "env": {
+        "BLENDER_HOST": "localhost",
+        "BLENDER_PORT": "9877"
+      }
+    },
+    "blender-mcp-ultra": {
+      "type": "stdio",
+      "command": "/home/mhai/.local/bin/blender-mcp",
+      "args": ["--mode", "stdio"],
+      "env": {
+        "BLENDER_HOST": "localhost",
+        "BLENDER_PORT": "9876"
+      }
+    },
+    "tripo": {
+      "type": "http",
+      "url": "https://msapi.tripo3d.ai/mcp"
+    },
+    "cloudflare": {
+      "type": "http",
+      "url": "https://mcp.cloudflare.com/mcp"
+    }
+  }
+}

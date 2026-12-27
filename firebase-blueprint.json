@@ -18,7 +18,7 @@
         },
         "bountyElo": {
           "type": "number",
-          "description": "Current Bounty ELO in Berry (starts at 30,000,000)"
+          "description": "Current Bounty ELO in Berry (starts at 1,000,000)"
         },
         "highestBounty": {
           "type": "number"
