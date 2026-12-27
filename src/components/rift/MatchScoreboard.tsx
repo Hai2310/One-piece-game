@@ -1,12 +1,13 @@
 import { memo, useState } from 'react';
 import { Anchor, ArrowDownWideNarrow, Coins, Crown, Flag, Shield, Swords, Trophy, X, Zap } from 'lucide-react';
-import { MOBA_ITEM_MAP, MOBA_MAP_CONFIG, MOBA_MAP_THEMES } from '../../../shared/combatConstants';
+import { MOBA_SUMMONER_SPELL_MAP, MOBA_ITEM_MAP, MOBA_MAP_CONFIG, MOBA_MAP_THEMES } from '../../../shared/combatConstants';
 import type { MobaHeroNetState } from '../../../shared/protocol';
 import type { MobaRiftHudSnapshot } from '../../game/types';
 import type { AppLanguage } from '../../i18n';
 import { getShortFighterName } from '../../i18n/catalogLocalization';
 import { CharacterPortrait } from '../FighterEmblem';
 import { MobaItemArtSvg } from '../MobaItemArtwork';
+import { SpellIcon } from '../DraftIcons';
 import { PlayerTag } from '../TeamChat';
 import { PowerBar, PowerLegend } from '../TierEdge';
 import { TowerSigil } from '../RiftScore';
@@ -31,6 +32,7 @@ export const MatchScoreboard = memo(function MatchScoreboard({
   onSurrenderVote?: (vote: 'yes' | 'no') => void;
 }) {
   const [sort, setSort] = useState<ScoreboardSort>('gold');
+  const [detailUid, setDetailUid] = useState<string | null>(null);
   const map = MOBA_MAP_THEMES.find(map => map.id === match.mapTheme) ?? MOBA_MAP_THEMES[0];
   const teams = ([1, 2] as const).map(team => {
     const heroes = orderScoreboard(match.heroes.filter(hero => hero.team === team), sort);
@@ -60,6 +62,12 @@ export const MatchScoreboard = memo(function MatchScoreboard({
   const goldHelp = en ? 'Gold in inventory + current equipment value' : 'Vàng đang có + giá trị trang bị đang mang';
 
   const row = (hero: MobaHeroNetState, index: number) => {
+    const spell = hero.summonerSpellId && MOBA_SUMMONER_SPELL_MAP[hero.summonerSpellId];
+    const name = spell ? (en ? spell.nameEn : spell.nameVi) : (en ? 'Unknown' : 'Chưa rõ');
+    const cooldown = hero.team === match.localTeam && hero.summonerCooldownSec != null
+      ? Math.max(0, Math.ceil(hero.summonerCooldownSec)) : null;
+    const state = cooldown === null ? (en ? 'Spell' : 'Bổ trợ') : cooldown ? `${cooldown}s` : (en ? 'Ready' : 'Sẵn sàng');
+    const expanded = detailUid === hero.uid;
     const mine = hero.uid === match.localUid;
     const leading = hero.uid === richest?.uid && scoreboardGold(hero) > 0;
     return <li key={hero.uid} className="ms-player" data-local={mine} data-leading={leading}
@@ -83,6 +91,18 @@ export const MatchScoreboard = memo(function MatchScoreboard({
             </div>
             <span className="ms-hero-name">{getShortFighterName(hero.fighterId, lang)}</span>
           </div>
+          <button type="button" className="ms-spell" aria-expanded={expanded}
+            disabled={!spell} data-cooling={Boolean(cooldown)}
+            aria-label={`${en ? 'Summoner spell' : 'Bổ trợ'} · ${name} · ${state}`}
+            title={spell ? `${name} · ${en ? spell.descEn : spell.descVi}` : name}
+            style={{ color: spell?.accentHex }}
+            onClick={() => setDetailUid(expanded ? null : hero.uid)}>
+            <span className="ms-spell-art">
+              {spell ? <SpellIcon key={spell.id} id={spell.id} accentHex={spell.accentHex} size={34} /> : '?'}
+              {!!cooldown && <b>{cooldown}</b>}
+            </span>
+            <span className="ms-spell-label">{name}<small>{state}</small></span>
+          </button>
           <div className="ms-kda" title={en ? 'Kills / Deaths / Assists' : 'Hạ gục / Bị hạ / Hỗ trợ'}>
             <b>{hero.kills}<i>/</i><span>{hero.deaths}</span><i>/</i>{hero.assists}</b><small>K / D / A</small>
           </div>
@@ -91,6 +111,10 @@ export const MatchScoreboard = memo(function MatchScoreboard({
             <small>{en ? 'Available' : 'Đang có'} <span>{number(hero.gold)}</span></small>
           </div>
         </div>
+        {expanded && spell && <div className="ms-spell-info">
+          <strong style={{ color: spell.accentHex }}>{name} · {spell.cooldownSec}s</strong>{' '}
+          {en ? spell.descEn : spell.descVi}
+        </div>}
         <div className="ms-player-details">
           <div className="ms-items" aria-label={en ? 'Equipment' : 'Trang bị'}>
             {Array.from({ length: 6 }, (_, index) => {

@@ -1,5 +1,5 @@
 .ms-backdrop { --ms-gold:#f5ce78; --ms-blue:#62d8ef; --ms-red:#ff879c; position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(2,6,15,.88);pointer-events:auto;color:#e8edf5;font-family:"Plus Jakarta Sans",sans-serif; }
-.ms-panel { position:relative;display:flex;flex-direction:column;width:min(1180px,100%);max-height:96dvh;overflow:hidden;border:1px solid #9c7c43;border-radius:20px;background:#080e1b;box-shadow:0 32px 100px #000c,0 0 0 4px #d6ad4a0b; }
+.ms-panel { position:relative;display:flex;flex-direction:column;width:min(1480px,100%);max-height:96dvh;overflow:hidden;border:1px solid #9c7c43;border-radius:20px;background:#080e1b;box-shadow:0 32px 100px #000c,0 0 0 4px #d6ad4a0b; }
 .ms-panel::before { content:"";position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,#ffe5a5,transparent);pointer-events:none; }
 .ms-header { display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:17px 22px 14px;background:radial-gradient(ellipse at 50% 0,#b2954b16,transparent 65%),#0c1423;border-bottom:1px solid #ffffff0c; }
 .ms-title { min-width:0; }
@@ -193,4 +193,58 @@
   .ms-panel[data-short="true"] .ms-team ol { gap:5px; }
   .ms-panel[data-short="true"] .ms-team-heading { padding-top:0;padding-bottom:6px; }
   .ms-panel[data-short="true"] .ms-footer { padding-top:7px;padding-bottom:7px; }
+}
+
+/* Keep the spell column aligned even as gold and K/D/A change. */
+.ms-spell {
+  display:flex;align-items:center;gap:7px;flex:0 0 102px;padding:3px;text-align:left;
+  border-radius:9px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);
+  background:linear-gradient(105deg,color-mix(in srgb,currentColor 14%,#08111e),#08111e99);
+  cursor:pointer;
+}
+.ms-spell:is(:hover,:focus-visible,[aria-expanded="true"]) {
+  border-color:currentColor;box-shadow:0 0 10px color-mix(in srgb,currentColor 18%,transparent);
+}
+.ms-spell-art { position:relative;display:grid;place-items:center;width:34px;height:34px; }
+.ms-spell-art>span { border-radius:6px;border-width:1px; }
+.ms-spell-art>b { position:absolute;inset:0;border-radius:6px;background:#030818b8;color:white;display:grid;place-items:center;font:800 12px monospace; }
+.ms-spell-label { font-size:10px;font-weight:800;line-height:1.35;white-space:nowrap; }
+.ms-spell-label small { display:block;color:#aabbd0;font-size:8px;font-weight:600; }
+.ms-spell[data-cooling="true"] small { color:#ffbc85; }
+.ms-spell-info { margin-top:6px;padding:6px 9px;border-left:2px solid var(--team);background:#030a1699;color:#cbd8e8;font-size:11px;line-height:1.5; }
+.ms-spell-info strong { margin-right:5px; }
+@media (min-width:851px) and (max-width:1050px), (max-width:520px) {
+  .ms-spell { flex:0 0 auto;padding:1px;border-radius:8px; }
+  .ms-spell-label { display:none; }
+}
+
+.ms-team { container-type:inline-size; }
+.ms-panel .ms-team .ms-portrait { width:clamp(36px,8.5cqw,54px);height:clamp(36px,8.5cqw,54px); }
+.ms-panel .ms-team .ms-item { width:clamp(22px,5.6cqw,36px);height:clamp(22px,5.6cqw,36px);border-radius:7px; }
+.ms-name,.ms-kda>b { font-size:clamp(12px,2.65cqw,16px); }
+.ms-hero-name { font-size:clamp(10px,2.2cqw,13px);color:#b3c4dd; }
+.ms-level,.ms-status,.ms-gold>small,.ms-spell-label small { font-size:clamp(9px,1.85cqw,11px); }
+.ms-gold>small,.ms-kda>small { color:#a2b5cf; }
+.ms-kda>small { font-size:9px; }
+.ms-kda>b>span { color:#ffa2af; }
+.ms-gold>b { font-size:clamp(14px,3cqw,19px); }
+.ms-detail-stats,.ms-team-heading>div { color:#bfd0e7;font-size:clamp(10px,2.05cqw,13px); }
+.ms-detail-stats svg { width:14px;height:14px; }
+.ms-team-heading h3,.ms-spell-label { font-size:clamp(11px,2.3cqw,14px); }
+.ms-spell { flex-basis:clamp(114px,21cqw,138px); }
+.ms-spell-info { font-size:13px; }
+.ms-power [data-testid="hero-power"]>span:last-child { font-size:10px; }
+.ms-power [data-testid="hero-power"]>span:first-child { height:5px; }
+@media(min-width:650px) { .ms-sort button { font-size:12px; } }
+@container (max-width:490px) {
+  .ms-spell { flex-basis:auto; }
+  .ms-spell-label { display:none; }
+  .ms-player-main { gap:6px; }
+  .ms-player-details { display:grid;grid-template-columns:1fr auto;gap:5px; }
+  .ms-detail-stats { grid-row:2;grid-column:1/-1;justify-content:flex-start;gap:16px;font-size:11px; }
+}
+@container (max-width:345px) {
+  .ms-player .ms-rank { display:none; }
+  .ms-player-main { flex-wrap:wrap; }
+  .ms-identity { min-width:80px; }
 }
