@@ -1,0 +1,392 @@
+{
+  "heroes": {
+    "luffy": {
+      "engine": "aivisspeech",
+      "mood": "hot",
+      "aivis_model": "澤原 玄二郎",
+      "voicevox_speaker": null,
+      "written": 0,
+      "skipped": 37,
+      "duration_sec": 0.0
+    },
+    "kaido": {
+      "engine": "aivisspeech",
+      "mood": "brute",
+      "aivis_model": "阿井田 茂",
+      "voicevox_speaker": null,
+      "written": 0,
+      "skipped": 44,
+      "duration_sec": 0.0
+    },
+    "zoro": {
+      "engine": "voicevox",
+      "mood": "cool",
+      "aivis_model": null,
+      "voicevox_speaker": 40,
+      "written": 37,
+      "skipped": 0,
+      "duration_sec": 30.89
+    },
+    "robin_pre_ts": {
+      "engine": "aivisspeech",
+      "mood": "soft",
+      "aivis_model": "まお",
+      "voicevox_speaker": null,
+      "written": 0,
+      "skipped": 30,
+      "duration_sec": 0.0
+    },
+    "zoro_pre_ts": {
+      "engine": "voicevox",
+      "mood": "cool",
+      "aivis_model": null,
+      "voicevox_speaker": 40,
+      "written": 37,
+      "skipped": 0,
+      "duration_sec": 25.34
+    },
+    "sanji": {
+      "engine": "voicevox",
+      "mood": "cool",
+      "aivis_model": null,
+      "voicevox_speaker": 100,
+      "written": 37,
+      "skipped": 0,
+      "duration_sec": 32.49
+    },
+    "sanji_pre_ts": {
+      "engine": "voicevox",
+      "mood": "cool",
+      "aivis_model": null,
+      "voicevox_speaker": 100,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 26.03
+    },
+    "nami_storm": {
+      "engine": "aivisspeech",
+      "mood": "lady",
+      "aivis_model": "みちのくあいり",
+      "voicevox_speaker": null,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 24.92
+    },
+    "chopper_pre_ts": {
+      "engine": "voicevox",
+      "mood": "bounce",
+      "aivis_model": null,
+      "voicevox_speaker": 12,
+      "written": 37,
+      "skipped": 0,
+      "duration_sec": 26.67
+    },
+    "chopper_monster": {
+      "engine": "voicevox",
+      "mood": "hot",
+      "aivis_model": null,
+      "voicevox_speaker": 34,
+      "written": 37,
+      "skipped": 0,
+      "duration_sec": 38.32
+    },
+    "robin_bloom": {
+      "engine": "voicevox",
+      "mood": "soft",
+      "aivis_model": null,
+      "voicevox_speaker": 17,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 27.5
+    },
+    "franky_pre_ts": {
+      "engine": "voicevox",
+      "mood": "hot",
+      "aivis_model": null,
+      "voicevox_speaker": 39,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 26.16
+    },
+    "jinbe_tide": {
+      "engine": "voicevox",
+      "mood": "elder",
+      "aivis_model": null,
+      "voicevox_speaker": 13,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 24.27
+    },
+    "smoker_white": {
+      "engine": "voicevox",
+      "mood": "cool",
+      "aivis_model": null,
+      "voicevox_speaker": 101,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 30.83
+    },
+    "enel_god": {
+      "engine": "voicevox",
+      "mood": "proud",
+      "aivis_model": null,
+      "voicevox_speaker": 122,
+      "written": 37,
+      "skipped": 0,
+      "duration_sec": 33.29
+    },
+    "magellan_venom": {
+      "engine": "voicevox",
+      "mood": "brute",
+      "aivis_model": null,
+      "voicevox_speaker": 88,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 32.62
+    },
+    "marco_phoenix": {
+      "engine": "voicevox",
+      "mood": "cool",
+      "aivis_model": null,
+      "voicevox_speaker": 121,
+      "written": 37,
+      "skipped": 0,
+      "duration_sec": 30.6
+    },
+    "doflamingo_string": {
+      "engine": "voicevox",
+      "mood": "wild",
+      "aivis_model": null,
+      "voicevox_speaker": 123,
+      "written": 37,
+      "skipped": 0,
+      "duration_sec": 41.12
+    },
+    "kizaru_light": {
+      "engine": "voicevox",
+      "mood": "proud",
+      "aivis_model": null,
+      "voicevox_speaker": 52,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 23.63
+    },
+    "aokiji_frost": {
+      "engine": "voicevox",
+      "mood": "soft",
+      "aivis_model": null,
+      "voicevox_speaker": 99,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 24.37
+    },
+    "katakuri_mochi": {
+      "engine": "voicevox",
+      "mood": "cool",
+      "aivis_model": null,
+      "voicevox_speaker": 101,
+      "written": 37,
+      "skipped": 0,
+      "duration_sec": 36.11
+    },
+    "lucci_cp0": {
+      "engine": "voicevox",
+      "mood": "cool",
+      "aivis_model": null,
+      "voicevox_speaker": 21,
+      "written": 37,
+      "skipped": 0,
+      "duration_sec": 24.17
+    },
+    "sengoku_buddha": {
+      "engine": "voicevox",
+      "mood": "elder",
+      "aivis_model": null,
+      "voicevox_speaker": 53,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 26.23
+    },
+    "shanks_crimson": {
+      "engine": "voicevox",
+      "mood": "cool",
+      "aivis_model": null,
+      "voicevox_speaker": 118,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 20.25
+    },
+    "roger_king": {
+      "engine": "voicevox",
+      "mood": "hot",
+      "aivis_model": null,
+      "voicevox_speaker": 51,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 18.6
+    },
+    "law_surgeon": {
+      "engine": "aivisspeech",
+      "mood": "cool",
+      "aivis_model": "Lux",
+      "voicevox_speaker": null,
+      "written": 0,
+      "skipped": 30,
+      "duration_sec": 0.0
+    },
+    "brook_pre_ts": {
+      "engine": "aivisspeech",
+      "mood": "elder",
+      "aivis_model": "TANAKA",
+      "voicevox_speaker": null,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 27.95
+    },
+    "brook_soul": {
+      "engine": "aivisspeech",
+      "mood": "elder",
+      "aivis_model": "TANAKA",
+      "voicevox_speaker": null,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 23.7
+    },
+    "garp_fist": {
+      "engine": "aivisspeech",
+      "mood": "elder",
+      "aivis_model": "TANAKA",
+      "voicevox_speaker": null,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 25.82
+    },
+    "blackbeard_dark": {
+      "engine": "aivisspeech",
+      "mood": "wild",
+      "aivis_model": "TANAKA",
+      "voicevox_speaker": null,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 28.15
+    },
+    "usopp_sogeking": {
+      "engine": "aivisspeech",
+      "mood": "hot",
+      "aivis_model": "kokuren_voice",
+      "voicevox_speaker": null,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 20.71
+    },
+    "usopp_snipe": {
+      "engine": "aivisspeech",
+      "mood": "hot",
+      "aivis_model": "kokuren_voice",
+      "voicevox_speaker": null,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 18.18
+    },
+    "bigmom_soul": {
+      "engine": "aivisspeech",
+      "mood": "proud",
+      "aivis_model": "らせつん",
+      "voicevox_speaker": null,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 34.44
+    },
+    "fujitora_gravity": {
+      "engine": "aivisspeech",
+      "mood": "soft",
+      "aivis_model": "ろてじん（長老ボイス）",
+      "voicevox_speaker": null,
+      "written": 37,
+      "skipped": 0,
+      "duration_sec": 40.37
+    },
+    "rayleigh_dark": {
+      "engine": "aivisspeech",
+      "mood": "elder",
+      "aivis_model": "ろてじん（長老ボイス）",
+      "voicevox_speaker": null,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 30.68
+    },
+    "franky_cyborg": {
+      "engine": "aivisspeech",
+      "mood": "hot",
+      "aivis_model": "六弦エレキ",
+      "voicevox_speaker": null,
+      "written": 37,
+      "skipped": 0,
+      "duration_sec": 30.07
+    },
+    "nami_pre_ts": {
+      "engine": "aivisspeech",
+      "mood": "bounce",
+      "aivis_model": "凛音エル",
+      "voicevox_speaker": null,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 21.85
+    },
+    "boa_empress": {
+      "engine": "aivisspeech",
+      "mood": "proud",
+      "aivis_model": "凛音エル",
+      "voicevox_speaker": null,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 23.34
+    },
+    "luffy_post_ts": {
+      "engine": "aivisspeech",
+      "mood": "hot",
+      "aivis_model": "澤原 玄二郎",
+      "voicevox_speaker": null,
+      "written": 58,
+      "skipped": 0,
+      "duration_sec": 66.77
+    },
+    "ace_flame": {
+      "engine": "aivisspeech",
+      "mood": "hot",
+      "aivis_model": "澤原 玄二郎",
+      "voicevox_speaker": null,
+      "written": 37,
+      "skipped": 0,
+      "duration_sec": 26.14
+    },
+    "akainu_magma": {
+      "engine": "aivisspeech",
+      "mood": "brute",
+      "aivis_model": "阿井田 茂",
+      "voicevox_speaker": null,
+      "written": 30,
+      "skipped": 0,
+      "duration_sec": 23.1
+    },
+    "loki_elbaf": {
+      "engine": "aivisspeech",
+      "mood": "brute",
+      "aivis_model": "阿井田 茂",
+      "voicevox_speaker": null,
+      "written": 44,
+      "skipped": 0,
+      "duration_sec": 35.39
+    },
+    "whitebeard_quake": {
+      "engine": "aivisspeech",
+      "mood": "brute",
+      "aivis_model": "阿井田 茂",
+      "voicevox_speaker": null,
+      "written": 37,
+      "skipped": 0,
+      "duration_sec": 30.79
+    }
+  },
+  "updated_at": "2026-12-26T22:25:36Z"
+}
