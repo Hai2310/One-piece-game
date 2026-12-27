@@ -296,8 +296,9 @@ app.use(
   })
 );
 
-const OFFICIAL_PRIMARY_DOMAIN = 'grandline.voxadub.indevs.in';
+const OFFICIAL_PRIMARY_DOMAIN = 'grandbattleground.online';
 const LEGACY_REDIRECT_DOMAINS: ReadonlySet<string> = new Set([
+  'www.grandbattleground.online',
   'onepiece.voxadub.indevs.in',
   'grandlineduel.voxadub.indevs.in',
 ]);

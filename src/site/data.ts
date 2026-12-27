@@ -20,7 +20,7 @@ import {
 
 export type Lang = 'vi' | 'en';
 export const LANGS: readonly Lang[] = ['vi', 'en'];
-export const SITE = 'https://grandline.voxadub.indevs.in';
+export const SITE = 'https://grandbattleground.online';
 export const SITE_NAME = 'Grand Battle Grounds';
 /** Raise it when a file of public/assets/site changes: they are kept for a year. */
 export const MEDIA = '/assets/site';
