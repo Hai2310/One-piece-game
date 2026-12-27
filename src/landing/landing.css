@@ -1,0 +1,916 @@
+/* ==========================================================================
+   GRAND BATTLE GROUNDS — OFFICIAL GAME STUDIO PORTAL (`src/landing/landing.css`)
+   Art Direction: Grand Line Abyssal Ink (#070B14) × Solid Nautical Brass (#E5B84B) × Imperial Parchment (#F4EFE6)
+   Typography: Oswald + Plus Jakarta Sans (100% Vietnamese Diacritic Safe — ZERO Cinzel!)
+   Motion Architecture: Strict GPU Compositing (`transform` & `opacity` only)
+   ========================================================================== */
+
+:root {
+  --gld-abyss: #070b14;
+  --gld-obsidian: #0b111e;
+  --gld-obsidian-elevated: #101829;
+  --gld-parchment: #f4efe6;
+  --gld-parchment-step: #eae2d3;
+  --gld-ink-light: #f8f5ee;
+  --gld-ink-secondary: #b7b1a4;
+  --gld-ink-muted: #8a8477;
+  --gld-ink-dark: #12100c;
+  --gld-gold: #e5b84b;
+  --gld-gold-hover: #efc65f;
+  --gld-gold-deep: #9c7623;
+  --gld-crimson: #d93829;
+  --gld-brass-line: rgba(229, 184, 75, 0.22);
+  --gld-brass-subtle: rgba(229, 184, 75, 0.12);
+  --gld-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --gld-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* --------------------------------------------------------------------------
+   1. BROWSER SURFACES: SCROLLPORT, SELECTION, SCROLLBARS, FOCUS, TABULAR NUMS
+   -------------------------------------------------------------------------- */
+.gld-landing-root,
+.gld-landing-viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background-color: var(--gld-abyss);
+  color: var(--gld-ink-light);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  user-select: text;
+  caret-color: var(--gld-gold);
+  scrollbar-width: thin;
+  scrollbar-color: var(--gld-gold-deep) var(--gld-abyss);
+  text-underline-offset: 4px;
+}
+
+.gld-landing-root::selection,
+.gld-landing-viewport::selection,
+.gld-landing-viewport *::selection {
+  background-color: rgba(229, 184, 75, 0.32);
+  color: #f8f5ee;
+}
+
+.gld-parchment-section::selection,
+.gld-parchment-section *::selection {
+  background-color: #e5b84b;
+  color: #12100c;
+}
+
+.gld-landing-root::-webkit-scrollbar,
+.gld-landing-viewport::-webkit-scrollbar,
+.gld-landing-viewport *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.gld-landing-root::-webkit-scrollbar-track,
+.gld-landing-viewport::-webkit-scrollbar-track,
+.gld-landing-viewport *::-webkit-scrollbar-track {
+  background: var(--gld-abyss);
+}
+
+.gld-landing-root::-webkit-scrollbar-thumb,
+.gld-landing-viewport::-webkit-scrollbar-thumb,
+.gld-landing-viewport *::-webkit-scrollbar-thumb {
+  background-color: var(--gld-gold-deep);
+  border-radius: 3px;
+}
+
+.gld-landing-viewport::-webkit-scrollbar-thumb:hover {
+  background-color: var(--gld-gold);
+}
+
+.gld-landing-viewport *:focus-visible {
+  outline: 2px solid var(--gld-gold);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   2. VIETNAMESE DIACRITIC-SAFE STUDIO TYPOGRAPHY (ZERO CINZEL, ZERO GRADIENT TEXT)
+   -------------------------------------------------------------------------- */
+.gld-font-crest,
+.font-display,
+.gld-font-headline {
+  font-family: 'Oswald', 'Plus Jakarta Sans', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.gld-font-body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+.gld-font-telemetry,
+.font-mono-num {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.gld-kbd-key {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.gld-hero-title-shadow {
+  text-shadow: 0 6px 24px rgba(4, 7, 15, 0.92);
+}
+
+/* --------------------------------------------------------------------------
+   3. COMMITTED SURFACES & TONE STEPS (NO GHOST CARDS, NO BLURRY HALOS)
+   -------------------------------------------------------------------------- */
+.gld-abyss-section {
+  background-color: var(--gld-abyss);
+}
+
+.gld-obsidian-band {
+  background-color: var(--gld-obsidian);
+}
+
+.gld-dossier-surface {
+  background-color: var(--gld-obsidian);
+  border: 1px solid var(--gld-brass-line);
+}
+
+.gld-dossier-elevated {
+  background-color: var(--gld-obsidian-elevated);
+  border: 1px solid var(--gld-brass-line);
+}
+
+.gld-parchment-section {
+  background-color: var(--gld-parchment);
+  color: var(--gld-ink-dark);
+  border-top: 1px solid #c9bea8;
+  border-bottom: 1px solid #c9bea8;
+}
+
+.gld-parchment-ledger {
+  background-color: var(--gld-parchment-step);
+  border: 1px solid rgba(18, 16, 12, 0.22);
+  color: var(--gld-ink-dark);
+}
+
+.gld-brass-rule {
+  height: 1px;
+  background-color: var(--gld-brass-line);
+}
+
+/* Skip offscreen layout & paint for below-the-fold sections until scrolled near viewport */
+.gld-cv-section {
+  content-visibility: auto;
+  contain-intrinsic-size: 760px;
+  contain-intrinsic-block-size: auto 760px;
+}
+
+/* --------------------------------------------------------------------------
+   4. DECISIVE FLAT STUDIO BUTTONS (SOLID NAUTICAL GOLD & OBSIDIAN BRASS)
+   -------------------------------------------------------------------------- */
+.gld-cta-gold {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--gld-gold);
+  color: #120e05;
+  border: 1px solid #f3cf72;
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.65);
+  transition:
+    transform 160ms var(--gld-ease-out),
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.gld-cta-gold::after,
+.gld-shimmer-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 24%,
+    rgba(255, 250, 224, 0.36) 46%,
+    rgba(229, 184, 75, 0.18) 54%,
+    transparent 74%
+  );
+  transform: translate3d(-135%, 0, 0);
+  opacity: 0;
+}
+
+.gld-cta-gold::after {
+  opacity: 0.72;
+  will-change: transform;
+  animation: gldGoldSpecularSweep 5.2s var(--gld-ease-in-out) infinite;
+}
+
+.gld-shimmer-card {
+  position: relative;
+  overflow: hidden;
+}
+
+@keyframes gldGoldSpecularSweep {
+  0%, 62% {
+    transform: translate3d(-135%, 0, 0);
+  }
+  100% {
+    transform: translate3d(135%, 0, 0);
+  }
+}
+
+/* Interactive cursor-follow radial gold spotlight & diagonal metallic glint */
+.gld-spotlight-surface,
+.gld-spotlight-card {
+  position: relative;
+}
+
+.gld-spotlight-card {
+  overflow: hidden;
+  transition:
+    transform 220ms var(--gld-ease-out),
+    border-color 200ms ease;
+}
+
+.gld-spotlight-surface::before,
+.gld-spotlight-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    300px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(229, 184, 75, 0.20),
+    rgba(217, 56, 41, 0.06) 42%,
+    rgba(56, 189, 248, 0.05) 58%,
+    transparent 76%
+  );
+  transition: opacity 240ms var(--gld-ease-out);
+  z-index: 1;
+}
+
+.gld-spotlight-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    114deg,
+    transparent 25%,
+    rgba(255, 250, 224, 0.30) 47%,
+    rgba(229, 184, 75, 0.18) 53%,
+    transparent 73%
+  );
+  transform: translate3d(-138%, 0, 0);
+  opacity: 0;
+  z-index: 2;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .gld-spotlight-surface:hover::before,
+  .gld-spotlight-card:hover::before {
+    opacity: 1;
+  }
+
+  .gld-spotlight-card:hover {
+    border-color: rgba(229, 184, 75, 0.72);
+  }
+
+  .gld-shimmer-card:hover::after,
+  .gld-spotlight-card:hover::after {
+    opacity: 0.92;
+    transition: transform 660ms var(--gld-ease-out), opacity 180ms ease;
+    transform: translate3d(138%, 0, 0);
+  }
+}
+
+.gld-cta-crimson {
+  position: relative;
+  background-color: var(--gld-obsidian-elevated);
+  border: 1px solid rgba(229, 184, 75, 0.48);
+  color: var(--gld-ink-light);
+  transition:
+    transform 160ms var(--gld-ease-out),
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.gld-cta-crimson-solid {
+  position: relative;
+  background-color: var(--gld-crimson);
+  border: 1px solid #ef5a4c;
+  color: #f8f5ee;
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.65);
+  transition:
+    transform 160ms var(--gld-ease-out),
+    background-color 160ms ease;
+}
+
+.gld-tactile-btn {
+  transition:
+    transform 150ms var(--gld-ease-out),
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.gld-cta-gold:active,
+.gld-cta-crimson:active,
+.gld-cta-crimson-solid:active,
+.gld-tactile-btn:active {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .gld-cta-gold:hover {
+    background-color: var(--gld-gold-hover);
+    transform: translate3d(0, -1.5px, 0);
+  }
+
+  .gld-cta-crimson:hover {
+    background-color: #162036;
+    border-color: var(--gld-gold);
+    transform: translate3d(0, -1.5px, 0);
+  }
+
+  .gld-cta-crimson-solid:hover {
+    background-color: #e44435;
+    transform: translate3d(0, -1.5px, 0);
+  }
+
+  .gld-portrait-reel-card:hover {
+    border-color: var(--gld-gold);
+    transform: translate3d(0, -4px, 0) scale(1.02);
+  }
+
+  .gld-portrait-reel-card:hover img {
+    transform: scale(1.06);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   5. HUD & WIDGET GEOMETRY
+   -------------------------------------------------------------------------- */
+.hud-skew-left {
+  transform: skewX(-8deg);
+  border-radius: 4px;
+}
+
+.hud-skew-left > * {
+  transform: skewX(8deg);
+}
+
+.rage-full-shimmer {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 100%
+  );
+  transform: translate3d(-120%, 0, 0);
+  animation: gldHpSheen 3.2s linear infinite;
+}
+
+@keyframes gldHpSheen {
+  0% {
+    transform: translate3d(-140%, 0, 0);
+  }
+  100% {
+    transform: translate3d(320%, 0, 0);
+  }
+}
+
+.wanted-card-tilt {
+  transition: transform 240ms var(--gld-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wanted-card-tilt:hover {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   6. AUTHORED PROGRESSIVE SECTION ENTRANCE (`[data-reveal]`)
+   -------------------------------------------------------------------------- */
+[data-reveal] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+[data-reveal-armed='true'] [data-reveal]:not([data-revealed='true']) {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  will-change: transform, opacity;
+}
+
+[data-reveal-armed='true'] [data-reveal] {
+  transition-property: transform, opacity;
+  transition-duration: 580ms;
+  transition-timing-function: var(--gld-ease-out);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+[data-reveal-armed='true'] [data-reveal][data-revealed='true'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: auto;
+}
+
+/* --------------------------------------------------------------------------
+   6B. HERO CENTERPIECE AURA (ASTROLABE RING, HAKI HALO & CARD LEVITATION)
+       + ANIMATED AURORA HORIZON DIVIDERS (100% `transform` & `opacity`)
+   -------------------------------------------------------------------------- */
+.gld-hero-centerpiece-wrap {
+  position: relative;
+  isolation: isolate;
+}
+
+.gld-hero-haki-halo {
+  position: absolute;
+  inset: -24px;
+  border-radius: 26px;
+  pointer-events: none;
+  z-index: -2;
+  background: radial-gradient(
+    circle at 52% 48%,
+    rgba(217, 56, 41, 0.34) 0%,
+    rgba(229, 184, 75, 0.25) 40%,
+    rgba(56, 189, 248, 0.09) 66%,
+    transparent 80%
+  );
+  will-change: transform, opacity;
+  animation: gldHeroHakiHaloPulse 4.6s ease-in-out infinite;
+}
+
+.gld-hero-astrolabe-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 118%;
+  max-width: 540px;
+  aspect-ratio: 1 / 1;
+  transform: translate3d(-50%, -50%, 0);
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.72;
+}
+
+.gld-hero-astrolabe-ring {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  animation: gldAstrolabeSpin 46s linear infinite;
+}
+
+.gld-hero-astrolabe-inner {
+  transform-origin: 50% 50%;
+  will-change: transform;
+  animation: gldAstrolabeSpinReverse 30s linear infinite;
+}
+
+.gld-hero-showcase-levitate {
+  will-change: transform;
+  animation: gldHeroCardLevitate 5.6s ease-in-out infinite;
+}
+
+.gld-hero-showcase-levitate:hover,
+.gld-hero-showcase-levitate:focus-within {
+  animation-play-state: paused;
+}
+
+@keyframes gldHeroHakiHaloPulse {
+  0%, 100% {
+    opacity: 0.56;
+    transform: scale3d(0.96, 0.96, 1);
+  }
+  50% {
+    opacity: 0.98;
+    transform: scale3d(1.045, 1.045, 1);
+  }
+}
+
+@keyframes gldAstrolabeSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gldAstrolabeSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes gldHeroCardLevitate {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+/* Animated Aurora Horizon Dividers between major sections */
+.gld-aurora-divider {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.gld-aurora-divider-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: rgba(229, 184, 75, 0.14);
+}
+
+.gld-aurora-divider-glow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 3%,
+    rgba(56, 189, 248, 0.44) 26%,
+    rgba(229, 184, 75, 0.94) 50%,
+    rgba(56, 189, 248, 0.44) 74%,
+    transparent 97%
+  );
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+  animation: gldAuroraHorizonBreathe 5.2s ease-in-out infinite;
+}
+
+.gld-aurora-divider-sweep {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 32%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(56, 189, 248, 0.78) 38%,
+    rgba(255, 248, 214, 0.98) 52%,
+    rgba(229, 184, 75, 0.85) 68%,
+    transparent 100%
+  );
+  will-change: transform;
+  animation: gldAuroraHorizonSweep 6.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.gld-aurora-divider-gem {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border: 1px solid rgba(243, 207, 114, 0.92);
+  background-color: #0b111e;
+  transform: translate3d(-50%, -50%, 0) rotate(45deg);
+  will-change: opacity;
+  animation: gldAuroraGemPulse 3.4s ease-in-out infinite;
+}
+
+@keyframes gldAuroraHorizonBreathe {
+  0%, 100% {
+    opacity: 0.42;
+    transform: scaleX(0.88);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scaleX(1.03);
+  }
+}
+
+@keyframes gldAuroraHorizonSweep {
+  0% {
+    transform: translate3d(-115%, 0, 0);
+  }
+  100% {
+    transform: translate3d(345%, 0, 0);
+  }
+}
+
+@keyframes gldAuroraGemPulse {
+  0%, 100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   7. SEAMLESS UNCROPPED 3:4 PORTRAIT FILMSTRIP MARQUEE (`translate3d` ONLY)
+   -------------------------------------------------------------------------- */
+.gld-marquee-viewport {
+  position: relative;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
+}
+
+.gld-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: gldPortraitMarquee 26s linear infinite;
+}
+
+.gld-marquee-track.is-paused {
+  animation-play-state: paused;
+}
+
+.gld-portrait-reel-card {
+  transition:
+    transform 220ms var(--gld-ease-out),
+    border-color 200ms ease;
+}
+
+.gld-portrait-reel-card img {
+  transition: transform 320ms var(--gld-ease-out);
+}
+
+@keyframes gldPortraitMarquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Grand Line animated energy/wave rail beneath marquee */
+.gld-energy-rail {
+  position: relative;
+  height: 3px;
+  width: 100%;
+  overflow: hidden;
+  background: linear-gradient(
+    90deg,
+    rgba(229, 184, 75, 0.08) 0%,
+    rgba(56, 189, 248, 0.25) 50%,
+    rgba(229, 184, 75, 0.08) 100%
+  );
+}
+
+.gld-energy-rail-pulse {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 34%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(56, 189, 248, 0.85) 35%,
+    rgba(229, 184, 75, 0.98) 65%,
+    transparent 100%
+  );
+  will-change: transform;
+  animation: gldEnergyRailSlide 3.4s linear infinite;
+}
+
+@keyframes gldEnergyRailSlide {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+  }
+  100% {
+    transform: translate3d(320%, 0, 0);
+  }
+}
+
+@keyframes gldBroadsidePulse {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+.gld-broadside-ready {
+  animation: gldBroadsidePulse 1.1s var(--gld-ease-in-out) infinite;
+}
+
+/* --------------------------------------------------------------------------
+   8. CINEMATIC FULL-BLEED 60 FPS HERO SLIDESHOW & MOTION CAROUSEL
+   -------------------------------------------------------------------------- */
+.gld-hero-slide-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.06) translate3d(2.4%, 0, 0);
+  pointer-events: none;
+  will-change: opacity, transform;
+  transition:
+    opacity 820ms var(--gld-ease-out),
+    transform 920ms var(--gld-ease-out);
+}
+
+.gld-hero-slide-layer.is-active {
+  opacity: 1;
+  transform: scale(1) translate3d(0, 0, 0);
+}
+
+.gld-hero-kb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.92;
+  transform: scale(1.03) translate3d(0, 0, 0);
+}
+
+.gld-hero-slide-layer.is-active .gld-hero-kb-img {
+  will-change: transform;
+}
+
+.gld-hero-slide-layer.is-active .gld-hero-kb-img.kb-pan-left {
+  animation: gldKenBurnsPanLeft 15s var(--gld-ease-in-out) infinite alternate;
+}
+
+.gld-hero-slide-layer.is-active .gld-hero-kb-img.kb-pan-right {
+  animation: gldKenBurnsPanRight 15s var(--gld-ease-in-out) infinite alternate;
+}
+
+.gld-hero-slide-layer.is-active .gld-hero-kb-img.kb-push-in {
+  animation: gldKenBurnsPushIn 15s var(--gld-ease-in-out) infinite alternate;
+}
+
+.gld-hero-slide-layer.is-active .gld-hero-kb-img.kb-drift-up {
+  animation: gldKenBurnsDriftUp 15s var(--gld-ease-in-out) infinite alternate;
+}
+
+@keyframes gldKenBurnsPanLeft {
+  0% {
+    transform: scale(1.03) translate3d(0.8%, 0.4%, 0);
+  }
+  100% {
+    transform: scale(1.09) translate3d(-1.3%, -0.7%, 0);
+  }
+}
+
+@keyframes gldKenBurnsPanRight {
+  0% {
+    transform: scale(1.035) translate3d(-1%, 0.5%, 0);
+  }
+  100% {
+    transform: scale(1.09) translate3d(1.2%, -0.8%, 0);
+  }
+}
+
+@keyframes gldKenBurnsPushIn {
+  0% {
+    transform: scale(1.02) translate3d(0%, 0.5%, 0);
+  }
+  100% {
+    transform: scale(1.095) translate3d(0%, -0.9%, 0);
+  }
+}
+
+@keyframes gldKenBurnsDriftUp {
+  0% {
+    transform: scale(1.035) translate3d(-0.5%, 0.9%, 0);
+  }
+  100% {
+    transform: scale(1.09) translate3d(0.8%, -1%, 0);
+  }
+}
+
+.gld-slide-caption-enter {
+  animation: gldSlideCaptionIn 540ms var(--gld-ease-out) both;
+  animation-delay: var(--slide-delay, 0ms);
+}
+
+@keyframes gldSlideCaptionIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(24px, 12px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.gld-hero-pill {
+  position: relative;
+  overflow: hidden;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.gld-motion-carousel-bg {
+  opacity: 0;
+  transform: scale(1.02);
+  will-change: transform, opacity;
+  transition:
+    opacity 680ms var(--gld-ease-out),
+    transform 1400ms var(--gld-ease-out);
+}
+
+.gld-motion-carousel-bg.is-active {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+.gld-ken-burns-gentle {
+  will-change: transform;
+  animation: gldKenBurnsPushIn 12s var(--gld-ease-in-out) infinite alternate;
+}
+
+/* --------------------------------------------------------------------------
+   9. ACCESSIBLE MOTION CONTROL NOTE
+   Hero slideshow has an explicit Pause/Resume toggle and atmospheric weather
+   has an explicit Snow/Sakura/Haki/Off toggle so visitors on OS performance
+   modes still experience full motion and snowfall unless they opt out in-page.
+   -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   10. GAME GUIDE & LEGAL/POLICY PORTAL (`LandingDocsPortal.tsx`)
+   -------------------------------------------------------------------------- */
+.gld-kbd-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.85rem;
+  padding: 0.18rem 0.5rem;
+  border-radius: 0.375rem;
+  border: 1px solid rgba(229, 184, 75, 0.42);
+  border-bottom-width: 2px;
+  border-bottom-color: rgba(229, 184, 75, 0.65);
+  background: linear-gradient(180deg, #152038 0%, #0b111e 100%);
+  color: #f8f5ee;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 0 rgba(4, 7, 15, 0.75);
+  font-variant-numeric: tabular-nums;
+}
+
+.gld-kbd-chip-gold {
+  border-color: rgba(243, 207, 114, 0.72);
+  border-bottom-color: #9c7623;
+  background: linear-gradient(180deg, #2a2110 0%, #171208 100%);
+  color: #f6d57a;
+}
+
+.gld-docs-card {
+  background-color: var(--gld-obsidian);
+  border: 1px solid var(--gld-brass-line);
+  transition:
+    border-color 180ms ease,
+    transform 180ms var(--gld-ease-out),
+    background-color 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .gld-docs-card-interactive:hover {
+    border-color: rgba(229, 184, 75, 0.62);
+    background-color: var(--gld-obsidian-elevated);
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+.gld-docs-panel-enter {
+  animation: gldDocsPanelFadeIn 280ms var(--gld-ease-out) both;
+}
+
+@keyframes gldDocsPanelFadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.gld-docs-callout {
+  position: relative;
+  border-left-width: 3px;
+  border-style: solid;
+}
+
+.gld-docs-scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.gld-docs-scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
