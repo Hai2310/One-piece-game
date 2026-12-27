@@ -8,6 +8,8 @@ export interface PayPalPublicConfig {
   clientId: string | null;
   env: 'sandbox' | 'live';
   sandboxAvailable: boolean;
+  directPayUrlBase: string | null;
+  receiverEmail: string | null;
 }
 
 interface CachedAccessToken {
@@ -17,7 +19,13 @@ interface CachedAccessToken {
 
 let cachedToken: CachedAccessToken | null = null;
 
+export function isProductionRuntime(): boolean {
+  return process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
+}
+
 export function getPayPalEnvMode(): 'sandbox' | 'live' {
+  // P0-5: Only allow live PayPal charges on production; local/dev ALWAYS uses sandbox!
+  if (!isProductionRuntime()) return 'sandbox';
   return process.env.PAYPAL_ENV?.trim().toLowerCase() === 'live' ? 'live' : 'sandbox';
 }
 
@@ -40,6 +48,11 @@ export function getPayPalPublicConfig(): PayPalPublicConfig {
     clientId: configured ? (process.env.PAYPAL_CLIENT_ID?.trim() ?? null) : null,
     env: getPayPalEnvMode(),
     sandboxAvailable: process.env.DEV_SANDBOX_PAYMENTS !== 'false',
+    directPayUrlBase:
+      process.env.PAYPAL_ME_URL?.trim() ||
+      process.env.PAYPAL_CHECKOUT_FALLBACK_URL?.trim() ||
+      null,
+    receiverEmail: process.env.PAYPAL_RECEIVER_EMAIL?.trim() || 'admin@grandline.com',
   };
 }
 
@@ -104,7 +117,7 @@ export async function createPayPalRemoteOrder(params: {
         {
           reference_id: params.internalOrderId,
           custom_id: params.internalOrderId,
-          description: `Grand Line Duel 3D - ${params.packageName}`,
+          description: `GRAND BATTLE GROUNDS - ${params.packageName}`,
           amount: {
             currency_code: 'USD',
             value: formattedUsd,
@@ -112,7 +125,7 @@ export async function createPayPalRemoteOrder(params: {
         },
       ],
       application_context: {
-        brand_name: 'Grand Line Duel 3D',
+        brand_name: 'GRAND BATTLE GROUNDS',
         shipping_preference: 'NO_SHIPPING',
         user_action: 'PAY_NOW',
       },
@@ -202,4 +215,80 @@ export async function capturePayPalRemoteOrder(params: {
     captureId: capture?.id ?? cleanId,
     status: finalStatus,
   };
+}
+
+export interface PayPalWebhookVerificationInput {
+  headers: Record<string, string | string[] | undefined>;
+  webhookEvent: unknown;
+  webhookId?: string;
+}
+
+function readHeaderString(
+  headers: Record<string, string | string[] | undefined>,
+  key: string
+): string {
+  const val = headers[key] ?? headers[key.toLowerCase()];
+  if (typeof val === 'string') return val.trim();
+  if (Array.isArray(val) && typeof val[0] === 'string') return val[0].trim();
+  return '';
+}
+
+/**
+ * Verifies a PayPal webhook event authenticity using PayPal's official
+ * `POST /v1/notifications/verify-webhook-signature` REST API (P0-5).
+ * Returns `true` strictly when PayPal responds with `verification_status === 'SUCCESS'`.
+ */
+export async function verifyPayPalWebhookSignature(
+  input: PayPalWebhookVerificationInput
+): Promise<boolean> {
+  const webhookId = (input.webhookId ?? process.env.PAYPAL_WEBHOOK_ID ?? '').trim();
+  if (!webhookId || !isPayPalServerConfigured()) {
+    return false;
+  }
+
+  const transmissionId = readHeaderString(input.headers, 'paypal-transmission-id');
+  const transmissionTime = readHeaderString(input.headers, 'paypal-transmission-time');
+  const transmissionSig = readHeaderString(input.headers, 'paypal-transmission-sig');
+  const certUrl = readHeaderString(input.headers, 'paypal-cert-url');
+  const authAlgo = readHeaderString(input.headers, 'paypal-auth-algo');
+
+  if (!transmissionId || !transmissionTime || !transmissionSig || !certUrl || !authAlgo) {
+    return false;
+  }
+
+  // Ensure PayPal cert URL strictly targets paypal.com over HTTPS to avoid SSRF tricks
+  try {
+    const parsedCert = new URL(certUrl);
+    if (
+      parsedCert.protocol !== 'https:' ||
+      !(parsedCert.hostname === 'api.paypal.com' || parsedCert.hostname.endsWith('.paypal.com'))
+    ) {
+      return false;
+    }
+  } catch {
+    return false;
+  }
+
+  const accessToken = await fetchPayPalAccessToken();
+  const res = await fetch(`${getPayPalApiBaseUrl()}/v1/notifications/verify-webhook-signature`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      auth_algo: authAlgo,
+      cert_url: certUrl,
+      transmission_id: transmissionId,
+      transmission_sig: transmissionSig,
+      transmission_time: transmissionTime,
+      webhook_id: webhookId,
+      webhook_event: input.webhookEvent,
+    }),
+  });
+
+  if (!res.ok) return false;
+  const payload = (await res.json().catch(() => ({}))) as { verification_status?: string };
+  return payload.verification_status === 'SUCCESS';
 }

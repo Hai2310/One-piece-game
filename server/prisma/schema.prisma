@@ -68,8 +68,8 @@ model User {
   authProvider     AuthProvider     @default(GUEST)
   gold             Int              @default(2500)
   diamonds         Int              @default(150)
-  bountyElo        Int              @default(30000000)
-  highestBounty    Int              @default(30000000)
+  bountyElo        Int              @default(1000000)
+  highestBounty    Int              @default(1000000)
   rankTier         String           @default("ROOKIE")
   vipExpireAt      DateTime?
   vipLevel         Int              @default(0)

@@ -65,11 +65,31 @@ export function issueSessionToken(uid: string, ttlMs = DEFAULT_SESSION_TTL_MS): 
   return `${encoded}.${sig}`;
 }
 
+const MAX_SESSION_VERIFY_CACHE = 4_096;
+const SESSION_VERIFY_CACHE_TTL_MS = 60_000;
+const verifiedSessionCache = new Map<
+  string,
+  { payload: SessionPayload; cacheUntilMs: number }
+>();
+
+const MAX_IP_HASH_CACHE = 4_096;
+const ipHashCache = new Map<string, string>();
+
 export function verifySessionToken(token: string): SessionPayload | null {
   if (!token || typeof token !== 'string') return null;
-  const parts = token.split('.');
-  if (parts.length !== 2) return null;
-  const [encoded, providedSig] = parts;
+  const nowMs = Date.now();
+  const cached = verifiedSessionCache.get(token);
+  if (cached) {
+    if (nowMs < cached.cacheUntilMs && nowMs < cached.payload.exp) {
+      return cached.payload;
+    }
+    verifiedSessionCache.delete(token);
+  }
+
+  const dotIdx = token.indexOf('.');
+  if (dotIdx <= 0 || token.indexOf('.', dotIdx + 1) !== -1) return null;
+  const encoded = token.slice(0, dotIdx);
+  const providedSig = token.slice(dotIdx + 1);
   const expectedSig = crypto
     .createHmac('sha256', SESSION_SIGNING_KEY)
     .update(encoded)
@@ -85,9 +105,17 @@ export function verifySessionToken(token: string): SessionPayload | null {
     const decoded = JSON.parse(
       Buffer.from(encoded, 'base64url').toString('utf8')
     ) as SessionPayload;
-    if (!decoded.uid || typeof decoded.exp !== 'number' || decoded.exp < Date.now()) {
+    if (!decoded.uid || typeof decoded.exp !== 'number' || decoded.exp < nowMs) {
       return null;
     }
+    if (verifiedSessionCache.size >= MAX_SESSION_VERIFY_CACHE) {
+      const oldestKey = verifiedSessionCache.keys().next().value;
+      if (oldestKey !== undefined) verifiedSessionCache.delete(oldestKey);
+    }
+    verifiedSessionCache.set(token, {
+      payload: decoded,
+      cacheUntilMs: Math.min(decoded.exp, nowMs + SESSION_VERIFY_CACHE_TTL_MS),
+    });
     return decoded;
   } catch {
     return null;
@@ -100,7 +128,15 @@ export function hashClientIp(req: Request): string {
     (Array.isArray(forwarded) ? forwarded[0] : forwarded?.split(',')[0]?.trim()) ||
     req.socket.remoteAddress ||
     'unknown';
-  return crypto.createHash('sha256').update(rawIp).digest('hex').slice(0, 20);
+  const cached = ipHashCache.get(rawIp);
+  if (cached) return cached;
+  const digest = crypto.createHash('sha256').update(rawIp).digest('hex').slice(0, 20);
+  if (ipHashCache.size >= MAX_IP_HASH_CACHE) {
+    const oldestKey = ipHashCache.keys().next().value;
+    if (oldestKey !== undefined) ipHashCache.delete(oldestKey);
+  }
+  ipHashCache.set(rawIp, digest);
+  return digest;
 }
 
 /**
