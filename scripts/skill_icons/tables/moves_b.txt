@@ -1,0 +1,552 @@
+## franky_cyborg|0
+gat p COLA STEEL {n:7}
+rush g GOLD COLA
+volley t COLA FIRE {kind:'missile',n:8,solid:'RUST'}
+beam r WIND COLA {w:0.4,wide:0.7}
+slam m FIRE COLA {boom:1}
+breaker l COLA GOLD
+beam h LIGHT COLA {w:0.36}
+## franky_cyborg|1
+boom t COLA FIRE {shots:'missile',solid:'STEEL'}
+rush a COLA FIRE
+boom g RUST SUN {smoke:0.9}
+beam p WIND VOLT {w:0.5,wide:0.9,twist:1}
+meteor m COLA GOLD {flame:'COLA',rock:'STEEL'}
+drill i COLA GOLD
+beam o GOLD FIRE {w:0.46,bolt:1}
+## franky_cyborg|2
+fist p RUST COLA {trail:1}
+rush g STEEL COLA
+boom n FIRE COLA
+slash h STEEL COLA {n:1}
+slam m COLA GOLD {boom:1}
+beam o COLA GOLD {w:0.4}
+boom t SUN FIRE {shots:'missile',solid:'RUST',r:1}
+## robin_bloom|0
+palm r SAK SKIN {skin:'SKIN',list:T4,orn:'petal'}
+rush g SAK ROSE {orn:'petal'}
+guard o SAK ROSE {halo:'petal',orn:'petal'}
+palm a ROSE SKIN {skin:'SKIN',list:T3,orn:'petal'}
+bloom m SAK ROSE {n:8}
+breaker t SAK ROSE
+emblem h VIO ROSE {list:[['skull',0,0.25,0.95]],orn:'petal'}
+## robin_bloom|1
+bloom r VIO ROSE {n:14}
+clones l VIO ROSE {orn:'petal'}
+tornado n VIO ROSE {orn:'petal'}
+palm h VIO ROSE {skin:'VIO',list:T3,orn:'petal'}
+emblem i VIO ROSE {list:[['palm',-0.55,0,0.62,0.35],['palm',0.55,0,0.62,-0.35]],orn:'petal'}
+quake s VIO KING {orn:'petal'}
+wings p KING VIO {kind:'bat',len:1.4,orn:'haki'}
+## brook_soul|0
+volley t ICE SOUL {kind:'spear',n:8}
+rush g SOUL ICE {orn:'note'}
+guard o SOUL VIO {halo:'note',orn:'note'}
+spikes h ICE SOUL
+bird a SOUL ICE
+breaker h SOUL ICE
+slash i SOUL VIO {n:3,orn:'note'}
+## brook_soul|1
+moon t ICE SOUL {n:3}
+clones r SOUL VIO
+tornado n ICE SOUL {orn:'snow'}
+emblem p SOUL ICE {list:[['skull',0,0.25,0.85]],orn:'snow'}
+bird l ICE SOUL
+quake h ICE SOUL {orn:'ice'}
+slash a VIO SOUL {n:2,orn:'note'}
+## jinbe_tide|0
+palm p WAT ICE {shape:'fist',skin:'WAT',r:0.7}
+rush u WAT ICE
+guard r WAT ICE {halo:'drop',orn:'bubble'}
+volley c WAT ICE {kind:'spear',n:7,from:[0.3,0.2]}
+palm m WAT ICE {skin:'WAT',r:0.75}
+breaker o WAT STEEL {at:[-0.25,-0.15]}
+hole m WAT ICE {orn:'bubble',lit:1,c:[0,-0.35]}
+## jinbe_tide|1
+wave s WAT ICE {double:1}
+clones a WAT TEAL
+tornado d WAT ICE {orn:'bubble'}
+beam c TEAL WAT {w:0.26,twist:1,from:[0.2,0.2]}
+quake m WAT ICE {at:[-0.2,-0.2]}
+slam k WAT ICE {orn:'bubble'}
+hole u TEAL WAT {orn:'bubble',c:[-0.1,-0.2],r:1.1}
+## boa_empress|0
+volley r PINK ROSE {kind:'heart',n:8,from:[0.55,0]}
+rush p PINK ROSE {orn:'heart'}
+guard s PINK ROSE {halo:'heart',orn:'heart'}
+beam f PINK ROSE {w:0.3,orn:'heart',from:[0.35,0.2]}
+emblem u ROSE PINK {list:[['heart',-0.3,-0.25,0.6,-0.2]],front:1,orn:'heart'}
+breaker u PINK ROSE {shell:'STEEL',at:[-0.3,-0.25]}
+quake a PINK ROSE {orn:'heart',at:[-0.25,-0.25]}
+## boa_empress|1
+rain d PINK ROSE {kind:'arrow'}
+clones s PINK ROSE {orn:'heart'}
+tornado p PINK ROSE {orn:'heart'}
+emblem o PINK ROSE {list:[['heart',0,0.05,1]],orn:'heart'}
+sweep r ROSE PINK {orn:'heart'}
+aura r PINK HAKI {bolt:'black',orn:'heart'}
+beast n ROSE PINK {beasts:B.snake,orn:'heart'}
+## smoker_white|0
+gat p SMK STEEL {n:9}
+rush l SMK STEEL {orn:'smoke'}
+tubes r SMK STEEL {n:6}
+beast t SMK STEEL {beasts:B.snake}
+slam a STEEL SMK
+breaker h STEEL SMK
+mist o SMK STEEL
+## smoker_white|1
+gat m SMK HAKI {fx:'haki',n:10}
+clones p SMK STEEL
+tornado n SMK VOLT {orn:'bolt'}
+beast i SMK STEEL {beasts:B.snakes}
+quake h STEEL SMK
+emblem l SMK STEEL {list:[['skull',0,0.25,0.9]],back:'smoke'}
+drill r SMK STEEL
+## law_surgeon|0
+room p SURG STEEL {cubes:6,cut:1}
+rush t SURG WIND
+guard o SURG VOLT
+blade g GRN SURG
+room a SURG VOLT {bolt:1}
+breaker h SURG STEEL
+room i SURG VOLT {stab:1.7}
+## law_surgeon|1
+slash l SURG VOLT {n:9}
+clones p SURG TEAL
+tornado n SURG WIND {orn:'cube'}
+quake p GRN SURG
+bolt t SURG VOLT {n:3}
+slam m SURG VOLT {orn:'cube'}
+room a VOLT SURG {stab:1.9,bolt:1,rings:9}
+## ace_flame|0
+volley p FIRE SUN {kind:'bullet',n:9}
+rush g FIRE SUN {fx:'fire'}
+tornado o FIRE SUN
+beam t FIRE SUN {fire:1,w:0.42}
+cross n FIRE SUN
+volley h FIRE SUN {kind:'spear',n:2,size:1.2,sp:0.5}
+pillars o FIRE LAVA {xs:[-0.8,-0.3,0.3,0.8]}
+## ace_flame|1
+swarm p FLY GOLD
+clones i FIRE SUN
+pillars r FIRE LAVA {xs:[-0.85,-0.45,0.45,0.85]}
+boom l FLY FIRE
+rain s SUN FIRE {kind:'spear',n:5,size:0.8}
+pillars g LAVA FIRE {xs:[0]}
+swarm n FLY FIRE {n:40,size:1.3}
+## ace_flame|2
+gat t SUN FIRE {fx:'fire',n:9}
+rush i SUN FIRE {fx:'fire'}
+orb r SUN FIRE {kind:'sun',ring:1}
+fist p SUN LAVA {fx:'fire',trail:1,ring:1}
+pillars o SUN FIRE
+orb l SUN FIRE {at:'hand',kind:'sun',corona:0.3}
+orb o SUN LAVA {kind:'sun',r:0.85,corona:0.9,c:[0,0.35]}
+## enel_god|0
+volley p VOLT GVOLT {kind:'bolt',n:7}
+rush g VOLT GVOLT {fx:'volt'}
+aura r GVOLT VOLT {bolt:1}
+bird l VOLT GVOLT {bolt:1}
+bolt a VOLT GVOLT {n:2,pillar:1}
+breaker h GOLD VOLT {shell:'GOLD'}
+bolt o VOLT GVOLT {n:7,cp:'DARK'}
+## enel_god|1
+volley i GVOLT VOLT {kind:'bolt',n:8}
+emblem o VOLT GVOLT {list:[['eye',0,0.15,0.9]]}
+hole k CLOUD VOLT {c:[0,0.45],sq:0.5,orn:'spark',bolt:'bolt',box:[-0.6,-1,0.6,0.2]}
+beast m VOLT GVOLT {beasts:B.wolf,bolt:1}
+beast x VOLT GVOLT {beasts:B.tide,bolt:1}
+bolt g GVOLT VOLT {n:1,pillar:1,cloud:0}
+orb a CLOUD GVOLT {r:0.72,bolt:1,c:[0,0.45],hot:0.25}
+## enel_god|2
+gat p VOLT GVOLT {fx:'volt',n:9}
+rush k GVOLT VOLT {ang:4.4,fx:'volt'}
+aura i VOLT GVOLT {bolt:1}
+bolt h GVOLT VOLT {n:3,pillar:1}
+beast l VOLT GVOLT {beasts:B.tides,bolt:1}
+palm c VOLT GVOLT {r:0.85,orn:'bolt'}
+orb o VOLT GVOLT {r:0.72,galaxy:1,bolt:1,ring:1,hot:0.3}
+## magellan_venom|0
+volley p VENOM TOXIC {kind:'orb',n:6}
+rush g VENOM CRIM {orn:'drop'}
+mist o VENOM DARK
+beast x VENOM CRIM {beasts:B.hydra,orn:'drop'}
+orb a VENOM TOXIC {r:0.65,orn:'bubble'}
+claw h VENOM CRIM {n:2,w:0.22}
+beast l VENOM CRIM {beasts:B.hydra2,front:1,orn:'drop'}
+## magellan_venom|1
+wave p CRIM VENOM {orn:'drop'}
+rush i CRIM VENOM {orn:'drop'}
+boom n CRIM VENOM {orn:'drop'}
+beast t CRIM VENOM {beasts:B.hydra2,front:1,orn:'drop'}
+emblem h CRIM VENOM {list:[['skull',0,0.25,0.9]],orn:'drop'}
+palm m CRIM VENOM {shape:'fist',list:F1,orn:'drop'}
+pillars a CRIM VENOM {orn:'drop'}
+## marco_phoenix|0
+bird l PHX BFIRE
+rush s PHX GOLD {hand:'topfoot',fx:'fire'}
+sweep d PHX GOLD {orn:'feather'}
+beam t PHX GOLD {fire:1}
+claw c PHX GOLD {n:3}
+breaker g PHX GOLD {shell:'PHX'}
+kick s PHX GOLD {fx:'fire',orn:'feather'}
+## marco_phoenix|1
+wings r PHX BFIRE
+rush c PHX WIND {ang:4.2}
+tornado h PHX GOLD {orn:'feather'}
+emblem t PHX GOLD {list:[['halo',0,0,0.98]],halo:'feather',orn:'feather'}
+meteor s PHX GOLD {flame:'PHX',rock:'BFIRE'}
+guard i PHX GOLD {halo:'feather',orn:'feather'}
+quake l PHX GOLD {orn:'feather'}
+## marco_phoenix|2
+gat s PHX GOLD {joint:'topfoot',fx:'fire',n:9}
+clones g PHX WIND {orn:'feather'}
+wings k PHX GOLD {len:1.4}
+kick d SUN PHX {fx:'fire'}
+aura i PHX GOLD {halo:'feather'}
+rain h PHX GOLD {kind:'feather',n:14}
+bird x PHX GOLD {k:1.15,c:[0,0],rot:0.1}
+## doflamingo_string|0
+strings t STR GOLD {n:5}
+emblem a STR PINK {list:[['web',0,0,1.05]]}
+strings h PINK STR {bullet:1}
+slash d SUN STR {n:1,fx:'fire'}
+strings m VIO STR
+rain n STR GOLD {kind:'needle',n:10}
+sweep c FIRE STR {two:1}
+## doflamingo_string|1
+clones t BLACK STR
+emblem h PINK STR {list:[['web',-0.1,-0.1,1]],front:1}
+claw n STR PINK {n:5,w:0.08}
+wave c ROSE STR {orn:'spark'}
+tubes a BONE STR {n:8}
+strings m BONE STR
+cage o STR PINK
+## doflamingo_string|2
+tubes r ROSE STR {n:9,w:0.22}
+rush t STR GOLD
+tornado n STR PINK
+rain d STR ROSE {kind:'arrow',n:14}
+hole m STR DARK
+quake a PINK STR
+volley h STR GOLD {kind:'spear',n:16,sp:5.5,size:0.8}
+## kizaru_light|0
+beam p LIGHT GOLD {w:0.18}
+rush g LIGHT GOLD {fx:'glow'}
+guard o LIGHT GOLD {halo:'star',orn:'star'}
+blade t LIGHT GOLD
+sweep k LIGHT GOLD
+breaker h LIGHT GOLD
+volley i LIGHT GOLD {kind:'light',n:14,sp:2.6}
+## kizaru_light|1
+clones p LIGHT GOLD
+rush t GOLD LIGHT {ang:2.7}
+tornado o LIGHT GOLD {orn:'star'}
+blade i GOLD LIGHT {w:0.5,len:1.9}
+quake k LIGHT GOLD
+cross m LIGHT GOLD {orn:'star'}
+rain r LIGHT GOLD {kind:'light',n:18}
+## akainu_magma|0
+palm p LAVA FIRE {shape:'fist',list:F1,fx:'fire'}
+rush g LAVA FIRE {fx:'fire'}
+guard o LAVA FIRE {orn:'rock'}
+beast m LAVA FIRE {beasts:B.wolf,burn:1}
+fist t LAVA FIRE {fx:'fire'}
+breaker h LAVA RUST {fx:'fire'}
+meteor i LAVA FIRE {list:M4}
+## akainu_magma|1
+gat p LAVA SUN {fx:'fire',n:7}
+clones h LAVA FIRE
+tornado d LAVA FIRE
+beast t FIRE LAVA {beasts:B.wolfR,burn:1}
+beam i LAVA SUN {fire:1,w:0.4}
+slam m LAVA FIRE {boom:1}
+meteor r LAVA FIRE {list:M1}
+## aokiji_frost|0
+volley p ICE FROST {kind:'spear',n:8}
+rush g ICE FROST {orn:'snow'}
+guard o ICE FROST {halo:'snow',orn:'snow'}
+fist t ICE HAKI {fx:'ice'}
+bird a ICE FROST {orn:'snow'}
+breaker h ICE FROST {shell:'ICE'}
+spikes m ICE FROST {n:15}
+## aokiji_frost|1
+rain p ICE FROST {kind:'spear',n:12}
+clones i FROST ICE {orn:'snow'}
+tornado g ICE FROST {orn:'snow'}
+palm r ICE FROST {shape:'fist',list:F1,orn:'snow'}
+bird t FROST ICE {k:0.95}
+quake a ICE FROST {orn:'ice'}
+wave m ICE FROST {double:1,orn:'snow'}
+## katakuri_mochi|0
+rain o MOCHI ROSE {kind:'fist',n:10}
+emblem r CRIM MOCHI {list:[['eye',0,0.15,0.9]]}
+wave n MOCHI ROSE
+drill t MOCHI STEEL
+fist p FIRE MOCHI {fx:'fire',trail:1}
+emblem h HAKI MOCHI {list:[['cube',-0.25,-0.1,0.7,0.3,'BLACK']],spikes:1,front:1}
+emblem m HAKI MOCHI {list:[['cube',-0.55,0.5,0.4,0.3,'BLACK'],['cube',0.55,0.5,0.36,-0.2,'BLACK']],spikes:1,orn:'haki'}
+## katakuri_mochi|1
+emblem p MOCHI ROSE {list:[['donut',-0.45,0.4,0.5],['donut',0.55,0.4,0.42],['donut',-0.45,-0.55,0.42]]}
+emblem i ICE MOCHI {list:[['donut',0,0,0.98]]}
+breaker t ICE MOCHI {shell:'ICE'}
+palm n ROSE HAKI {shape:'fist',skin:'MOCHI',list:F2}
+slam m MOCHI LEAF {orn:'leaf'}
+tubes o MOCHI ROSE {n:9}
+gat h MOCHI HAKI {n:12,sp:5.5}
+## katakuri_mochi|2
+emblem i HAKI MOCHI {list:[['cube',-0.6,0.5,0.34,0.3,'BLACK'],['cube',0.6,0.55,0.28,-0.2,'BLACK'],['cube',-0.65,-0.35,0.3,0.6,'BLACK'],['cube',0.65,-0.3,0.34,0.1,'BLACK']],spikes:1,orn:'haki'}
+emblem n KING MOCHI {list:[['donut',0,0,0.95,0.3]],spikes:1}
+aura o KING HAKI {bolt:'black'}
+palm t KING MOCHI {shape:'fist',skin:'MOCHI',list:F1,fx:'haki'}
+slam m HAKI KING {orn:'haki'}
+drill g KING HAKI
+palm p KING HAKI {shape:'fist',skin:'BLACK',list:F1,fx:'haki'}
+## fujitora_gravity|0
+sweep r GRAV COS {orn:'rock'}
+rush t GRAV COS
+guard o GRAV COS {orn:'rock'}
+beast x GRAV VIO {beasts:B.leo}
+hole h GRAV COS
+slam a GRAV VIO {orn:'rock'}
+beast m VIO GRAV {beasts:B.leoL,front:1}
+## fujitora_gravity|1
+meteor t GRAV COS {flame:'GRAV',rock:'GRAV',list:M3}
+rush a RUST GRAV {orn:'rock'}
+hole o COS GRAV
+meteor h LAVA FIRE {list:M2}
+pillars n GRAV VIO {kind:'light',xs:[-0.62,0,0.62]}
+moon k GRAV COS
+meteor r LAVA FIRE {list:M4}
+## fujitora_gravity|2
+tornado a GRAV COS {orn:'rock'}
+slash t COS GRAV {n:2}
+orb o DARK COS {r:0.7,ring:1,hot:0}
+beast h COS GRAV {beasts:B.leoL,galaxy:1}
+quake m GRAV COS {orn:'rock'}
+aura k GRAV COS {orn:'rock'}
+meteor n COS GRAV {space:1,list:M1,flame:'COS',rock:'LAVA'}
+## kaido|0
+rush h KING VIO {fx:'volt',orn:'bolt'}
+moon a VIO KING
+slam m VIO KING
+beam o FIRE SUN {mouth:1,fire:1}
+bolt i KING VIO {n:3,black:1,cp:'DARK'}
+aura i KING VIO {bolt:'black',galaxy:1}
+quake p VIO KING
+## kaido|1
+beam o FIRE SUN {mouth:1,fire:1,w:0.5}
+rush t VOLT WIND
+guard a CLOUD VOLT {orn:'bolt'}
+moon p WIND VOLT {n:3}
+tornado i WIND VOLT
+slash r WIND VOLT {n:9}
+beast x FIRE SUN {beasts:B.dragB,burn:1}
+## kaido|2
+rush a KING VIO {orn:'haki'}
+beast d VIO KING {beasts:B.dragS,front:1}
+moon n WIND VIO {n:2}
+tornado c WIND VIO
+quake k KING VIO
+bolt s KING VIO {n:5,black:1,cp:'DARK'}
+meteor c LAVA KING {list:M3}
+## kaido|3
+beam o LAVA FIRE {mouth:1,fire:1,w:0.55}
+rush p FIRE LAVA
+slam m LAVA FIRE {boom:1}
+sweep a FIRE SUN
+meteor i LAVA FIRE {list:M1}
+beast x FIRE SUN {beasts:B.dragA,burn:1,aura:1}
+tornado h FIRE LAVA
+## bigmom_soul|0
+moon t HOMIE KING
+rush p HOMIE GOLD {orn:'star'}
+guard o HOMIE ROSE {halo:'heart',orn:'note'}
+beast t FIRE SUN {beasts:B.pro}
+beast m CLOUD GVOLT {beasts:B.zeus,bolt:1}
+breaker h HOMIE GOLD
+beam t HOMIE GVOLT {w:0.3,bolt:1,twist:1,box:[-0.15,-0.6,1,0.95]}
+## bigmom_soul|1
+slash t FIRE KING {n:1}
+beast r GVOLT CLOUD {beasts:B.zeusB,front:1,bolt:1}
+sweep n SUN FIRE
+orb o SUN FIRE {kind:'sun',ring:1}
+bolt m GVOLT VOLT {n:5,cp:'DARK'}
+quake h KING HAKI {orn:'haki'}
+beast p KING SUN {beasts:B.homies,front:1,bolt:'black'}
+## lucci_cp0|0
+gat p STEEL WIND {n:10}
+rush t STEEL WIND
+moon l WIND STEEL {n:2}
+volley i HAKI STEEL {kind:'bullet',n:5,solid:'BLACK'}
+quake l WIND STEEL {two:1}
+guard r STEEL WIND {halo:'shield',orn:'shard'}
+sweep d WIND STEEL {two:1}
+## lucci_cp0|1
+claw p GOLD RUST
+rush i GOLD STEEL {ang:4.0}
+bird a WIND GOLD {orn:'feather'}
+fist t GOLD STEEL {ring:1,trail:1}
+quake m GOLD WIND {two:1}
+beast x GOLD RUST {beasts:B.leo}
+claw r GOLD STEEL {n:3,a:2.3}
+## lucci_cp0|2
+gat p VIO HAKI {fx:'haki',n:10}
+rush t HAKI BLACK {fx:'haki'}
+sweep a BLACK HAKI {two:1}
+claw i HAKI BLACK {black:1}
+quake m KING BLACK {two:1}
+mist d DARK HAKI {bolt:1}
+beast r HAKI BLACK {beasts:B.leoT,front:1,bolt:'black'}
+## loki_elbaf|0
+volley p ELB GVOLT {kind:'bolt'}
+emblem p GVOLT ELB {list:[['hammer',-0.25,-0.1,0.9,0.5]],front:1,orn:'bolt'}
+tubes n STEEL ELB {chain:1,n:6}
+rush d ELB GVOLT {orn:'bolt'}
+emblem m ELB GRN {list:[['tree',0,-0.1,1]],orn:'leaf'}
+breaker a ELB GVOLT
+bolt m GVOLT ELB {n:5,cp:'DARK'}
+## loki_elbaf|1
+slam a ELB GVOLT {orn:'bolt'}
+rush p GVOLT ELB {orn:'haki'}
+tornado n ELB GVOLT {orn:'haki'}
+volley d GVOLT ELB {kind:'spear',n:4,size:1}
+tubes m LEAF ELB {n:7}
+bolt a ELB KING {n:1,pillar:1,black:1,cp:'DARK'}
+aura p ELB GVOLT {bolt:'black',galaxy:1}
+## loki_elbaf|2
+claw a ELB GVOLT {black:1}
+wings n ELB GVOLT {kind:'bat',orn:'spark'}
+sweep a ELB ICE {orn:'shard'}
+spikes n ICE ELB
+slam a ELB GVOLT {boom:1}
+emblem x GVOLT ELB {list:[['eye',0,0,1]],slit:1}
+beast n ELB GVOLT {beasts:B.nidT,front:1,bolt:1}
+## loki_elbaf|3
+beast x ELB GVOLT {beasts:B.nid,bolt:1}
+rush t ELB GVOLT
+tornado a ELB KING {orn:'fire'}
+beam o ELB GVOLT {mouth:1,fire:1,w:0.5,bolt:1}
+spikes p ICE ELB
+aura r ELB KING {bolt:'black'}
+beast x KING GVOLT {beasts:B.nidC,galaxy:1,bolt:'black'}
+## sengoku_buddha|0
+palm p GOLD LIGHT {list:T3}
+rush t GOLD NAVY
+sweep n GOLD NAVY
+beam l GOLD LIGHT {w:0.4}
+slam m GOLD NAVY
+guard r GOLD NAVY {halo:'shield',orn:'shard'}
+quake o GOLD KING {orn:'haki'}
+## sengoku_buddha|1
+gat p GOLD SUN {n:7}
+rush a GOLD SUN {ang:4.4}
+emblem r GOLD SUN {list:[['halo',0,0.05,0.98]],halo:'petal',hn:16}
+palm t GOLD LIGHT {r:0.95}
+twin o SUN GOLD
+slam m GOLD SUN
+quake n LIGHT GOLD
+## shanks_crimson|0
+aura o HAKI ROG {bolt:'black'}
+rush g ROG HAKI
+guard c ROG HAKI {orn:'haki'}
+emblem p HAKI ROG {list:[['eye',0,0.15,0.9]]}
+moon a ROG HAKI
+breaker t ROG STEEL {fx:'haki'}
+slash i ROG KING {n:1,orn:'haki'}
+## shanks_crimson|1
+roar o ROG KING {orn:'haki'}
+clones g ROSE HAKI
+tornado n ROG HAKI {orn:'haki'}
+slash l HAKI KING {n:9}
+moon c ROG KING {n:3}
+quake m ROG KING
+blade p ROG KING {w:0.5,len:1.9,orn:'haki'}
+## garp_fist|0
+hole m NAVY COS
+rush g NAVY WIND
+guard r NAVY GOLD {halo:'shield',orn:'star'}
+quake p COS NAVY
+gat t NAVY HAKI {fx:'haki',n:9}
+breaker l NAVY STEEL {fx:'haki'}
+fist p COS NAVY {galaxy:1,fx:'haki',trail:1}
+## garp_fist|1
+slam h NAVY COS
+clones i NAVY COS
+tornado a NAVY COS
+quake t COS HAKI {orn:'star'}
+meteor m NAVY COS {flame:'NAVY',rock:'STEEL',list:M3}
+palm o NAVY COS {shape:'fist',skin:'BLACK',list:F1,fx:'haki'}
+fist r COS KING {galaxy:1,fx:'haki',ring:1,orn:'star'}
+## whitebeard_quake|0
+quake p QUAKE WAT
+rush t QUAKE GOLD
+sweep n QUAKE WAT
+slash n QUAKE GOLD {n:1}
+fist l QUAKE WAT {ring:1,fx:'glow'}
+breaker h QUAKE WAT {shell:'QUAKE'}
+quake l WAT QUAKE {two:1,r:1.7}
+## whitebeard_quake|1
+orb r QUAKE WAT {at:'hand'}
+rush n QUAKE WAT {ang:4.2}
+tornado n WAT QUAKE {orn:'bubble'}
+moon i QUAKE GOLD {n:2}
+wave m WAT QUAKE {double:1}
+quake t QUAKE ROG
+wave o WAT ICE {h:1.2,side:-1}
+## whitebeard_quake|2
+gat p QUAKE KING {n:8,fx:'glow'}
+rush i QUAKE KING
+guard r QUAKE WAT {orn:'shard'}
+blade t QUAKE GOLD {a:4.2,len:1.9,w:0.42}
+slam m QUAKE RUST
+aura h KING QUAKE {bolt:'black'}
+quake o QUAKE KING {r:1.8,w:1.4,orn:'rock'}
+## blackbeard_dark|0
+hole a DARK VIO
+tubes n DARK VIO {n:7}
+sweep n DARK VIO
+boom t DARK VIO
+fist l DARK VIO {fx:'glow'}
+claw h CRIM DARK {n:3}
+hole n DARK VIO {c:[-0.35,0.3],r:0.9,bolt:'bolt'}
+## blackbeard_dark|1
+gat p DARK QUAKE {n:9}
+quake l QUAKE DARK
+tornado n DARK QUAKE
+pillars h DARK QUAKE {fx:'glow',fx2:'glow'}
+slam m QUAKE DARK
+roar o DARK KING {orn:'haki'}
+quake t DARK QUAKE {two:1}
+## rayleigh_dark|0
+slash p GOLD LIGHT {n:9}
+rush g GOLD LIGHT
+aura o HAKI GOLD {bolt:'black'}
+palm t GOLD HAKI
+beast a WAT GOLD {beasts:B.snake}
+breaker l GOLD STEEL
+blade i GOLD DARK {w:0.42}
+## rayleigh_dark|1
+slash r DARK GOLD {n:9}
+rush i DARK GOLD
+guard o KING DARK {orn:'haki'}
+palm p DARK GOLD {list:T2}
+moon m DARK GOLD {n:2}
+breaker t KING GOLD {fx:'haki'}
+aura i DARK GOLD {galaxy:1,bolt:'black'}
+## roger_king|0
+slash p ROG GOLD {n:2}
+rush t ROG GOLD
+guard r ROG GOLD {orn:'haki'}
+aura o ROG GOLD {bolt:'black'}
+slam m ROG KING {orn:'haki'}
+breaker l ROG GOLD
+slash i FIRE ROG {n:1,fx:'fire',orn:'fire'}
+## roger_king|1
+moon p ROG KING {n:3}
+clones t ROG GOLD
+tornado h ROG GOLD
+emblem o GOLD ROG {list:[['skull',0,0.25,0.9]]}
+bolt m ROG KING {black:1,cp:'DARK'}
+quake l ROG KING
+blade i FIRE ROG {w:0.5,len:1.9,orn:'fire'}

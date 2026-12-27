@@ -1,0 +1,12 @@
+# Festival Afloat
+
+Run from the project root with Python 3.11, NumPy, SciPy, mido, soundfile with MP3 encoding, requests, pyloudnorm and pedalboard 0.9.26. Only the files under public/assets/audio/revel are required by the browser.
+
+* Set SF2 to a local FluidR3_GM.sf2 file and put fluidsynth and ffmpeg on PATH. Run `python scripts/audio/revel.py` for the 48-bar loops.
+* Run `python scripts/audio/impacts.py` to generate one bank of 39 stereo samples. Keep the order in sync with takeOffsets in BattleScore.ts. Each take lasts 800 ms.
+* Shipped hero voices: `public/assets/audio/act_v2/ja` from the unified 4-engine Voice Studio (`scripts/audio/voice_studio/`, see [README_VOICE_STUDIO.md](README_VOICE_STUDIO.md)): **22 heroes via AivisSpeech Engine 1.3.1** (11 commercial `ACML 1.0` Style-Bert-VITS2 ONNX models with native Shout/Heavy/Anger/Calm styles) + **21 heroes via VOICEVOX Engine 0.26.2** (9 commercial speakers), all mastered with the DSP v2 chain (48 kHz, anti-mud/anti-hiss guard, hero EQ, tube excitement, titan chest sub-layer, de-esser, hall tail, -15 dBFS RMS + limiter). `public/assets/audio/act/ja` stays untouched for clients with cached filenames. Credit list in Settings matches `--export-credits`.
+* Older `public/assets/audio/act/ja` (from `scripts/audio/vv_act.py`) and `public/assets/audio/vv` (from `vv_cast.py`) remain for cached clients.
+* Audio is cached by browsers for 7 days under its file name. After re-recording a published line, put the set in a new folder and change the path in `BattleScore.load`.
+* Legacy calls: Japanese speech credit **VOICEVOX Nemo**. Keep this credit visible in Settings when publishing the recordings. See [terms](https://voicevox.hiroshiba.jp/nemo/term/) and [engine release](https://github.com/VOICEVOX/voicevox_nemo_engine/releases/tag/0.26.0). Extract the CPU vvpp archive, then run `./run --host 127.0.0.1 --port 50132 --cpu_num_threads 4 --disable_mutable_api` from its directory. Run `python scripts/audio/nemo.py` from the project root. No actor recordings or voice training are used.
+* The renderer skips existing files. Move the relevant MP3s out of the output folder before regenerating edited calls. Each hero has one profile and each form has q/e/r and a/b/c/d for W+Q, S+Q, W+E and S+E. Snakeman uses index 5. Repeated lines within a profile reuse audio.
+* Run `node_modules/.bin/tsx --test src/game/BattleScore.test.ts src/game/heroVoice.test.ts src/game/soundArchetype.test.ts` before publishing. Keep the old tide directory for cached clients.

@@ -1,0 +1,630 @@
+{
+  "version": "2.0.0",
+  "description": "43-hero multi-engine Japanese anime battle voice cast (AivisSpeech / VOICEVOX / Style-Bert-VITS2 / GPT-SoVITS). Strictly commercially permitted open models (ACML 1.0, CC0, VOICEVOX commercial-allowed speakers). No anime actor cloning.",
+  "aivis_models": {
+    "阿井田 茂": {
+      "uuid": "47e53151-a378-46f3-abee-ce13aa07feb1",
+      "file": "aida_shigeru.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "MiddleAgedMale",
+      "styles": ["ノーマル", "Calm", "Far", "Heavy", "Mid", "Shout", "Surprise"],
+      "credit": "AivisSpeech:阿井田 茂"
+    },
+    "澤原 玄二郎": {
+      "uuid": "2e1fdde8-d089-42d7-b64f-cf89952b1bdc",
+      "file": "sawabaru_genjiro.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "YouthfulMale",
+      "styles": ["ノーマル", "close", "close-shout", "far", "far-shout"],
+      "credit": "AivisSpeech:澤原 玄二郎"
+    },
+    "fumifumi": {
+      "uuid": "71e72188-2726-4739-9aa9-39567396fb2a",
+      "file": "fumifumi.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "AdultMale",
+      "styles": ["ノーマル"],
+      "credit": "AivisSpeech:fumifumi"
+    },
+    "にせ": {
+      "uuid": "6d11c6c2-f4a4-4435-887e-23dd60f8b8dd",
+      "file": "nise.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "YouthfulMale",
+      "styles": ["ノーマル"],
+      "credit": "AivisSpeech:にせ"
+    },
+    "Lux": {
+      "uuid": "3dabea2b-cc10-41da-955b-4618ce84e716",
+      "file": "lux.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "YouthfulMale",
+      "styles": ["ノーマル"],
+      "credit": "AivisSpeech:Lux"
+    },
+    "ろてじん（長老ボイス）": {
+      "uuid": "696c98a2-c0b7-4fe7-8cf2-c7e9b8a9bd82",
+      "file": "rotejin_elder.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "ElderlyMale",
+      "styles": ["ノーマル"],
+      "credit": "AivisSpeech:ろてじん（長老ボイス）"
+    },
+    "TANAKA": {
+      "uuid": "470a41e2-863f-4bf2-8a20-bf7cde0d8f7b",
+      "file": "tanaka.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "ElderlyMale",
+      "styles": ["ノーマル", "Anger", "Happy", "Silly", "surprise"],
+      "credit": "AivisSpeech:TANAKA"
+    },
+    "六弦エレキ": {
+      "uuid": "ed0f793d-786c-4fde-8561-e8bbac7bfe1d",
+      "file": "rokugen_eleki.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "Mechanical",
+      "styles": ["のーまる", "はきはき", "るんるん", "しんけん"],
+      "credit": "AivisSpeech:六弦エレキ"
+    },
+    "kokuren_voice": {
+      "uuid": "e40d5b99-8cde-4442-a45b-0ebec9167506",
+      "file": "kokuren_voice.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "YouthfulMale",
+      "styles": ["ノーマル", "Disgust", "Fear", "Surprised", "Happy", "Sad"],
+      "credit": "AivisSpeech:kokuren_voice"
+    },
+    "立神ケイ": {
+      "uuid": "b2bee8fc-3f65-4c99-9607-a1075a10066b",
+      "file": "tategami_kei.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "YouthfulMale",
+      "styles": ["ノーマル"],
+      "credit": "AivisSpeech:立神ケイ"
+    },
+    "宗周定昌": {
+      "uuid": "00f29eb2-e12b-4f64-a5e8-4188be62de33",
+      "file": "munesue_sadamasa.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "YouthfulMale",
+      "styles": ["ノーマル"],
+      "credit": "AivisSpeech:宗周定昌"
+    },
+    "すきやき馬太郎": {
+      "uuid": "f493ab6c-1ffa-4534-9bbd-2ba398f17cd5",
+      "file": "sukiyaki_umataro.aivmx",
+      "license": "CC0",
+      "timbre": "YouthfulMale",
+      "styles": ["ノーマル"],
+      "credit": "AivisSpeech:すきやき馬太郎"
+    },
+    "猩々博士": {
+      "uuid": "70a875a9-feae-41e6-a586-8cf9e47c6c0b",
+      "file": "shojo_hakase.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "AdultMale",
+      "styles": ["ノーマル"],
+      "credit": "AivisSpeech:猩々博士"
+    },
+    "観測症": {
+      "uuid": "ed47c952-c253-405e-adba-1172399816a1",
+      "file": "kansokusho.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "AdultMale",
+      "styles": ["ノーマル"],
+      "credit": "AivisSpeech:観測症"
+    },
+    "ろてじん（匿名インタビュー風）": {
+      "uuid": "80fe2db4-5891-4550-a3f3-dff9a91c0946",
+      "file": "rotejin_interview.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "MiddleAgedMale",
+      "styles": ["ノーマル"],
+      "credit": "AivisSpeech:ろてじん（匿名インタビュー風）"
+    },
+    "凛音エル": {
+      "uuid": "f5017410-fbb5-49e1-97cb-e785f42e15f5",
+      "file": "rinne_eru.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "YouthfulFemale",
+      "styles": ["ノーマル", "Angry", "Fear", "Happy", "Sad"],
+      "credit": "AivisSpeech:凛音エル"
+    },
+    "まお": {
+      "uuid": "a59cb814-0083-4369-8542-f51a29e72af7",
+      "file": "mao.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "YouthfulFemale",
+      "styles": ["ノーマル", "ふつー", "あまあま", "おちつき", "からかい", "せつなめ"],
+      "credit": "AivisSpeech:まお"
+    },
+    "らせつん": {
+      "uuid": "9f36ec0d-8dac-42dc-aff4-149c5f99faad",
+      "file": "rasetsun.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "Neutral",
+      "styles": ["標準", "喜び", "嫌悪", "怒り", "恐怖", "悲しみ", "標準２", "驚き"],
+      "credit": "AivisSpeech:らせつん"
+    },
+    "morioki": {
+      "uuid": "baaae3c0-7b22-4605-8ba5-80c959b41a48",
+      "file": "morioki.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "AdultFemale",
+      "styles": ["ノーマル"],
+      "credit": "AivisSpeech:morioki"
+    },
+    "zonoko": {
+      "uuid": "7fc08a41-b64d-456d-8b22-8e1284674775",
+      "file": "zonoko.aivmx",
+      "license": "CC0",
+      "timbre": "YouthfulFemale",
+      "styles": ["ノーマル", "A", "B", "C", "D"],
+      "credit": "AivisSpeech:zonoko"
+    },
+    "みちのくあいり": {
+      "uuid": "1b2830f4-8cf1-4184-a0d9-3a1bace3a844",
+      "file": "michinoku_airi.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "YouthfulFemale",
+      "styles": ["標準", "悲しみ", "怒り", "嫌悪", "驚き", "恐怖", "喜び"],
+      "credit": "AivisSpeech:みちのくあいり"
+    },
+    "MarkN": {
+      "uuid": "f79e73ab-3320-473b-8e3f-713c30c39ed1",
+      "file": "markn.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "YouthfulMale",
+      "styles": ["ノーマル"],
+      "credit": "AivisSpeech:MarkN"
+    },
+    "natto-z": {
+      "uuid": "0c032c2d-272a-4030-a75c-74dc6f7662ad",
+      "file": "natto_z.aivmx",
+      "license": "ACML 1.0",
+      "timbre": "YouthfulMale",
+      "styles": ["ノーマル"],
+      "credit": "AivisSpeech:natto-z"
+    },
+    "結亜ナル": {
+      "uuid": "b79c40e4-8a5e-4f20-802c-2c0eba2f0983",
+      "file": "yua_naru.aivmx",
+      "license": "CC0",
+      "timbre": "YouthfulMale",
+      "styles": ["ノーマル"],
+      "credit": "AivisSpeech:結亜ナル"
+    }
+  },
+  "heroes": {
+    "luffy": {
+      "archetype": "Energetic young rubber brawler",
+      "mood": "hot",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "澤原 玄二郎", "default_style": "close-shout", "styles": {"u": "far-shout", "c": "close-shout", "n": "close", "go": "close", "low": "ノーマル", "win": "close-shout", "g": "close-shout"}, "pitch": 0.06, "speed": 1.08, "intonation": 1.38, "tempo_dynamics": 1.38},
+      "voicevox": {"speaker_id": 73, "pitch": 0.04, "speed": 1.14, "intonation": 1.75, "credit": "VOICEVOX:満別花丸"},
+      "style_bert_vits2": {"model_name": "luffy", "style": "Happy", "style_weight": 1.8, "length": 0.90},
+      "dsp": {"formant_scale": 1.04, "low_db": 2.2, "presence_hz": 2950, "presence_db": 1.2, "air_db": 0.6, "drive": 0.14, "denoise": 0.68, "hall_wet": 0.14}
+    },
+    "luffy_post_ts": {
+      "archetype": "Seasoned captain & Gear 5 sun warrior",
+      "mood": "hot",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "澤原 玄二郎", "default_style": "close-shout", "styles": {"u": "far-shout", "c": "close-shout", "n": "close-shout", "go": "close", "low": "ノーマル", "win": "close-shout", "g": "close-shout"}, "pitch": 0.025, "speed": 1.05, "intonation": 1.35, "tempo_dynamics": 1.40},
+      "voicevox": {"speaker_id": 73, "pitch": 0.0, "speed": 1.12, "intonation": 1.70, "credit": "VOICEVOX:満別花丸"},
+      "style_bert_vits2": {"model_name": "luffy_post_ts", "style": "Happy", "style_weight": 1.9, "length": 0.92},
+      "dsp": {"formant_scale": 1.01, "low_db": 2.6, "presence_hz": 2850, "presence_db": 1.2, "air_db": 0.6, "drive": 0.16, "denoise": 0.68, "hall_wet": 0.18}
+    },
+    "zoro": {
+      "archetype": "Stoic gravelly three-sword master",
+      "mood": "cool",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "fumifumi", "default_style": "ノーマル", "pitch": 0.0, "speed": 1.03, "intonation": 1.18, "tempo_dynamics": 1.20},
+      "voicevox": {"speaker_id": 40, "pitch": -0.03, "speed": 1.08, "intonation": 1.38, "styles": {"go": 11, "win": 11}, "credit": "VOICEVOX:玄野武宏"},
+      "style_bert_vits2": {"model_name": "zoro", "style": "Angry", "style_weight": 1.4, "length": 0.96},
+      "dsp": {"highpass_hz": 100, "formant_scale": 0.96, "low_db": 0.6, "low_hz": 160, "presence_hz": 2850, "presence_db": 2.4, "air_db": 1.0, "drive": 0.16, "hall_wet": 0.16}
+    },
+    "zoro_pre_ts": {
+      "archetype": "Hungry young duel swordsman",
+      "mood": "cool",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "fumifumi", "default_style": "ノーマル", "pitch": 0.02, "speed": 1.06, "intonation": 1.22, "tempo_dynamics": 1.24},
+      "voicevox": {"speaker_id": 40, "pitch": -0.01, "speed": 1.10, "intonation": 1.42, "styles": {"go": 11, "win": 11}, "credit": "VOICEVOX:玄野武宏"},
+      "style_bert_vits2": {"model_name": "zoro_pre_ts", "style": "Angry", "style_weight": 1.5, "length": 0.94},
+      "dsp": {"highpass_hz": 100, "formant_scale": 0.98, "low_db": 0.2, "presence_hz": 2950, "presence_db": 2.3, "air_db": 1.2, "drive": 0.14, "hall_wet": 0.14}
+    },
+    "sanji": {
+      "archetype": "Suave flaming kick chef",
+      "mood": "cool",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "にせ", "default_style": "ノーマル", "pitch": -0.01, "speed": 1.06, "intonation": 1.28, "tempo_dynamics": 1.25},
+      "voicevox": {"speaker_id": 100, "pitch": 0.0, "speed": 1.12, "intonation": 1.50, "credit": "VOICEVOX:黒沢冴白"},
+      "style_bert_vits2": {"model_name": "sanji", "style": "Neutral", "style_weight": 1.4, "length": 0.94},
+      "dsp": {"formant_scale": 0.99, "low_db": 1.0, "presence_hz": 3100, "presence_db": 2.5, "air_db": 1.8, "drive": 0.10, "hall_wet": 0.14}
+    },
+    "sanji_pre_ts": {
+      "archetype": "Sharp passionate young cook",
+      "mood": "cool",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "にせ", "default_style": "ノーマル", "pitch": 0.02, "speed": 1.08, "intonation": 1.32, "tempo_dynamics": 1.28},
+      "voicevox": {"speaker_id": 100, "pitch": 0.02, "speed": 1.14, "intonation": 1.55, "credit": "VOICEVOX:黒沢冴白"},
+      "style_bert_vits2": {"model_name": "sanji_pre_ts", "style": "Neutral", "style_weight": 1.5, "length": 0.92},
+      "dsp": {"formant_scale": 1.01, "low_db": 0.5, "presence_hz": 3200, "presence_db": 2.4, "air_db": 2.0, "drive": 0.09, "hall_wet": 0.13}
+    },
+    "kaido": {
+      "archetype": "Colossal roaring dragon emperor",
+      "mood": "brute",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "阿井田 茂", "default_style": "Heavy", "styles": {"u": "Shout", "c": "Shout", "n": "Heavy", "go": "Heavy", "low": "Surprise", "win": "Calm", "g": "Shout"}, "pitch": -0.09, "speed": 0.96, "intonation": 1.32, "tempo_dynamics": 1.38},
+      "voicevox": {"speaker_id": 82, "pitch": -0.09, "speed": 0.98, "intonation": 1.40, "styles": {"u": 81, "low": 83}, "credit": "VOICEVOX:青山龍星"},
+      "style_bert_vits2": {"model_name": "kaido", "style": "Angry", "style_weight": 2.0, "length": 1.05},
+      "dsp": {"formant_scale": 0.89, "low_hz": 140, "low_db": 4.2, "box_db": -2.4, "presence_hz": 2650, "presence_db": 2.8, "air_db": 0.6, "drive": 0.24, "sub_layer": 0.22, "hall_sec": 1.05, "hall_wet": 0.22}
+    },
+    "nami_pre_ts": {
+      "archetype": "Bright mischievous navigator",
+      "mood": "bounce",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "凛音エル", "default_style": "Happy", "styles": {"u": "Angry", "c": "Happy", "n": "ノーマル", "go": "Happy", "low": "Fear", "win": "Happy", "g": "Angry"}, "pitch": 0.02, "speed": 1.06, "intonation": 1.32, "tempo_dynamics": 1.28},
+      "voicevox": {"speaker_id": 8, "pitch": 0.01, "speed": 1.12, "intonation": 1.45, "credit": "VOICEVOX:春日部つむぎ"},
+      "style_bert_vits2": {"model_name": "nami_pre_ts", "style": "Happy", "style_weight": 1.6, "length": 0.92},
+      "dsp": {"highpass_hz": 110, "formant_scale": 1.02, "low_db": -0.5, "presence_hz": 3400, "presence_db": 2.4, "air_db": 2.4, "drive": 0.05, "hall_wet": 0.14}
+    },
+    "nami_storm": {
+      "archetype": "Commanding storm sorceress",
+      "mood": "lady",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "みちのくあいり", "default_style": "怒り", "styles": {"u": "怒り", "c": "驚き", "n": "標準", "go": "喜び", "low": "恐怖", "win": "喜び", "g": "怒り"}, "pitch": -0.01, "speed": 1.04, "intonation": 1.28, "tempo_dynamics": 1.26},
+      "voicevox": {"speaker_id": 8, "pitch": -0.01, "speed": 1.10, "intonation": 1.45, "credit": "VOICEVOX:春日部つむぎ"},
+      "style_bert_vits2": {"model_name": "nami_storm", "style": "Angry", "style_weight": 1.5, "length": 0.95},
+      "dsp": {"highpass_hz": 100, "formant_scale": 0.99, "low_db": 0.5, "presence_hz": 3300, "presence_db": 2.5, "air_db": 2.2, "drive": 0.07, "hall_wet": 0.18}
+    },
+    "usopp_sogeking": {
+      "archetype": "Dramatic boastful sniper hero",
+      "mood": "hot",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "kokuren_voice", "default_style": "Surprised", "styles": {"u": "Surprised", "c": "Happy", "n": "ノーマル", "go": "Happy", "low": "Fear", "win": "Happy", "g": "Surprised"}, "pitch": 0.05, "speed": 1.08, "intonation": 1.38, "tempo_dynamics": 1.35},
+      "voicevox": {"speaker_id": 67, "pitch": 0.05, "speed": 1.16, "intonation": 1.80, "credit": "VOICEVOX:栗田まろん"},
+      "style_bert_vits2": {"model_name": "usopp_sogeking", "style": "Surprised", "style_weight": 1.8, "length": 0.90},
+      "dsp": {"formant_scale": 1.04, "low_db": -0.5, "presence_hz": 3300, "presence_db": 2.8, "air_db": 2.0, "drive": 0.10, "hall_wet": 0.14}
+    },
+    "usopp_snipe": {
+      "archetype": "Confident sharp-eyed marksman",
+      "mood": "hot",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "kokuren_voice", "default_style": "Happy", "styles": {"u": "Surprised", "c": "Happy", "n": "ノーマル", "go": "Happy", "low": "Fear", "win": "Happy", "g": "Surprised"}, "pitch": 0.02, "speed": 1.05, "intonation": 1.34, "tempo_dynamics": 1.30},
+      "voicevox": {"speaker_id": 67, "pitch": 0.03, "speed": 1.14, "intonation": 1.75, "credit": "VOICEVOX:栗田まろん"},
+      "style_bert_vits2": {"model_name": "usopp_snipe", "style": "Happy", "style_weight": 1.6, "length": 0.93},
+      "dsp": {"formant_scale": 1.02, "low_db": 0.5, "presence_hz": 3200, "presence_db": 2.7, "air_db": 1.8, "drive": 0.10, "hall_wet": 0.14}
+    },
+    "chopper_pre_ts": {
+      "archetype": "Energetic brave mascot doctor",
+      "mood": "bounce",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "zonoko", "default_style": "A", "styles": {"u": "C", "c": "B", "n": "ノーマル", "go": "A", "low": "D", "win": "A", "g": "B"}, "pitch": 0.06, "speed": 1.08, "intonation": 1.32, "tempo_dynamics": 1.28},
+      "voicevox": {"speaker_id": 12, "pitch": 0.03, "speed": 1.10, "intonation": 1.35, "styles": {"u": 34, "go": 32, "low": 33, "win": 32}, "credit": "VOICEVOX:白上虎太郎"},
+      "style_bert_vits2": {"model_name": "chopper_pre_ts", "style": "Happy", "style_weight": 1.7, "length": 0.90},
+      "dsp": {"highpass_hz": 120, "formant_scale": 1.08, "low_db": -1.0, "presence_hz": 3500, "presence_db": 2.2, "air_db": 2.6, "drive": 0.04, "hall_wet": 0.12}
+    },
+    "chopper_monster": {
+      "archetype": "Fierce roaring transformed beast-doctor",
+      "mood": "hot",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "すきやき馬太郎", "default_style": "ノーマル", "pitch": -0.05, "speed": 1.02, "intonation": 1.28, "tempo_dynamics": 1.30},
+      "voicevox": {"speaker_id": 34, "pitch": -0.05, "speed": 1.04, "intonation": 1.25, "styles": {"win": 12}, "credit": "VOICEVOX:白上虎太郎"},
+      "style_bert_vits2": {"model_name": "chopper_monster", "style": "Angry", "style_weight": 1.8, "length": 0.98},
+      "dsp": {"formant_scale": 0.92, "low_hz": 150, "low_db": 3.4, "presence_hz": 2800, "presence_db": 2.4, "drive": 0.20, "sub_layer": 0.14, "hall_wet": 0.18}
+    },
+    "robin_pre_ts": {
+      "archetype": "Velvet calm archaeologist",
+      "mood": "soft",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "まお", "default_style": "おちつき", "styles": {"u": "おちつき", "c": "からかい", "n": "おちつき", "go": "ふつー", "low": "せつなめ", "win": "あまあま", "g": "おちつき"}, "pitch": -0.04, "speed": 0.98, "intonation": 1.05, "tempo_dynamics": 1.08},
+      "voicevox": {"speaker_id": 17, "pitch": -0.02, "speed": 1.04, "intonation": 1.05, "styles": {"u": 18, "low": 16}, "credit": "VOICEVOX:九州そら"},
+      "style_bert_vits2": {"model_name": "robin_pre_ts", "style": "Neutral", "style_weight": 1.2, "length": 1.02},
+      "dsp": {"highpass_hz": 90, "formant_scale": 0.95, "low_db": 1.0, "presence_hz": 2900, "presence_db": 1.8, "air_db": 2.4, "drive": 0.03, "hall_wet": 0.18}
+    },
+    "robin_bloom": {
+      "archetype": "Serene lethal blossom matriarch",
+      "mood": "soft",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "morioki", "default_style": "ノーマル", "pitch": -0.03, "speed": 0.98, "intonation": 1.08, "tempo_dynamics": 1.10},
+      "voicevox": {"speaker_id": 17, "pitch": -0.04, "speed": 1.02, "intonation": 1.05, "styles": {"u": 18, "low": 16}, "credit": "VOICEVOX:九州そら"},
+      "style_bert_vits2": {"model_name": "robin_bloom", "style": "Neutral", "style_weight": 1.2, "length": 1.04},
+      "dsp": {"highpass_hz": 90, "formant_scale": 0.97, "low_db": 1.2, "presence_hz": 3000, "presence_db": 1.8, "air_db": 2.2, "drive": 0.03, "hall_wet": 0.20}
+    },
+    "franky_pre_ts": {
+      "archetype": "Loud eccentric shipwright",
+      "mood": "hot",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "立神ケイ", "default_style": "ノーマル", "pitch": -0.03, "speed": 1.05, "intonation": 1.38, "tempo_dynamics": 1.35},
+      "voicevox": {"speaker_id": 39, "pitch": -0.04, "speed": 1.10, "intonation": 1.80, "styles": {"low": 40}, "credit": "VOICEVOX:玄野武宏"},
+      "style_bert_vits2": {"model_name": "franky_pre_ts", "style": "Happy", "style_weight": 1.9, "length": 0.95},
+      "dsp": {"formant_scale": 0.96, "low_db": 2.2, "presence_hz": 2900, "presence_db": 3.0, "drive": 0.16, "hall_wet": 0.16}
+    },
+    "franky_cyborg": {
+      "archetype": "Turbo mechanical battle cyborg",
+      "mood": "hot",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "六弦エレキ", "default_style": "しんけん", "styles": {"u": "しんけん", "c": "はきはき", "n": "しんけん", "go": "るんるん", "low": "のーまる", "win": "るんるん", "g": "はきはき"}, "pitch": -0.04, "speed": 1.04, "intonation": 1.35, "tempo_dynamics": 1.34},
+      "voicevox": {"speaker_id": 39, "pitch": -0.06, "speed": 1.08, "intonation": 1.85, "styles": {"low": 40}, "credit": "VOICEVOX:玄野武宏"},
+      "style_bert_vits2": {"model_name": "franky_cyborg", "style": "Angry", "style_weight": 1.8, "length": 0.96},
+      "dsp": {"highpass_hz": 125, "formant_scale": 0.96, "low_db": -2.5, "presence_hz": 2900, "presence_db": 6.5, "air_db": 3.5, "drive": 0.22, "hall_wet": 0.18}
+    },
+    "brook_pre_ts": {
+      "archetype": "Theatrical gentleman skeleton fencer",
+      "mood": "elder",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "TANAKA", "default_style": "Happy", "styles": {"u": "surprise", "c": "Silly", "n": "ノーマル", "go": "Happy", "low": "surprise", "win": "Silly", "g": "Happy"}, "pitch": 0.05, "speed": 1.04, "intonation": 1.32, "tempo_dynamics": 1.30},
+      "voicevox": {"speaker_id": 21, "pitch": 0.06, "speed": 1.10, "intonation": 1.65, "credit": "VOICEVOX:剣崎雌雄"},
+      "style_bert_vits2": {"model_name": "brook_pre_ts", "style": "Happy", "style_weight": 1.6, "length": 0.94},
+      "dsp": {"formant_scale": 1.05, "low_db": -0.4, "presence_hz": 3200, "presence_db": 2.4, "air_db": 2.5, "drive": 0.07, "hall_sec": 0.95, "hall_wet": 0.22}
+    },
+    "brook_soul": {
+      "archetype": "Chilling rockstar Soul King",
+      "mood": "elder",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "TANAKA", "default_style": "Silly", "styles": {"u": "Anger", "c": "Happy", "n": "Silly", "go": "Happy", "low": "surprise", "win": "Happy", "g": "Anger"}, "pitch": 0.03, "speed": 1.03, "intonation": 1.34, "tempo_dynamics": 1.32},
+      "voicevox": {"speaker_id": 21, "pitch": 0.05, "speed": 1.08, "intonation": 1.65, "credit": "VOICEVOX:剣崎雌雄"},
+      "style_bert_vits2": {"model_name": "brook_soul", "style": "Happy", "style_weight": 1.7, "length": 0.95},
+      "dsp": {"formant_scale": 1.03, "low_db": 0.6, "presence_hz": 3100, "presence_db": 2.6, "air_db": 2.8, "drive": 0.09, "hall_sec": 1.0, "hall_wet": 0.24}
+    },
+    "jinbe_tide": {
+      "archetype": "Honorable deep-voiced knight of the sea",
+      "mood": "elder",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "ろてじん（匿名インタビュー風）", "default_style": "ノーマル", "pitch": -0.06, "speed": 0.96, "intonation": 1.18, "tempo_dynamics": 1.18},
+      "voicevox": {"speaker_id": 13, "pitch": -0.04, "speed": 1.00, "intonation": 1.25, "styles": {"u": 81, "low": 82, "win": 83}, "credit": "VOICEVOX:青山龍星"},
+      "style_bert_vits2": {"model_name": "jinbe_tide", "style": "Neutral", "style_weight": 1.4, "length": 1.02},
+      "dsp": {"formant_scale": 0.92, "low_hz": 145, "low_db": 3.5, "presence_hz": 2700, "presence_db": 2.2, "drive": 0.14, "sub_layer": 0.12, "hall_wet": 0.18}
+    },
+    "boa_empress": {
+      "archetype": "Imperious proud pirate empress",
+      "mood": "proud",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "凛音エル", "default_style": "Angry", "styles": {"u": "Angry", "c": "Angry", "n": "ノーマル", "go": "ノーマル", "low": "Fear", "win": "Happy", "g": "Angry"}, "pitch": -0.04, "speed": 0.99, "intonation": 1.28, "tempo_dynamics": 1.24},
+      "voicevox": {"speaker_id": 65, "pitch": 0.0, "speed": 1.02, "intonation": 1.35, "credit": "VOICEVOX:波音リツ"},
+      "style_bert_vits2": {"model_name": "boa_empress", "style": "Angry", "style_weight": 1.6, "length": 1.02},
+      "dsp": {"highpass_hz": 95, "formant_scale": 0.96, "low_db": 0.8, "presence_hz": 3150, "presence_db": 2.4, "air_db": 2.4, "drive": 0.06, "hall_wet": 0.18}
+    },
+    "smoker_white": {
+      "archetype": "Gruff no-nonsense marine commodore",
+      "mood": "cool",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "観測症", "default_style": "ノーマル", "pitch": -0.05, "speed": 1.01, "intonation": 1.12, "tempo_dynamics": 1.14},
+      "voicevox": {"speaker_id": 101, "pitch": -0.03, "speed": 1.04, "intonation": 1.15, "credit": "VOICEVOX:黒沢冴白"},
+      "style_bert_vits2": {"model_name": "smoker_white", "style": "Angry", "style_weight": 1.3, "length": 0.98},
+      "dsp": {"formant_scale": 0.94, "low_db": 2.6, "presence_hz": 2800, "presence_db": 2.4, "drive": 0.16, "hall_wet": 0.14}
+    },
+    "law_surgeon": {
+      "archetype": "Razor-cold calculating surgeon captain",
+      "mood": "cool",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "Lux", "default_style": "ノーマル", "pitch": -0.05, "speed": 1.03, "intonation": 1.08, "tempo_dynamics": 1.12},
+      "voicevox": {"speaker_id": 21, "pitch": -0.05, "speed": 1.06, "intonation": 1.05, "credit": "VOICEVOX:剣崎雌雄"},
+      "style_bert_vits2": {"model_name": "law_surgeon", "style": "Neutral", "style_weight": 1.3, "length": 0.97},
+      "dsp": {"formant_scale": 0.96, "low_db": 1.8, "presence_hz": 3000, "presence_db": 2.6, "air_db": 1.8, "drive": 0.08, "hall_wet": 0.17}
+    },
+    "ace_flame": {
+      "archetype": "Blazing charismatic fire-fist brother",
+      "mood": "hot",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "澤原 玄二郎", "default_style": "close-shout", "styles": {"u": "far-shout", "c": "close-shout", "n": "close", "go": "close", "low": "ノーマル", "win": "close", "g": "close-shout"}, "pitch": -0.015, "speed": 1.06, "intonation": 1.28, "tempo_dynamics": 1.34},
+      "voicevox": {"speaker_id": 11, "pitch": 0.03, "speed": 1.12, "intonation": 1.55, "styles": {"u": 40, "low": 40, "go": 39, "win": 39}, "credit": "VOICEVOX:玄野武宏"},
+      "style_bert_vits2": {"model_name": "ace_flame", "style": "Happy", "style_weight": 1.7, "length": 0.93},
+      "dsp": {"formant_scale": 0.97, "low_db": 2.6, "presence_hz": 2900, "presence_db": 1.4, "air_db": 0.8, "drive": 0.16, "denoise": 0.68, "hall_wet": 0.17}
+    },
+    "enel_god": {
+      "archetype": "Arrogant echoing thunder god",
+      "mood": "proud",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "宗周定昌", "default_style": "ノーマル", "pitch": 0.01, "speed": 0.99, "intonation": 1.36, "tempo_dynamics": 1.28},
+      "voicevox": {"speaker_id": 122, "pitch": 0.0, "speed": 1.00, "intonation": 1.50, "styles": {"u": 123, "low": 123}, "credit": "VOICEVOX:離途"},
+      "style_bert_vits2": {"model_name": "enel_god", "style": "Happy", "style_weight": 1.7, "length": 1.00},
+      "dsp": {"highpass_hz": 140, "formant_scale": 1.02, "low_db": -4.0, "presence_hz": 3100, "presence_db": 4.2, "air_db": 2.8, "drive": 0.14, "hall_sec": 1.10, "hall_wet": 0.25}
+    },
+    "magellan_venom": {
+      "archetype": "Sinister booming venom warden",
+      "mood": "brute",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "阿井田 茂", "default_style": "Heavy", "styles": {"u": "Heavy", "c": "Heavy", "n": "Calm", "go": "Heavy", "low": "Surprise", "win": "Calm", "g": "Heavy"}, "pitch": -0.08, "speed": 0.95, "intonation": 1.24, "tempo_dynamics": 1.22},
+      "voicevox": {"speaker_id": 88, "pitch": -0.07, "speed": 0.98, "intonation": 1.35, "credit": "VOICEVOX:雀松朱司"},
+      "style_bert_vits2": {"model_name": "magellan_venom", "style": "Angry", "style_weight": 1.7, "length": 1.04},
+      "dsp": {"formant_scale": 0.91, "low_hz": 145, "low_db": 3.8, "presence_hz": 2650, "presence_db": 2.2, "drive": 0.20, "sub_layer": 0.18, "hall_sec": 0.95, "hall_wet": 0.22}
+    },
+    "marco_phoenix": {
+      "archetype": "Laid-back cool blue-flame commander",
+      "mood": "cool",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "MarkN", "default_style": "ノーマル", "pitch": -0.01, "speed": 1.02, "intonation": 1.18, "tempo_dynamics": 1.16},
+      "voicevox": {"speaker_id": 121, "pitch": -0.01, "speed": 1.06, "intonation": 1.25, "styles": {"u": 118, "win": 119}, "credit": "VOICEVOX:離途"},
+      "style_bert_vits2": {"model_name": "marco_phoenix", "style": "Neutral", "style_weight": 1.3, "length": 0.97},
+      "dsp": {"formant_scale": 0.99, "low_db": 1.2, "presence_hz": 3000, "presence_db": 2.2, "air_db": 2.0, "drive": 0.08, "hall_wet": 0.16}
+    },
+    "doflamingo_string": {
+      "archetype": "Manic theatrical string tyrant",
+      "mood": "wild",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "kokuren_voice", "default_style": "Disgust", "styles": {"u": "Disgust", "c": "Happy", "n": "Disgust", "go": "Happy", "low": "Fear", "win": "Happy", "g": "Disgust"}, "pitch": -0.04, "speed": 1.00, "intonation": 1.44, "tempo_dynamics": 1.38},
+      "voicevox": {"speaker_id": 123, "pitch": -0.03, "speed": 1.04, "intonation": 1.80, "styles": {"go": 122, "win": 122}, "credit": "VOICEVOX:離途"},
+      "style_bert_vits2": {"model_name": "doflamingo_string", "style": "Happy", "style_weight": 2.0, "length": 0.97},
+      "dsp": {"formant_scale": 0.95, "low_db": 2.0, "presence_hz": 3250, "presence_db": 3.0, "air_db": 1.8, "drive": 0.18, "hall_wet": 0.19}
+    },
+    "kizaru_light": {
+      "archetype": "Slow teasing lazy light admiral",
+      "mood": "proud",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "猩々博士", "default_style": "ノーマル", "pitch": 0.02, "speed": 0.93, "intonation": 1.38, "tempo_dynamics": 1.30},
+      "voicevox": {"speaker_id": 52, "pitch": 0.03, "speed": 0.95, "intonation": 1.60, "credit": "VOICEVOX:麒ヶ島宗麟"},
+      "style_bert_vits2": {"model_name": "kizaru_light", "style": "Neutral", "style_weight": 1.4, "length": 1.08},
+      "dsp": {"formant_scale": 1.01, "low_db": 0.8, "presence_hz": 3100, "presence_db": 2.2, "air_db": 2.2, "drive": 0.06, "hall_wet": 0.18}
+    },
+    "akainu_magma": {
+      "archetype": "Ruthless volcanic absolute-justice admiral",
+      "mood": "brute",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "阿井田 茂", "default_style": "Heavy", "styles": {"u": "Shout", "c": "Heavy", "n": "Heavy", "go": "Calm", "low": "Shout", "win": "Calm", "g": "Shout"}, "pitch": -0.06, "speed": 0.99, "intonation": 1.24, "tempo_dynamics": 1.28},
+      "voicevox": {"speaker_id": 53, "pitch": -0.05, "speed": 1.04, "intonation": 1.35, "credit": "VOICEVOX:麒ヶ島宗麟"},
+      "style_bert_vits2": {"model_name": "akainu_magma", "style": "Angry", "style_weight": 1.9, "length": 0.99},
+      "dsp": {"formant_scale": 0.93, "low_hz": 145, "low_db": 3.8, "box_db": -2.2, "presence_hz": 2750, "presence_db": 2.8, "drive": 0.22, "sub_layer": 0.16, "hall_wet": 0.18}
+    },
+    "aokiji_frost": {
+      "archetype": "Effortless sleepy ice admiral",
+      "mood": "soft",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "natto-z", "default_style": "ノーマル", "pitch": -0.04, "speed": 0.96, "intonation": 0.98, "tempo_dynamics": 1.04},
+      "voicevox": {"speaker_id": 99, "pitch": -0.02, "speed": 0.98, "intonation": 0.95, "styles": {"u": 101}, "credit": "VOICEVOX:黒沢冴白"},
+      "style_bert_vits2": {"model_name": "aokiji_frost", "style": "Sad", "style_weight": 1.1, "length": 1.05},
+      "dsp": {"formant_scale": 0.96, "low_db": 1.6, "presence_hz": 2950, "presence_db": 1.8, "air_db": 2.4, "drive": 0.04, "hall_wet": 0.19}
+    },
+    "katakuri_mochi": {
+      "archetype": "Deep unwavering future-sight commander",
+      "mood": "cool",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "fumifumi", "default_style": "ノーマル", "pitch": -0.08, "speed": 0.99, "intonation": 1.06, "tempo_dynamics": 1.10},
+      "voicevox": {"speaker_id": 101, "pitch": -0.06, "speed": 1.02, "intonation": 1.15, "credit": "VOICEVOX:黒沢冴白"},
+      "style_bert_vits2": {"model_name": "katakuri_mochi", "style": "Neutral", "style_weight": 1.2, "length": 1.01},
+      "dsp": {"formant_scale": 0.92, "low_hz": 145, "low_db": 3.2, "presence_hz": 2700, "presence_db": 2.4, "drive": 0.14, "sub_layer": 0.10, "hall_wet": 0.17}
+    },
+    "fujitora_gravity": {
+      "archetype": "Gentle humble blind gravity admiral",
+      "mood": "soft",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "ろてじん（長老ボイス）", "default_style": "ノーマル", "pitch": -0.04, "speed": 0.96, "intonation": 1.06, "tempo_dynamics": 1.12},
+      "voicevox": {"speaker_id": 52, "pitch": -0.06, "speed": 0.98, "intonation": 1.05, "credit": "VOICEVOX:麒ヶ島宗麟"},
+      "style_bert_vits2": {"model_name": "fujitora_gravity", "style": "Neutral", "style_weight": 1.2, "length": 1.05},
+      "dsp": {"formant_scale": 0.94, "low_db": 2.8, "presence_hz": 2650, "presence_db": 1.8, "air_db": 1.0, "drive": 0.08, "sub_layer": 0.10, "hall_wet": 0.20}
+    },
+    "bigmom_soul": {
+      "archetype": "Towering unhinged soul empress",
+      "mood": "proud",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "らせつん", "default_style": "怒り", "styles": {"u": "怒り", "c": "嫌悪", "n": "怒り", "go": "喜び", "low": "驚き", "win": "喜び", "g": "怒り"}, "pitch": -0.08, "speed": 0.97, "intonation": 1.42, "tempo_dynamics": 1.38},
+      "voicevox": {"speaker_id": 87, "pitch": -0.10, "speed": 1.00, "intonation": 1.75, "styles": {"go": 27, "win": 27}, "credit": "VOICEVOX:後鬼"},
+      "style_bert_vits2": {"model_name": "bigmom_soul", "style": "Angry", "style_weight": 2.0, "length": 1.03},
+      "dsp": {"formant_scale": 0.91, "low_hz": 155, "low_db": 3.4, "presence_hz": 3000, "presence_db": 2.6, "drive": 0.20, "sub_layer": 0.15, "hall_sec": 1.0, "hall_wet": 0.22}
+    },
+    "lucci_cp0": {
+      "archetype": "Clinical lethal shadow assassin",
+      "mood": "cool",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "結亜ナル", "default_style": "ノーマル", "pitch": -0.07, "speed": 1.04, "intonation": 1.06, "tempo_dynamics": 1.12},
+      "voicevox": {"speaker_id": 21, "pitch": -0.09, "speed": 1.06, "intonation": 1.10, "credit": "VOICEVOX:剣崎雌雄"},
+      "style_bert_vits2": {"model_name": "lucci_cp0", "style": "Neutral", "style_weight": 1.2, "length": 0.95},
+      "dsp": {"formant_scale": 0.93, "low_db": 2.4, "presence_hz": 2950, "presence_db": 2.8, "air_db": 1.6, "drive": 0.12, "hall_wet": 0.14}
+    },
+    "loki_elbaf": {
+      "archetype": "Mythic thunder giant prince of Elbaf",
+      "mood": "brute",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "阿井田 茂", "default_style": "Shout", "styles": {"u": "Far", "c": "Shout", "n": "Heavy", "go": "Heavy", "low": "Surprise", "win": "Heavy", "g": "Shout"}, "pitch": -0.04, "speed": 0.98, "intonation": 1.40, "tempo_dynamics": 1.42},
+      "voicevox": {"speaker_id": 81, "pitch": -0.10, "speed": 1.00, "intonation": 1.55, "styles": {"low": 82, "win": 83}, "credit": "VOICEVOX:青山龍星"},
+      "style_bert_vits2": {"model_name": "loki_elbaf", "style": "Angry", "style_weight": 2.0, "length": 1.03},
+      "dsp": {"formant_scale": 0.90, "low_hz": 135, "low_db": 4.0, "presence_hz": 2850, "presence_db": 3.0, "air_db": 1.2, "drive": 0.22, "sub_layer": 0.20, "hall_sec": 1.15, "hall_wet": 0.24}
+    },
+    "sengoku_buddha": {
+      "archetype": "Commanding golden Buddha fleet admiral",
+      "mood": "elder",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "ろてじん（匿名インタビュー風）", "default_style": "ノーマル", "pitch": -0.03, "speed": 0.99, "intonation": 1.32, "tempo_dynamics": 1.26},
+      "voicevox": {"speaker_id": 53, "pitch": -0.02, "speed": 1.02, "intonation": 1.60, "credit": "VOICEVOX:麒ヶ島宗麟"},
+      "style_bert_vits2": {"model_name": "sengoku_buddha", "style": "Angry", "style_weight": 1.6, "length": 1.00},
+      "dsp": {"formant_scale": 0.95, "low_db": 2.8, "presence_hz": 2800, "presence_db": 2.6, "drive": 0.14, "sub_layer": 0.12, "hall_sec": 1.05, "hall_wet": 0.24}
+    },
+    "shanks_crimson": {
+      "archetype": "Effortless regal red-haired emperor",
+      "mood": "cool",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "Lux", "default_style": "ノーマル", "pitch": -0.03, "speed": 1.02, "intonation": 1.22, "tempo_dynamics": 1.20},
+      "voicevox": {"speaker_id": 118, "pitch": -0.04, "speed": 1.06, "intonation": 1.30, "styles": {"go": 119, "win": 119}, "credit": "VOICEVOX:離途"},
+      "style_bert_vits2": {"model_name": "shanks_crimson", "style": "Neutral", "style_weight": 1.4, "length": 0.98},
+      "dsp": {"formant_scale": 0.96, "low_db": 2.2, "presence_hz": 2900, "presence_db": 2.5, "air_db": 1.6, "drive": 0.12, "hall_wet": 0.18}
+    },
+    "garp_fist": {
+      "archetype": "Booming laughing heroic grandpa",
+      "mood": "elder",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "TANAKA", "default_style": "Anger", "styles": {"u": "Anger", "c": "Anger", "n": "Anger", "go": "Happy", "low": "surprise", "win": "Happy", "g": "Anger"}, "pitch": -0.04, "speed": 1.04, "intonation": 1.36, "tempo_dynamics": 1.36},
+      "voicevox": {"speaker_id": 83, "pitch": -0.03, "speed": 1.04, "intonation": 1.45, "styles": {"u": 81}, "credit": "VOICEVOX:青山龍星"},
+      "style_bert_vits2": {"model_name": "garp_fist", "style": "Happy", "style_weight": 1.8, "length": 0.96},
+      "dsp": {"formant_scale": 0.94, "low_hz": 150, "low_db": 3.4, "presence_hz": 2900, "presence_db": 2.8, "drive": 0.18, "sub_layer": 0.12, "hall_wet": 0.18}
+    },
+    "whitebeard_quake": {
+      "archetype": "Earth-shattering patriarch of the seas",
+      "mood": "brute",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "阿井田 茂", "default_style": "Far", "styles": {"u": "Far", "c": "Heavy", "n": "Heavy", "go": "Calm", "low": "Heavy", "win": "Calm", "g": "Shout"}, "pitch": -0.08, "speed": 0.94, "intonation": 1.28, "tempo_dynamics": 1.28},
+      "voicevox": {"speaker_id": 81, "pitch": -0.07, "speed": 0.96, "intonation": 1.40, "styles": {"low": 82, "win": 84}, "credit": "VOICEVOX:青山龍星"},
+      "style_bert_vits2": {"model_name": "whitebeard_quake", "style": "Angry", "style_weight": 1.8, "length": 1.07},
+      "dsp": {"formant_scale": 0.88, "low_hz": 135, "low_db": 4.5, "box_db": -2.5, "presence_hz": 2600, "presence_db": 2.6, "drive": 0.22, "sub_layer": 0.24, "hall_sec": 1.15, "hall_wet": 0.24}
+    },
+    "blackbeard_dark": {
+      "archetype": "Greedy booming chaotic darkness emperor",
+      "mood": "wild",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "TANAKA", "default_style": "Anger", "styles": {"u": "Anger", "c": "Silly", "n": "Anger", "go": "Happy", "low": "surprise", "win": "Silly", "g": "Anger"}, "pitch": -0.07, "speed": 1.00, "intonation": 1.48, "tempo_dynamics": 1.42},
+      "voicevox": {"speaker_id": 53, "pitch": 0.03, "speed": 1.06, "intonation": 1.90, "credit": "VOICEVOX:麒ヶ島宗麟"},
+      "style_bert_vits2": {"model_name": "blackbeard_dark", "style": "Happy", "style_weight": 2.0, "length": 0.98},
+      "dsp": {"formant_scale": 0.90, "low_hz": 140, "low_db": 3.8, "presence_hz": 2700, "presence_db": 2.8, "drive": 0.24, "sub_layer": 0.16, "hall_sec": 1.05, "hall_wet": 0.22}
+    },
+    "rayleigh_dark": {
+      "archetype": "Wise poised Dark King mentor",
+      "mood": "elder",
+      "engine": "aivisspeech",
+      "fallbacks": ["voicevox", "style_bert_vits2"],
+      "aivisspeech": {"model": "ろてじん（長老ボイス）", "default_style": "ノーマル", "pitch": -0.01, "speed": 1.00, "intonation": 1.14, "tempo_dynamics": 1.16},
+      "voicevox": {"speaker_id": 52, "pitch": -0.02, "speed": 1.00, "intonation": 1.20, "credit": "VOICEVOX:麒ヶ島宗麟"},
+      "style_bert_vits2": {"model_name": "rayleigh_dark", "style": "Neutral", "style_weight": 1.2, "length": 1.01},
+      "dsp": {"formant_scale": 0.97, "low_db": 1.8, "presence_hz": 2850, "presence_db": 2.2, "air_db": 1.4, "drive": 0.08, "hall_wet": 0.17}
+    },
+    "roger_king": {
+      "archetype": "Fearless roaring Pirate King",
+      "mood": "hot",
+      "engine": "voicevox",
+      "fallbacks": ["aivisspeech", "style_bert_vits2"],
+      "aivisspeech": {"model": "澤原 玄二郎", "default_style": "far-shout", "styles": {"u": "far-shout", "c": "close-shout", "n": "close-shout", "go": "close", "low": "ノーマル", "win": "close-shout", "g": "close-shout"}, "pitch": -0.05, "speed": 1.00, "intonation": 1.38, "tempo_dynamics": 1.38},
+      "voicevox": {"speaker_id": 51, "pitch": 0.0, "speed": 1.04, "intonation": 1.60, "credit": "VOICEVOX:麒ヶ島宗麟"},
+      "style_bert_vits2": {"model_name": "roger_king", "style": "Happy", "style_weight": 1.9, "length": 0.97},
+      "dsp": {"formant_scale": 0.93, "low_hz": 145, "low_db": 3.4, "presence_hz": 2900, "presence_db": 3.0, "air_db": 1.4, "drive": 0.20, "sub_layer": 0.12, "hall_sec": 1.0, "hall_wet": 0.20}
+    }
+  }
+}

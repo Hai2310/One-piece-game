@@ -1,0 +1,172 @@
+## luffy
+2 rush r G2 STRAW {fx:'glow',orn:'rock'}
+1 gat t G2 ROG {n:14,sp:5.5,fx:'glow'}
+0 orb p GOLD SUN {at:'hand',kind:'sun',r:0.5}
+## luffy_post_ts
+1 bird h LAVA KING {k:0.6,c:[-0.42,0.4],box:[-0.1,-0.75,0.98,0.9],bolt:1,orn:'haki'}
+4 rain o NIKA GOLD {kind:'star',n:14}
+3 palm l HAKI NIKA {shape:'fist',skin:'BLACK',list:F1,fx:'haki',orn:'star'}
+## zoro
+2 beast h KOH KING {beasts:B.dragA,front:1,bolt:'black'}
+1 slash o VIO KING {n:9,orn:'haki'}
+0 slash a GRN GOLD {n:2}
+## zoro_pre_ts
+0 slash i STEEL GRN {n:1,orn:'shard'}
+2 slash r VIO GRN {n:9}
+0 sweep t GRN GOLD {two:1}
+## sanji
+2 kick s BFIRE VOLT {fx:'glow',orn:'fire'}
+2 cage o BFIRE VOLT
+1 meteor s FIRE SUN
+## sanji_pre_ts
+1 rush a FIRE SUN {hand:'topfoot',fx:'fire'}
+1 pillars s SUN FIRE
+0 slam s NAVY GOLD {hand:'topfoot'}
+## nami_pre_ts
+1 clones t VOLT ROSE {orn:'bolt'}
+1 blade h GVOLT VOLT {len:1.9,w:0.4,orn:'bolt'}
+0 tornado i WIND VOLT {orn:'bolt'}
+## usopp_sogeking
+0 quake p GOLD LEAF
+1 bird h SUN FIRE {k:0.95}
+1 volley t FIRE GOLD {kind:'bullet',n:10,solid:'STEEL'}
+## chopper_pre_ts
+0 gat d SAK ROSE {n:11,sp:5.5}
+2 roar i CRIM SAK {orn:'haki'}
+1 quake n SAK ROSE {orn:'petal',at:[-0.35,-0.35]}
+## robin_pre_ts
+0 bloom g SAK VIO {n:10}
+1 wings r SAK ROSE {orn:'petal',len:1.5}
+0 emblem t SAK ROSE {list:[['palm',-0.5,0.3,0.55,0.5],['palm',0.5,0.3,0.55,-0.5]],orn:'petal'}
+## franky_pre_ts
+1 slam h COLA GOLD {boom:1}
+1 beam t WIND VOLT {w:0.55,wide:0.9,twist:1,bolt:1}
+0 fist a FIRE COLA {fx:'fire',trail:1}
+## brook_pre_ts
+0 music h VIO SOUL
+1 slash n GOLD SOUL {n:9,orn:'note'}
+0 moon t SOUL VIO
+## chopper_monster
+2 slam m SAK CRIM {boom:1}
+2 aura i CRIM SAK {bolt:'black'}
+0 emblem a SAK ROSE {list:[['hoof',-0.55,0.45,0.42],['hoof',0.55,0.45,0.42],['hoof',-0.6,-0.5,0.4]],orn:'petal'}
+## nami_storm
+1 beast g VOLT GVOLT {beasts:B.zeusB,front:1,bolt:1}
+1 bolt m VOLT GVOLT {n:7,cp:'DARK'}
+0 slam o GVOLT VOLT {orn:'bolt'}
+## usopp_snipe
+1 emblem p LEAF CRIM {list:[['eye',0,0.15,0.9,0,'CRIM']]}
+1 beast h GRN GOLD {beasts:B.wolfR}
+0 boom r FIRE LEAF
+## franky_cyborg
+2 aura r COLA GOLD {bolt:1}
+2 beam l LIGHT GOLD {w:0.5,bolt:1}
+1 breaker m COLA FIRE
+## robin_bloom
+1 wings n BLACK ROSE {kind:'bat',orn:'petal'}
+1 bloom h KING ROSE {n:14}
+0 breaker a ROSE SAK
+## brook_soul
+1 aura r SOUL ICE {orn:'snow'}
+1 slash g ICE SOUL {n:9,orn:'snow'}
+0 music m VIO SOUL
+## jinbe_tide
+1 aura r WAT TEAL {orn:'drop'}
+1 beast r WAT TEAL {beasts:B.snake,orn:'bubble'}
+0 boom l WAT ICE {orn:'bubble',smoke:0.2}
+## boa_empress
+1 aura p PINK ROSE {halo:'heart',orn:'heart'}
+1 volley o PINK ROSE {kind:'arrow',n:12,from:[0.3,0.1]}
+0 slam r ROSE PINK {orn:'heart'}
+## smoker_white
+1 tubes g SMK STEEL {n:8}
+1 tornado h SMK STEEL
+0 blade i STEEL SMK
+## law_surgeon
+1 aura o SURG VOLT {bolt:1}
+1 room t SURG VOLT {stab:2,bolt:1,cubes:4}
+0 slash g SURG STEEL {n:2}
+## ace_flame
+0 fist p FIRE SUN {fx:'fire',trail:1}
+2 orb n SUN FIRE {kind:'sun',r:0.8,corona:1,c:[0,0.4],orn:'fire'}
+0 cross h SUN FIRE {orn:'fire'}
+## enel_god
+2 bolt r VOLT GVOLT {n:1,pillar:1}
+2 orb i CLOUD VOLT {r:0.66,bolt:1,hot:0.2,c:[0,0.45]}
+0 blade l GVOLT VOLT {len:1.8,w:0.28,orn:'bolt'}
+## magellan_venom
+1 beast x CRIM VENOM {beasts:B.hydra,orn:'drop'}
+1 wave o VENOM CRIM {h:1.2,orn:'drop'}
+0 palm p VENOM CRIM {r:0.8,orn:'drop'}
+## marco_phoenix
+1 wings g PHX GOLD {len:1.3}
+2 bird x PHX SUN {k:1.1,c:[0,0],side:-1,rot:-0.15,bolt:1}
+0 claw s PHX GOLD {n:3,a:2.2}
+## doflamingo_string
+2 aura t STR GOLD {bolt:1}
+2 spikes r STR GOLD {n:16,len:1.9,sp:3}
+0 strings c STR PINK {n:9}
+## kizaru_light
+1 aura g LIGHT GOLD {halo:'star'}
+1 rain h LIGHT GOLD {kind:'star',n:14}
+0 blade m LIGHT GOLD {len:1.8}
+## akainu_magma
+1 aura p LAVA FIRE {orn:'rock'}
+1 meteor t LAVA FIRE {list:M3}
+0 boom h LAVA FIRE
+## aokiji_frost
+1 aura r ICE FROST {halo:'snow',orn:'snow'}
+1 spikes t FROST ICE {n:17,len:2.1}
+0 claw i ICE FROST {n:3}
+## katakuri_mochi
+2 palm l MOCHI ROSE {shape:'fist',skin:'MOCHI',list:F2}
+2 breaker o ICE ROSE {shell:'ICE'}
+0 drill r FIRE MOCHI
+## fujitora_gravity
+2 beast t GRAV COS {beasts:B.leoT,front:1,bolt:1}
+2 meteor a COS LAVA {space:1,list:M2,flame:'COS',rock:'LAVA'}
+1 slam h GRAV VIO {orn:'rock'}
+## kaido
+2 rush c KING GVOLT {fx:'volt',orn:'haki'}
+1 wave r WAT VOLT {double:1,orn:'bubble'}
+0 emblem h KING VIO {list:[['skull',0,0.25,0.9]],orn:'haki'}
+## bigmom_soul
+1 beast a SUN GVOLT {beasts:B.homies,front:1}
+1 aura t KING SUN {bolt:1}
+1 slash m KING FIRE {n:2,orn:'haki'}
+## lucci_cp0
+2 aura i BLACK HAKI {bolt:'black'}
+2 breaker h HAKI BLACK {shell:'BLACK',fx:'haki',at:[-0.42,-0.42]}
+1 claw m GOLD HAKI
+## loki_elbaf
+1 tubes a STEEL ELB {chain:1,n:6}
+3 beast x ELB KING {beasts:B.nidC,galaxy:1}
+0 slam p ELB GVOLT {boom:1}
+## sengoku_buddha
+1 palm n GOLD KING {r:0.95,orn:'haki'}
+1 quake p GOLD LIGHT {r:1.8}
+0 slam i GOLD SUN
+## shanks_crimson
+1 aura i ROG KING {bolt:'black'}
+1 slash g KING ROG {n:1,orn:'haki'}
+0 slash g ROG GOLD {n:2}
+## garp_fist
+1 aura p NAVY COS {bolt:1}
+1 palm p COS KING {shape:'fist',skin:'BLACK',list:F1,fx:'haki',orn:'star'}
+0 slam t NAVY GOLD
+## whitebeard_quake
+2 aura n QUAKE KING {bolt:'black'}
+2 quake n QUAKE GOLD {r:1.5,w:1.3,at:[-0.45,-0.35]}
+0 slash t QUAKE ROG {n:2}
+## blackbeard_dark
+1 fist p DARK QUAKE {fx:'glow',trail:1}
+1 hole m DARK QUAKE {c:[0,0.2],r:1.2,bolt:'bolt'}
+0 quake g QUAKE DARK
+## rayleigh_dark
+1 palm l GOLD HAKI {r:0.85,fx:'haki'}
+1 orb i DARK GOLD {r:0.65,galaxy:1,bolt:'black'}
+0 slash n GOLD LIGHT {n:2}
+## roger_king
+1 aura p ROG GOLD {bolt:'black'}
+1 slash o SUN ROG {n:1,orn:'haki'}
+0 slash t ROG KING {n:2}
