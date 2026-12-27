@@ -367,7 +367,7 @@ test('Online Sync Integration: 2 human teammates in TREASURE_RUSH_2V2 receive ea
 
 test('Ranked 5v5: all ten accept, only captains can ban and banned picks are refused', async () => {
   const server = http.createServer();
-  const wss = attachRealtimeHub(server);
+  const wss = attachRealtimeHub(server, undefined, 1000);
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   const addr = server.address();
   assert.ok(addr && typeof addr !== 'string');
@@ -402,7 +402,11 @@ test('Ranked 5v5: all ten accept, only captains can ban and banned picks are ref
     seat(1).send({type:'draft_select',fighterId:'luffy',locked:true});
     await seat(1).waitFor(p=>p.type==='error_notice');
     seat(1).send({type:'draft_select',fighterId:'sanji',locked:true});
-    await seat(6).waitFor(p=>p.type==='draft_state' && p.activeTurnIndex===3);
+    await seat(1).waitFor(p=>p.type==='draft_state' && p.activeTurnIndex===2 &&
+      (p.players as {slot:number;fighterId:string;locked:boolean}[]).some(x=>x.slot===1 && x.fighterId==='sanji' && !x.locked));
+    seat(1).send({type:'draft_select',fighterId:'zoro',locked:false});
+    const next = await seat(6).waitFor(p=>p.type==='draft_state' && p.activeTurnIndex===3);
+    assert.ok((next.players as {slot:number;fighterId:string;locked:boolean}[]).some(x=>x.slot===1 && x.fighterId==='zoro' && x.locked));
   } finally {
     for (const c of clients) c.close();
     wss.close();
@@ -412,7 +416,7 @@ test('Ranked 5v5: all ten accept, only captains can ban and banned picks are ref
 
 test('Rift: ten clients join, ban, pick and receive the live 5v5 match', async () => {
   const server = http.createServer();
-  const wss = attachRealtimeHub(server);
+  const wss = attachRealtimeHub(server, undefined, 1000);
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   const addr = server.address();
   assert.ok(addr && typeof addr !== 'string');

@@ -2132,7 +2132,6 @@ export const OnlineDraftOverlay: React.FC<OnlineDraftOverlayProps> = ({
               const has = getSkinsForFighter(hero).some((sk) => sk.id === worn && (sk.id === 'skin_default' || Boolean(profile?.ownedSkins.includes(sk.id))));
               onSelectDraft({ fighterId: hero, skinId: has ? worn : 'skin_default', locked: false });
             }}
-            onLock={() => onSelectDraft({ fighterId: selectedFighter, skinId, locked: true })}
             spellId={effectiveSummonerSpellId}
             onSpell={setActiveSummonerChoice}
             petId={effectivePetId}
@@ -2734,8 +2733,8 @@ export const OnlineDraftOverlay: React.FC<OnlineDraftOverlayProps> = ({
                             ? 'YOUR TURN TO BAN · Select 1 Hero to Ban!'
                             : 'LƯỢT CẤM CỦA BẠN · Chọn 1 Tướng để Cấm!'
                           : isEn
-                            ? 'YOUR TURN TO PICK · Select & Lock Your Hero!'
-                            : 'LƯỢT CHỌN CỦA BẠN · Chọn & Khóa Tướng!'
+                            ? 'YOUR TURN TO PICK · Auto-lock at zero'
+                            : 'LƯỢT CHỌN CỦA BẠN · Hết giờ tự chốt tướng'
                         : activeTurnTeam === 1
                           ? isEn
                             ? `Blue Team Turn (Slots ${activeTurnSlots.join(', ')})`
@@ -3514,6 +3513,10 @@ export const OnlineDraftOverlay: React.FC<OnlineDraftOverlayProps> = ({
                                   : 'Cấm Tướng'}
                           </span>
                         </button>
+                      ) : isBanPickStage ? (
+                        <div role="status" className="text-center text-sm font-bold text-amber-200">
+                          {isLocked ? (isEn ? 'Locked in' : 'Đã chốt tướng') : !isMyBanPickTurn ? (isEn ? 'Waiting for your turn' : 'Chờ đến lượt bạn') : pickBlocked ? (isEn ? 'Choose another hero' : 'Hãy chọn tướng khác') : isEn ? 'Auto-lock at zero' : 'Hết giờ tự chốt tướng'}
+                        </div>
                       ) : (
                         <button
                           type="button"

@@ -73,7 +73,7 @@ test('rock-paper-scissors is fair and the first person in leads the team', () =>
 
 test('two queued 5v5 rooms meet, captains duel, and everyone gets the winner\'s map', async () => {
   const server = http.createServer();
-  const wss = attachRealtimeHub(server);
+  const wss = attachRealtimeHub(server, undefined, 1000);
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   const addr = server.address();
   assert.ok(addr && typeof addr !== 'string');
@@ -153,7 +153,7 @@ test('two queued 5v5 rooms meet, captains duel, and everyone gets the winner\'s 
 
 test('a lone captain in a 5v5 room gets bots and a bot captain to play against', async () => {
   const server = http.createServer();
-  const wss = attachRealtimeHub(server);
+  const wss = attachRealtimeHub(server, undefined, 1000);
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   const addr = server.address();
   assert.ok(addr && typeof addr !== 'string');

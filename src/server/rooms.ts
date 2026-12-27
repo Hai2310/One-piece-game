@@ -1533,7 +1533,7 @@ function createSeatBot(
   return createSmartBotParticipant(seat.slot, seat.team, bounty, new Set(mates), hero);
 }
 
-export function attachRealtimeHub(httpServer: HttpServer, worker?: RegionalWorker): WebSocketServer {
+export function attachRealtimeHub(httpServer: HttpServer, worker?: RegionalWorker, pickDurationMs?: number): WebSocketServer {
   const nodes = worker ? [] : matchNodes();
   const probeNodes = Object.fromEntries(nodes.map(n => [n.region,n.url]));
   const wss = new WebSocketServer({
@@ -5598,7 +5598,8 @@ export function attachRealtimeHub(httpServer: HttpServer, worker?: RegionalWorke
       return;
     }
     room.draftTurnIndex = nextIdx;
-    room.draftEndsAtMs = nowMs + MOBA_DRAFT_TURNS[nextIdx].durationSec * 1000;
+    const next = MOBA_DRAFT_TURNS[nextIdx];
+    room.draftEndsAtMs = nowMs + (next.phase === 'PICK' && pickDurationMs !== undefined ? pickDurationMs : next.durationSec * 1000);
     room.lastActivityAtMs = nowMs;
     shortenBotDraftTurn(room, nowMs);
     emitDraftState(room, false);
@@ -5661,7 +5662,7 @@ export function attachRealtimeHub(httpServer: HttpServer, worker?: RegionalWorke
     }
 
     lockBotPicks(room, turn);
-    // PICK turn timeout: auto-pick random owned legal hero for each unlocked participant in turn.slots
+    // Keep the final valid selection. Only replace unavailable picks.
     const dbUsers = liveOpsStore.getSnapshot().users;
     for (let s = 0; s < turn.slots.length; s++) {
       const slotNum = turn.slots[s];
@@ -5679,13 +5680,14 @@ export function attachRealtimeHub(httpServer: HttpServer, worker?: RegionalWorke
           canPickFighterInMobaDraft(fid, room.bannedFighterIds!, sameTeamLocked)
       );
       if (
-        !canPickFighterInMobaDraft(p.fighterId, room.bannedFighterIds!, sameTeamLocked) &&
+        !candidates.includes(p.fighterId) &&
         candidates.length > 0
       ) {
         const chosen = candidates[crypto.randomInt(0, candidates.length)];
         p.fighterId = chosen;
         p.actor.fighterId = chosen;
         p.squadIds = [chosen, chosen, chosen];
+        p.actor.skinId = p.skinId = 'skin_default';
       }
       p.draftLocked = true;
     }
@@ -8673,7 +8675,7 @@ export function attachRealtimeHub(httpServer: HttpServer, worker?: RegionalWorke
             });
             return;
           }
-          if (p.draftLocked) return;
+          if (p.draftLocked || nowMs >= room.draftEndsAtMs) return;
 
           room.lastActivityAtMs = nowMs;
           room.bannedFighterIds ??= [];
@@ -8716,35 +8718,8 @@ export function attachRealtimeHub(httpServer: HttpServer, worker?: RegionalWorke
             p.actor.skinId = msg.skinId;
             changed = true;
           }
-          if (msg.locked) {
-            if (!canPickFighterInMobaDraft(p.fighterId, room.bannedFighterIds, sameTeamLocked)) {
-              sendPacket(ws, {
-                type: 'error_notice',
-                message:
-                  'Tướng hiện tại không hợp lệ (đã bị Cấm hoặc trùng đồng đội) — hãy chọn tướng khác!',
-              });
-              return;
-            }
-            p.squadIds = [p.fighterId, p.fighterId, p.fighterId];
-            p.draftLocked = true;
-            changed = true;
-            const personLeft = room.participants.some(
-              (other) => turn.slots.includes(other.slot) && !other.isBot && !other.draftLocked
-            );
-            if (!personLeft) lockBotPicks(room, turn);
-          }
-
-          if (!changed) return;
-
-          const allTurnLocked = turn.slots.every((slotNum) => {
-            const sp = room.participants.find((part) => part.slot === slotNum);
-            return Boolean(sp?.draftLocked);
-          });
-          if (allTurnLocked) {
-            advanceMobaDraftTurn(room, nowMs);
-          } else {
-            emitDraftState(room, false);
-          }
+          // Older clients may request a lock. Only the server deadline finalizes picks.
+          if (changed) emitDraftState(room, false);
           return;
         }
 

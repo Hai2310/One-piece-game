@@ -58,7 +58,7 @@ async function openPage(port: number, uid: string) {
 
 test('a broken line or a left match in the 5v5 leads back into it, and the end brings the table of both teams', async () => {
   const server = http.createServer();
-  const wss = attachRealtimeHub(server);
+  const wss = attachRealtimeHub(server, undefined, 1000);
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   const addr = server.address();
   assert.ok(addr && typeof addr !== 'string');

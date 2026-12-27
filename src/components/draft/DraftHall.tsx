@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Ban, Check, Lock, LogOut, RotateCcw, RotateCw, Search, X, ZoomIn, ZoomOut, Zap } from 'lucide-react';
+import { Ban, Check, Lock, LogOut, RotateCcw, RotateCw, Search, X, ZoomIn, ZoomOut, Timer } from 'lucide-react';
 import { MOBA_MAP_THEMES, MOBA_SUMMONER_SPELLS, MOBA_SUMMONER_SPELL_MAP } from '../../../shared/combatConstants';
 import { DRAFT_LANE_MAP, type DraftLane } from '../../../shared/draftLanes';
 import { FIGHTER_CATALOG, type FighterId, type SkinCatalogEntry } from '../../../shared/economyCatalog';
@@ -79,7 +79,6 @@ interface DraftHallProps {
   onBanTarget: (hero: FighterId) => void;
   onBan: () => void;
   onPick: (hero: FighterId) => void;
-  onLock: () => void;
   spellId: MobaSummonerSpellId;
   onSpell: (id: MobaSummonerSpellId) => void;
   petId: PetId | null;
@@ -321,10 +320,10 @@ export const DraftHall: React.FC<DraftHallProps> = (d) => {
               <Ban /><span>{d.banTarget ? `${isEn ? 'Ban' : 'Cấm'} ${getCallName(d.banTarget, lang)}` : isEn ? 'Choose a hero to ban' : 'Chọn tướng để cấm'}</span>
             </button>
           ) : (
-            <button type="button" className="dh-lock" data-testid="draft-lock-in-btn" data-done={me.locked || undefined} disabled={me.locked || lockBlocked} onClick={d.onLock}>
-              {me.locked ? <Check /> : d.myTurn ? <Zap /> : <Lock />}
-              <span>{me.locked ? (isEn ? 'Locked in' : 'Đã khóa tướng') : !d.myTurn ? (isEn ? 'Wait for your turn' : 'Chờ đến lượt bạn') : lockBlocked ? (isEn ? 'Choose another hero' : 'Hãy chọn tướng khác') : isEn ? `Lock in ${getCallName(me.fighterId, lang)}` : `Khóa ${getCallName(me.fighterId, lang)}`}</span>
-            </button>
+            <div role="status" className="inline-flex items-center gap-2 rounded-xl bg-slate-950/90 px-4 py-2 text-sm font-bold text-amber-200">
+              {me.locked ? <Check size={18} /> : <Timer size={18} />}
+              {me.locked ? (isEn ? 'Locked in' : 'Đã chốt tướng') : !d.myTurn ? (isEn ? 'Waiting for your turn' : 'Chờ đến lượt bạn') : lockBlocked ? (isEn ? 'Choose another hero' : 'Hãy chọn tướng khác') : isEn ? `Auto-pick ${getCallName(me.fighterId, lang)} at zero` : `Hết giờ tự chốt ${getCallName(me.fighterId, lang)}`}
+            </div>
           )}
         </div>
       </main>

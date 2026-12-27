@@ -514,8 +514,8 @@ export interface MobaDraftTurnStep {
 
 /** Captains ban, then teams pick 1-2-2-2-2-1. */
 export const MOBA_DRAFT_TURNS: readonly MobaDraftTurnStep[] = [
-  { phase: 'BAN', team: 1, slots: [1], durationSec: 12 },
-  { phase: 'BAN', team: 2, slots: [6], durationSec: 12 },
+  { phase: 'BAN', team: 1, slots: [1], durationSec: 30 },
+  { phase: 'BAN', team: 2, slots: [6], durationSec: 30 },
   { phase: 'PICK', team: 1, slots: [1], durationSec: 60 },
   { phase: 'PICK', team: 2, slots: [6, 7], durationSec: 60 },
   { phase: 'PICK', team: 1, slots: [2, 3], durationSec: 60 },
