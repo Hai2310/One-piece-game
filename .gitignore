@@ -3,9 +3,20 @@ build/
 dist/
 coverage/
 .data/
+tools/anime3d/
+tools/tts/
 *.zip
 .DS_Store
 *.log
 .env
 .env.*
 !.env.example
+dist-prof/
+
+# Local player data, caches and machine-specific credentials
+.data-localhost/
+__pycache__/
+*.pyc
+*.pyo
+.claude/settings.local.json
+.mcp.local.json
