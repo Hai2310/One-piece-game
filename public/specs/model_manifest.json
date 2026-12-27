@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "6.0.0",
   "featuredSketchfab": {
     "luffy": {
       "uid": "338ea5a381a34210b13d89cfe049c410",
@@ -11,134 +11,996 @@
   "forms": {
     "luffy_base": {
       "characterId": "luffy",
-      "label": "Luffy · Base",
-      "modelPath": "/models/luffy/animations/punch.fbx",
+      "label": "Luffy · Base (East Blue Anime GLB)",
+      "modelPath": "/models/heroes/luffy_pre_ts.glb",
       "ultimateVideoPath": null,
-      "sketchfabUid": "338ea5a381a34210b13d89cfe049c410",
-      "targetHeight": 2.82,
+      "sketchfabUid": "7e419084d848468a95beb65e8944772a",
+      "targetHeight": 3.18,
+      "rimHex": "#ef4444"
+    },
+    "luffy_pre_ts_base": {
+      "characterId": "luffy",
+      "label": "Luffy Trước Time-Skip",
+      "modelPath": "/models/heroes/luffy_pre_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#ef4444"
+    },
+    "luffy_pre_ts_gear2": {
+      "characterId": "luffy",
+      "label": "Luffy (Pre-TS) · Gear 2 Enies Lobby",
+      "modelPath": "/models/heroes/luffy_gear2_pre_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#fb7185"
+    },
+    "luffy_pre_ts_gear3": {
+      "characterId": "luffy",
+      "label": "Luffy (Pre-TS) · Gear 3 Bone Balloon",
+      "modelPath": "/models/heroes/luffy_gear3_pre_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.35,
+      "rimHex": "#fde68a"
+    },
+    "luffy_post_ts_base": {
+      "characterId": "luffy_post_ts",
+      "label": "Luffy (Post-TS) · Đảo Người Cá Haki Bá Vương",
+      "modelPath": "/models/heroes/luffy_post_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
       "rimHex": "#ef4444"
     },
     "luffy_gear2": {
-      "characterId": "luffy",
-      "label": "Luffy · Gear 2",
-      "modelPath": null,
+      "characterId": "luffy_post_ts",
+      "label": "Luffy (Post-TS) · Gear 2 Jet & Red Hawk",
+      "modelPath": "/models/heroes/luffy_gear2.glb",
       "ultimateVideoPath": null,
-      "sketchfabUid": "338ea5a381a34210b13d89cfe049c410",
-      "targetHeight": 2.45,
+      "targetHeight": 3.18,
+      "rimHex": "#fb7185"
+    },
+    "luffy_post_ts_redhawk": {
+      "characterId": "luffy_post_ts",
+      "label": "Luffy (Post-TS) · Gear 2 Red Hawk",
+      "modelPath": "/models/heroes/luffy_gear2.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
       "rimHex": "#fb7185"
     },
     "luffy_gear3": {
-      "characterId": "luffy",
-      "label": "Luffy · Gear 3",
-      "modelPath": null,
+      "characterId": "luffy_post_ts",
+      "label": "Luffy (Post-TS) · Gear 3 Elephant Gun & Grizzly Magnum",
+      "modelPath": "/models/heroes/luffy_gear3.glb",
       "ultimateVideoPath": null,
-      "sketchfabUid": "338ea5a381a34210b13d89cfe049c410",
-      "targetHeight": 2.5,
-      "rimHex": "#f43f5e"
+      "targetHeight": 3.35,
+      "rimHex": "#dc2626"
     },
     "luffy_gear4_boundman": {
-      "characterId": "luffy",
+      "characterId": "luffy_post_ts",
       "label": "Luffy · Gear 4 Boundman",
-      "modelPath": null,
+      "modelPath": "/models/heroes/luffy_gear4_boundman.glb",
       "ultimateVideoPath": null,
-      "targetHeight": 2.95,
+      "targetHeight": 3.85,
       "rimHex": "#dc2626"
     },
     "luffy_gear4_snakeman": {
-      "characterId": "luffy",
+      "characterId": "luffy_post_ts",
       "label": "Luffy · Gear 4 Snakeman",
-      "modelPath": null,
+      "modelPath": "/models/heroes/luffy_gear4_snakeman.glb",
       "ultimateVideoPath": null,
-      "targetHeight": 2.65,
+      "targetHeight": 3.48,
       "rimHex": "#e11d48"
     },
     "luffy_gear5": {
-      "characterId": "luffy",
+      "characterId": "luffy_post_ts",
       "label": "Luffy · Gear 5 Sun God Nika",
-      "modelPath": null,
+      "modelPath": "/models/luffy-gear5/luffy-gear5-fast.glb",
       "ultimateVideoPath": null,
-      "targetHeight": 2.5,
+      "targetHeight": 3.28,
       "rimHex": "#fef08a"
     },
     "zoro_base": {
       "characterId": "zoro",
       "label": "Zoro · Santoryu Base",
-      "modelPath": null,
+      "modelPath": "/models/heroes/zoro_fishman.glb",
       "ultimateVideoPath": null,
-      "targetHeight": 2.52,
+      "targetHeight": 3.22,
       "rimHex": "#10b981"
     },
     "zoro_asura": {
       "characterId": "zoro",
       "label": "Zoro · Kyutoryu Asura",
-      "modelPath": null,
+      "modelPath": "/models/heroes/zoro_asura_fishman.glb",
       "ultimateVideoPath": null,
-      "targetHeight": 2.55,
+      "targetHeight": 3.32,
       "rimHex": "#a855f7"
     },
     "zoro_koh": {
       "characterId": "zoro",
       "label": "Zoro · King of Hell",
-      "modelPath": null,
+      "modelPath": "/models/heroes/zoro_koh_fishman.glb",
       "ultimateVideoPath": null,
-      "targetHeight": 2.55,
+      "targetHeight": 3.28,
       "rimHex": "#22c55e"
+    },
+    "zoro_pre_ts_base": {
+      "characterId": "zoro_pre_ts",
+      "label": "Zoro (Pre-TS) · Tam Kiếm Phái Đông Hải",
+      "modelPath": "/models/heroes/zoro_pre_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.2,
+      "rimHex": "#22c55e"
+    },
+    "zoro_pre_ts_bandana": {
+      "characterId": "zoro_pre_ts",
+      "label": "Zoro (Pre-TS) · Khăn Đen Shishi Sonson",
+      "modelPath": "/models/heroes/zoro_pre_ts_classic.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.2,
+      "rimHex": "#22c55e"
+    },
+    "zoro_pre_ts_asura": {
+      "characterId": "zoro_pre_ts",
+      "label": "Zoro (Pre-TS) · Cửu Kiếm Quỷ Thần Asura",
+      "modelPath": "/models/heroes/zoro_asura.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.35,
+      "rimHex": "#a855f7"
     },
     "sanji_base": {
       "characterId": "sanji",
       "label": "Sanji · Black Leg Base",
-      "modelPath": null,
+      "modelPath": "/models/heroes/sanji_fishman.glb",
       "ultimateVideoPath": null,
-      "targetHeight": 2.5,
+      "targetHeight": 3.18,
       "rimHex": "#f59e0b"
     },
     "sanji_diable": {
       "characterId": "sanji",
       "label": "Sanji · Diable Jambe",
-      "modelPath": null,
+      "modelPath": "/models/heroes/sanji_fishman.glb",
       "ultimateVideoPath": null,
-      "targetHeight": 2.5,
+      "targetHeight": 3.2,
       "rimHex": "#f97316"
     },
     "sanji_ifrit": {
       "characterId": "sanji",
       "label": "Sanji · Ifrit Jambe",
-      "modelPath": null,
+      "modelPath": "/models/heroes/sanji_fishman.glb",
       "ultimateVideoPath": null,
-      "targetHeight": 2.52,
+      "targetHeight": 3.24,
       "rimHex": "#38bdf8"
+    },
+    "sanji_pre_ts_base": {
+      "characterId": "sanji_pre_ts",
+      "label": "Sanji (Pre-TS) · Hắc Cước Baratie",
+      "modelPath": "/models/heroes/sanji_pre_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#f59e0b"
+    },
+    "sanji_pre_ts_diable": {
+      "characterId": "sanji_pre_ts",
+      "label": "Sanji (Pre-TS) · Diable Jambe Flambage Shot",
+      "modelPath": "/models/heroes/sanji_pre_ts_classic.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#f59e0b"
+    },
+    "chopper_kungfu_heavy": {
+      "characterId": "chopper_monster",
+      "label": "Chopper · Kung-Fu & Heavy Point",
+      "modelPath": "/models/heroes/chopper_base.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 2.35,
+      "rimHex": "#f472b6"
+    },
+    "chopper_horn_guard": {
+      "characterId": "chopper_monster",
+      "label": "Chopper · Horn & Guard Point",
+      "modelPath": "/models/heroes/chopper_base.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 2.85,
+      "rimHex": "#f472b6"
+    },
+    "chopper_monster_point": {
+      "characterId": "chopper_monster",
+      "label": "Chopper · Monster Point Bạo Chúa",
+      "modelPath": "/models/heroes/chopper_monster.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.6,
+      "rimHex": "#dc2626"
+    },
+    "chopper_pre_ts_base": {
+      "characterId": "chopper_pre_ts",
+      "label": "Chopper (Pre-TS) · Brain Point Bác Sĩ Tuần Lộc",
+      "modelPath": "/models/heroes/chopper_pre_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 2.25,
+      "rimHex": "#f472b6"
+    },
+    "chopper_pre_ts_arm": {
+      "characterId": "chopper_pre_ts",
+      "label": "Chopper (Pre-TS) · Arm Point Kokutei",
+      "modelPath": "/models/heroes/chopper_pre_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.2,
+      "rimHex": "#f472b6"
+    },
+    "chopper_pre_ts_monster": {
+      "characterId": "chopper_pre_ts",
+      "label": "Chopper (Pre-TS) · Monster Point Enies Lobby",
+      "modelPath": "/models/heroes/chopper_monster.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.6,
+      "rimHex": "#dc2626"
+    },
+    "chopper_pre_ts_awakened": {
+      "characterId": "chopper_pre_ts",
+      "label": "Chopper (Pre-TS) · Monster Point Enies Lobby",
+      "modelPath": "/models/heroes/chopper_monster.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.6,
+      "rimHex": "#dc2626"
+    },
+    "nami_storm_base": {
+      "characterId": "nami_storm",
+      "label": "Nami · Cat Burglar & Zeus",
+      "modelPath": "/models/heroes/nami_storm.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.12,
+      "rimHex": "#38bdf8"
+    },
+    "nami_storm_awakened": {
+      "characterId": "nami_storm",
+      "label": "Nami · Zeus Breeze Tempo",
+      "modelPath": "/models/heroes/nami_storm.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#facc15"
+    },
+    "nami_pre_ts_base": {
+      "characterId": "nami_pre_ts",
+      "label": "Nami (Pre-TS) · Gậy Thời Tiết Clima-Tact",
+      "modelPath": "/models/heroes/nami_pre_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.15,
+      "rimHex": "#38bdf8"
+    },
+    "nami_pre_ts_thunderbolt": {
+      "characterId": "nami_pre_ts",
+      "label": "Nami (Pre-TS) · Perfect Clima-Tact Thunderbolt",
+      "modelPath": "/models/heroes/nami_pre_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.15,
+      "rimHex": "#38bdf8"
+    },
+    "nami_pre_ts_awakened": {
+      "characterId": "nami_pre_ts",
+      "label": "Nami (Pre-TS) · Perfect Clima-Tact Thunderbolt",
+      "modelPath": "/models/heroes/nami_pre_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.15,
+      "rimHex": "#38bdf8"
+    },
+    "usopp_snipe_base": {
+      "characterId": "usopp_snipe",
+      "label": "God Usopp · Pop Green Sniper (Fishman Island)",
+      "modelPath": "/models/heroes/usopp_fishman.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.16,
+      "rimHex": "#22c55e"
+    },
+    "usopp_snipe_awakened": {
+      "characterId": "usopp_snipe",
+      "label": "God Usopp · Observation Haki",
+      "modelPath": "/models/heroes/usopp_fishman.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.22,
+      "rimHex": "#84cc16"
+    },
+    "usopp_sogeking_base": {
+      "characterId": "usopp_sogeking",
+      "label": "Usopp (Pre-TS) · Xạ Thủ Làng Syrup",
+      "modelPath": "/models/heroes/usopp_sogeking.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#eab308"
+    },
+    "usopp_sogeking_awakened": {
+      "characterId": "usopp_sogeking",
+      "label": "Sogeking · Vua Bắn Tỉa Đảo Xạ Thủ",
+      "modelPath": "/models/heroes/usopp_sogeking.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#eab308"
+    },
+    "usopp_pre_ts_base": {
+      "characterId": "usopp_sogeking",
+      "label": "Usopp (Pre-TS) · Xạ Thủ Làng Syrup",
+      "modelPath": "/models/heroes/usopp_sogeking.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#eab308"
+    },
+    "usopp_sogeking_mask": {
+      "characterId": "usopp_sogeking",
+      "label": "Sogeking · Vua Bắn Tỉa Đảo Xạ Thủ",
+      "modelPath": "/models/heroes/usopp_sogeking.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#eab308"
+    },
+    "robin_bloom_base": {
+      "characterId": "robin_bloom",
+      "label": "Nico Robin · Hana Hana Bloom (Fishman Island)",
+      "modelPath": "/models/heroes/robin_fishman.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#c084fc"
+    },
+    "robin_bloom_awakened": {
+      "characterId": "robin_bloom",
+      "label": "Nico Robin · Demonio Fleur",
+      "modelPath": "/models/heroes/robin_fishman.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.35,
+      "rimHex": "#e11d48"
+    },
+    "robin_pre_ts_base": {
+      "characterId": "robin_pre_ts",
+      "label": "Nico Robin (Pre-TS) · Miss All Sunday",
+      "modelPath": "/models/heroes/robin_pre_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#c084fc"
+    },
+    "robin_pre_ts_cien_fleur": {
+      "characterId": "robin_pre_ts",
+      "label": "Nico Robin (Pre-TS) · Cien Fleur Enies Lobby",
+      "modelPath": "/models/heroes/robin_pre_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#c084fc"
+    },
+    "robin_pre_ts_awakened": {
+      "characterId": "robin_pre_ts",
+      "label": "Nico Robin (Pre-TS) · Cien Fleur Enies Lobby",
+      "modelPath": "/models/heroes/robin_pre_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#c084fc"
+    },
+    "franky_cyborg_base": {
+      "characterId": "franky_cyborg",
+      "label": "Franky · Iron Pirate BF-37",
+      "modelPath": "/models/heroes/franky_cyborg.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.58,
+      "rimHex": "#38bdf8"
+    },
+    "franky_cyborg_awakened": {
+      "characterId": "franky_cyborg",
+      "label": "Franky · General Radical Beam",
+      "modelPath": "/models/heroes/franky_cyborg.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.72,
+      "rimHex": "#facc15"
+    },
+    "franky_general_shogun": {
+      "characterId": "franky_cyborg",
+      "label": "Đại Tướng Franky · Iron Pirate BF-38 Shogun",
+      "modelPath": "/models/heroes/franky_general_shogun.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 4.95,
+      "rimHex": "#38bdf8"
+    },
+    "franky_pre_ts_base": {
+      "characterId": "franky_pre_ts",
+      "label": "Franky (Pre-TS) · Cyborg BF-36 Water 7",
+      "modelPath": "/models/heroes/franky_pre_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.48,
+      "rimHex": "#06b6d4"
+    },
+    "franky_pre_ts_centaur": {
+      "characterId": "franky_pre_ts",
+      "label": "Franky (Pre-TS) · Centaur & Coup de Vent",
+      "modelPath": "/models/heroes/franky_pre_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.48,
+      "rimHex": "#06b6d4"
+    },
+    "franky_pre_ts_awakened": {
+      "characterId": "franky_pre_ts",
+      "label": "Franky (Pre-TS) · Centaur & Coup de Vent",
+      "modelPath": "/models/heroes/franky_pre_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.48,
+      "rimHex": "#06b6d4"
+    },
+    "brook_soul_base": {
+      "characterId": "brook_soul",
+      "label": "Brook · Soul King",
+      "modelPath": "/models/heroes/brook_soul.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.48,
+      "rimHex": "#67e8f9"
+    },
+    "brook_soul_awakened": {
+      "characterId": "brook_soul",
+      "label": "Brook · Underworld Chill",
+      "modelPath": "/models/heroes/brook_soul.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.55,
+      "rimHex": "#a855f7"
+    },
+    "brook_pre_ts_base": {
+      "characterId": "brook_pre_ts",
+      "label": "Brook (Pre-TS) · Kiếm Sĩ Ngân Nga Thriller Bark",
+      "modelPath": "/models/heroes/brook_pre_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.52,
+      "rimHex": "#2dd4bf"
+    },
+    "brook_pre_ts_hanauta": {
+      "characterId": "brook_pre_ts",
+      "label": "Brook (Pre-TS) · Yahazu Giri Hanauta",
+      "modelPath": "/models/heroes/brook_pre_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.52,
+      "rimHex": "#2dd4bf"
+    },
+    "brook_pre_ts_awakened": {
+      "characterId": "brook_pre_ts",
+      "label": "Brook (Pre-TS) · Yahazu Giri Hanauta",
+      "modelPath": "/models/heroes/brook_pre_ts.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.52,
+      "rimHex": "#2dd4bf"
+    },
+    "jinbe_tide_base": {
+      "characterId": "jinbe_tide",
+      "label": "Jinbe · Knight of the Sea",
+      "modelPath": "/models/heroes/jinbe_tide.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.52,
+      "rimHex": "#0ea5e9"
+    },
+    "jinbe_tide_awakened": {
+      "characterId": "jinbe_tide",
+      "label": "Jinbe · Demon Brick Fist",
+      "modelPath": "/models/heroes/jinbe_tide.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.6,
+      "rimHex": "#38bdf8"
+    },
+    "boa_empress_base": {
+      "characterId": "boa_empress",
+      "label": "Boa Hancock · Pirate Empress",
+      "modelPath": "/models/heroes/boa_empress.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.2,
+      "rimHex": "#f472b6"
+    },
+    "boa_empress_awakened": {
+      "characterId": "boa_empress",
+      "label": "Boa Hancock · Perfume Femur",
+      "modelPath": "/models/heroes/boa_empress.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.26,
+      "rimHex": "#ec4899"
+    },
+    "law_surgeon_base": {
+      "characterId": "law_surgeon",
+      "label": "Trafalgar Law · Surgeon of Death",
+      "modelPath": "/models/heroes/law_surgeon.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.22,
+      "rimHex": "#38bdf8"
+    },
+    "law_surgeon_awakened": {
+      "characterId": "law_surgeon",
+      "label": "Trafalgar Law · K-ROOM Puncture Wille",
+      "modelPath": "/models/heroes/law_surgeon.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.28,
+      "rimHex": "#22d3ee"
+    },
+    "ace_flame_base": {
+      "characterId": "ace_flame",
+      "label": "Portgas D. Ace · Hỏa Quyền Hiken",
+      "modelPath": "/models/heroes/ace_flame.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.22,
+      "rimHex": "#f97316"
+    },
+    "ace_flame_hidaruma": {
+      "characterId": "ace_flame",
+      "label": "Portgas D. Ace · Hotarubi Hidaruma",
+      "modelPath": "/models/heroes/ace_flame.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.22,
+      "rimHex": "#f97316"
+    },
+    "ace_flame_entei": {
+      "characterId": "ace_flame",
+      "label": "Portgas D. Ace · Dai Enkai Entei",
+      "modelPath": "/models/heroes/ace_flame.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.22,
+      "rimHex": "#f97316"
+    },
+    "enel_god_base": {
+      "characterId": "enel_god",
+      "label": "God Enel · Lôi Thần Skypiea",
+      "modelPath": "/models/heroes/enel_god.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.42,
+      "rimHex": "#38bdf8"
+    },
+    "enel_god_raigo": {
+      "characterId": "enel_god",
+      "label": "God Enel · Lôi Thú Kiten & Đảo Mây Raigo",
+      "modelPath": "/models/heroes/enel_god.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.42,
+      "rimHex": "#38bdf8"
+    },
+    "enel_god_amaru": {
+      "characterId": "enel_god",
+      "label": "God Enel · 200 Triệu Volt Amaru",
+      "modelPath": "/models/heroes/enel_amaru.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.4,
+      "rimHex": "#facc15"
+    },
+    "magellan_venom_base": {
+      "characterId": "magellan_venom",
+      "label": "Magellan · Ngục Trưởng Hydra Impel Down",
+      "modelPath": "/models/heroes/magellan_venom.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.95,
+      "rimHex": "#a855f7"
+    },
+    "magellan_venom_demon": {
+      "characterId": "magellan_venom",
+      "label": "Magellan · Venom Demon Kinjite",
+      "modelPath": "/models/heroes/magellan_demon.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.3,
+      "rimHex": "#e11d48"
+    },
+    "smoker_white_base": {
+      "characterId": "smoker_white",
+      "label": "Smoker · Thợ Săn Trắng Hải Quân",
+      "modelPath": "/models/heroes/smoker_white.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.35,
+      "rimHex": "#cbd5e1"
+    },
+    "smoker_white_logia": {
+      "characterId": "smoker_white",
+      "label": "Smoker · Thức Tỉnh Khói Trắng Moku Moku",
+      "modelPath": "/models/heroes/smoker_logia.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.65,
+      "rimHex": "#f8fafc"
+    },
+    "smoker_white_awakened": {
+      "characterId": "smoker_white",
+      "label": "Smoker · Thức Tỉnh Khói Trắng Moku Moku",
+      "modelPath": "/models/heroes/smoker_logia.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.65,
+      "rimHex": "#f8fafc"
+    },
+    "rayleigh_dark_base": {
+      "characterId": "rayleigh_dark",
+      "label": "Silvers Rayleigh · Vua Bóng Tối Sabaody",
+      "modelPath": "/models/heroes/rayleigh_dark.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.25,
+      "rimHex": "#94a3b8"
+    },
+    "rayleigh_dark_conqueror": {
+      "characterId": "rayleigh_dark",
+      "label": "Silvers Rayleigh · Đỉnh Cao Haki Bá Vương",
+      "modelPath": "/models/heroes/rayleigh_haki.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.32,
+      "rimHex": "#dc2626"
+    },
+    "rayleigh_dark_awakened": {
+      "characterId": "rayleigh_dark",
+      "label": "Silvers Rayleigh · Đỉnh Cao Haki Bá Vương",
+      "modelPath": "/models/heroes/rayleigh_haki.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.32,
+      "rimHex": "#dc2626"
+    },
+    "marco_phoenix_base": {
+      "characterId": "marco_phoenix",
+      "label": "Marco · Phoenix Commander",
+      "modelPath": "/models/heroes/marco_phoenix.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.22,
+      "rimHex": "#38bdf8"
+    },
+    "marco_phoenix_hybrid": {
+      "characterId": "marco_phoenix",
+      "label": "Marco · Blue Flame Wings",
+      "modelPath": "/models/heroes/marco_phoenix.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.3,
+      "rimHex": "#22d3ee"
+    },
+    "marco_phoenix_immortal": {
+      "characterId": "marco_phoenix",
+      "label": "Marco · Immortal Phoenix",
+      "modelPath": "/models/heroes/marco_phoenix.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.38,
+      "rimHex": "#fde047"
+    },
+    "doflamingo_string_base": {
+      "characterId": "doflamingo_string",
+      "label": "Doflamingo · Heavenly Demon",
+      "modelPath": "/models/heroes/doflamingo_string.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.42,
+      "rimHex": "#ec4899"
+    },
+    "doflamingo_string_birdcage": {
+      "characterId": "doflamingo_string",
+      "label": "Doflamingo · Birdcage Overlord",
+      "modelPath": "/models/heroes/doflamingo_string.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.46,
+      "rimHex": "#f472b6"
+    },
+    "doflamingo_string_awakened": {
+      "characterId": "doflamingo_string",
+      "label": "Doflamingo · Sixteen Holy Bullets",
+      "modelPath": "/models/heroes/doflamingo_string.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.5,
+      "rimHex": "#f43f5e"
+    },
+    "katakuri_mochi_base": {
+      "characterId": "katakuri_mochi",
+      "label": "Charlotte Katakuri · Đinh Ba Mogura",
+      "modelPath": "/models/heroes/katakuri_mochi.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 4.05,
+      "rimHex": "#ec4899"
+    },
+    "katakuri_mochi_donuts": {
+      "characterId": "katakuri_mochi",
+      "label": "Charlotte Katakuri · Muso Donuts Thức Tỉnh",
+      "modelPath": "/models/heroes/katakuri_mochi.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 4.05,
+      "rimHex": "#ec4899"
+    },
+    "katakuri_mochi_zangiri": {
+      "characterId": "katakuri_mochi",
+      "label": "Charlotte Katakuri · Zangiri Mochi Bá Vương",
+      "modelPath": "/models/heroes/katakuri_mochi.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 4.05,
+      "rimHex": "#ec4899"
+    },
+    "fujitora_gravity_base": {
+      "characterId": "fujitora_gravity",
+      "label": "Đô Đốc Fujitora · Trọng Lực Đao Zushi",
+      "modelPath": "/models/heroes/fujitora_gravity.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.55,
+      "rimHex": "#a855f7"
+    },
+    "fujitora_gravity_meteor": {
+      "characterId": "fujitora_gravity",
+      "label": "Đô Đốc Fujitora · Mưa Vẫn Thạch",
+      "modelPath": "/models/heroes/fujitora_gravity.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.55,
+      "rimHex": "#a855f7"
+    },
+    "fujitora_gravity_cosmic": {
+      "characterId": "fujitora_gravity",
+      "label": "Đô Đốc Fujitora · Tengai Shinsei",
+      "modelPath": "/models/heroes/fujitora_gravity.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.55,
+      "rimHex": "#a855f7"
+    },
+    "kizaru_light_base": {
+      "characterId": "kizaru_light",
+      "label": "Admiral Kizaru · Pika Pika Light",
+      "modelPath": "/models/heroes/kizaru_light.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.42,
+      "rimHex": "#fde047"
+    },
+    "kizaru_light_awakened": {
+      "characterId": "kizaru_light",
+      "label": "Admiral Kizaru · Yasakani Sacred Jewel",
+      "modelPath": "/models/heroes/kizaru_light.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.48,
+      "rimHex": "#facc15"
+    },
+    "akainu_magma_base": {
+      "characterId": "akainu_magma",
+      "label": "Fleet Admiral Akainu · Magu Magma",
+      "modelPath": "/models/heroes/akainu_magma.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.45,
+      "rimHex": "#ef4444"
+    },
+    "akainu_magma_awakened": {
+      "characterId": "akainu_magma",
+      "label": "Fleet Admiral Akainu · Dai Funka",
+      "modelPath": "/models/heroes/akainu_magma.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.54,
+      "rimHex": "#f97316"
+    },
+    "aokiji_frost_base": {
+      "characterId": "aokiji_frost",
+      "label": "Kuzan Aokiji · Hie Hie Ice",
+      "modelPath": "/models/heroes/aokiji_frost.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.4,
+      "rimHex": "#38bdf8"
+    },
+    "aokiji_frost_awakened": {
+      "characterId": "aokiji_frost",
+      "label": "Kuzan Aokiji · Ice Age Zero",
+      "modelPath": "/models/heroes/aokiji_frost.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.46,
+      "rimHex": "#7dd3fc"
+    },
+    "sengoku_buddha_base": {
+      "characterId": "sengoku_buddha",
+      "label": "Sengoku · Nguyên Soái Hải Quân",
+      "modelPath": "/models/heroes/sengoku_base.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.45,
+      "rimHex": "#fbbf24"
+    },
+    "sengoku_buddha_daibutsu": {
+      "characterId": "sengoku_buddha",
+      "label": "Sengoku · Đại Phật Hoàng Kim Daibutsu",
+      "modelPath": "/models/heroes/sengoku_buddha.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.8,
+      "rimHex": "#facc15"
     },
     "kaido_base": {
       "characterId": "kaido",
       "label": "Kaido · Emperor Base",
-      "modelPath": null,
+      "modelPath": "/models/heroes/kaido_base.glb",
       "ultimateVideoPath": null,
-      "targetHeight": 3.45,
+      "targetHeight": 4.25,
       "rimHex": "#9333ea"
     },
     "kaido_hybrid": {
       "characterId": "kaido",
       "label": "Kaido · Azure Dragon Hybrid",
-      "modelPath": null,
+      "modelPath": "/models/heroes/kaido_hybrid.glb",
       "ultimateVideoPath": null,
-      "targetHeight": 3.65,
+      "targetHeight": 4.45,
       "rimHex": "#a855f7"
     },
     "kaido_dragon": {
       "characterId": "kaido",
       "label": "Kaido · Full 3D Azure Dragon",
-      "modelPath": null,
+      "modelPath": "/models/heroes/kaido_dragon.glb",
       "ultimateVideoPath": null,
-      "targetHeight": 6.5,
+      "targetHeight": 8.2,
       "rimHex": "#38bdf8"
     },
     "kaido_flamedragon": {
       "characterId": "kaido",
       "label": "Kaido · Flame Dragon Torch",
-      "modelPath": null,
+      "modelPath": "/models/heroes/kaido_flamedragon.glb",
       "ultimateVideoPath": null,
-      "targetHeight": 7.2,
+      "targetHeight": 9.2,
       "rimHex": "#f97316"
+    },
+    "bigmom_soul_base": {
+      "characterId": "bigmom_soul",
+      "label": "Charlotte Linlin · Tứ Hoàng Big Mom",
+      "modelPath": "/models/heroes/bigmom_soul.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.25,
+      "rimHex": "#ec4899"
+    },
+    "bigmom_soul_awakened": {
+      "characterId": "bigmom_soul",
+      "label": "Big Mom · Hoàng Hậu Linh Hồn Prometheus & Zeus",
+      "modelPath": "/models/heroes/bigmom_awakened.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.65,
+      "rimHex": "#f97316"
+    },
+    "loki_elbaf_base": {
+      "characterId": "loki_elbaf",
+      "label": "Hoàng Tử Bị Nguyền Bịt Mắt · Búa Thần Ragnir",
+      "modelPath": "/models/heroes/loki_base.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.65,
+      "rimHex": "#a855f7"
+    },
+    "loki_ragnir_unchained": {
+      "characterId": "loki_elbaf",
+      "label": "Loki · Giải Ấn Xiềng Xích Hắc Lôi Bá Vương Ragnir",
+      "modelPath": "/models/heroes/loki_ragnir.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.88,
+      "rimHex": "#ef4444"
+    },
+    "loki_nidhoggr_hybrid": {
+      "characterId": "loki_elbaf",
+      "label": "Loki · Bán Hắc Long Níðhöggr Cánh Dơi & Bờm Gai Đen",
+      "modelPath": "/models/heroes/loki_hybrid.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 6.28,
+      "rimHex": "#facc15"
+    },
+    "loki_nidhoggr_dragon": {
+      "characterId": "loki_elbaf",
+      "label": "Loki · Hắc Long Níðhöggr Có Cánh Mày Lửa Vàng (Ch.1142+)",
+      "modelPath": "/models/heroes/loki_dragon.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 10.6,
+      "rimHex": "#facc15"
+    },
+    "loki_base": {
+      "characterId": "loki_elbaf",
+      "label": "Hoàng Tử Bị Nguyền Bịt Mắt · Búa Thần Ragnir",
+      "modelPath": "/models/heroes/loki_base.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.65,
+      "rimHex": "#a855f7"
+    },
+    "loki_ragnir": {
+      "characterId": "loki_elbaf",
+      "label": "Loki · Giải Ấn Xiềng Xích Hắc Lôi Bá Vương Ragnir",
+      "modelPath": "/models/heroes/loki_ragnir.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.88,
+      "rimHex": "#ef4444"
+    },
+    "loki_hybrid": {
+      "characterId": "loki_elbaf",
+      "label": "Loki · Bán Hắc Long Níðhöggr Cánh Dơi & Bờm Gai Đen",
+      "modelPath": "/models/heroes/loki_hybrid.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 6.28,
+      "rimHex": "#facc15"
+    },
+    "loki_dragon": {
+      "characterId": "loki_elbaf",
+      "label": "Loki · Hắc Long Níðhöggr Có Cánh Mày Lửa Vàng (Ch.1142+)",
+      "modelPath": "/models/heroes/loki_dragon.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 10.6,
+      "rimHex": "#facc15"
+    },
+    "shanks_crimson_base": {
+      "characterId": "shanks_crimson",
+      "label": "Shanks · Red-Haired Emperor",
+      "modelPath": "/models/heroes/shanks_crimson.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.24,
+      "rimHex": "#ef4444"
+    },
+    "shanks_crimson_awakened": {
+      "characterId": "shanks_crimson",
+      "label": "Shanks · Kamusari Haki Overlord",
+      "modelPath": "/models/heroes/shanks_crimson.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.32,
+      "rimHex": "#dc2626"
+    },
+    "garp_fist_base": {
+      "characterId": "garp_fist",
+      "label": "Monkey D. Garp · Hero of the Marines",
+      "modelPath": "/models/heroes/garp_fist.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.38,
+      "rimHex": "#fbbf24"
+    },
+    "garp_fist_awakened": {
+      "characterId": "garp_fist",
+      "label": "Monkey D. Garp · Galaxy Impact",
+      "modelPath": "/models/heroes/garp_fist.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.48,
+      "rimHex": "#f43f5e"
+    },
+    "whitebeard_quake_base": {
+      "characterId": "whitebeard_quake",
+      "label": "Whitebeard · Strongest Man",
+      "modelPath": "/models/heroes/whitebeard_quake.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.95,
+      "rimHex": "#38bdf8"
+    },
+    "whitebeard_quake_gura": {
+      "characterId": "whitebeard_quake",
+      "label": "Whitebeard · Gura Sea Quake",
+      "modelPath": "/models/heroes/whitebeard_quake.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 4.05,
+      "rimHex": "#7dd3fc"
+    },
+    "whitebeard_quake_prime": {
+      "characterId": "whitebeard_quake",
+      "label": "Whitebeard · Prime Conqueror",
+      "modelPath": "/models/heroes/whitebeard_quake.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 4.12,
+      "rimHex": "#facc15"
+    },
+    "blackbeard_dark_base": {
+      "characterId": "blackbeard_dark",
+      "label": "Marshall D. Teach · Tứ Hoàng Hậu Time-Skip (Yami Yami)",
+      "modelPath": "/models/heroes/blackbeard_yonko.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.92,
+      "rimHex": "#7e22ce"
+    },
+    "blackbeard_dual_emperor": {
+      "characterId": "blackbeard_dark",
+      "label": "Marshall D. Teach · Song Quả Tứ Hoàng Yami & Gura",
+      "modelPath": "/models/heroes/blackbeard_yonko.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 4.02,
+      "rimHex": "#a855f7"
+    },
+    "roger_king_base": {
+      "characterId": "roger_king",
+      "label": "Gol D. Roger · Pirate King",
+      "modelPath": "/models/heroes/roger_king.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.35,
+      "rimHex": "#fbbf24"
+    },
+    "roger_king_awakened": {
+      "characterId": "roger_king",
+      "label": "Gol D. Roger · Sovereign of the Seas",
+      "modelPath": "/models/heroes/roger_king.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.44,
+      "rimHex": "#ef4444"
+    },
+    "lucci_base": {
+      "characterId": "lucci_cp0",
+      "label": "Rob Lucci · CP0 White Suit & Hattori",
+      "modelPath": "/models/heroes/lucci_base.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.32,
+      "rimHex": "#e2e8f0"
+    },
+    "lucci_hybrid": {
+      "characterId": "lucci_cp0",
+      "label": "Rob Lucci · Neko Neko no Mi Leopard Hybrid",
+      "modelPath": "/models/heroes/lucci_hybrid.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.62,
+      "rimHex": "#f59e0b"
+    },
+    "lucci_awakened": {
+      "characterId": "lucci_cp0",
+      "label": "Rob Lucci · Awakened Leopard (Egghead Black Flame)",
+      "modelPath": "/models/heroes/lucci_awakened.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.74,
+      "rimHex": "#a855f7"
     }
   }
 }

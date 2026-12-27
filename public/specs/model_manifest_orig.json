@@ -1,0 +1,998 @@
+{
+  "version": "9.0.0-orig-pure-codenames",
+  "featuredSketchfab": {},
+  "forms": {
+    "kaelen_base": {
+      "characterId": "kaelen_rookie",
+      "label": "Kaelen · Base (Lam Hải Anime GLB)",
+      "modelPath": "/models/heroes_orig/kaelen_rookie_vanguard.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#ef4444"
+    },
+    "kaelen_rookie_base": {
+      "characterId": "kaelen_rookie",
+      "label": "Kaelen Trước Time-Skip",
+      "modelPath": "/models/heroes_orig/kaelen_rookie_vanguard.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#ef4444"
+    },
+    "kaelen_rookie_tier2_pulse": {
+      "characterId": "kaelen_rookie",
+      "label": "Kaelen (Early Era) · Xung Nhịp Cấp 2 Tháp Phán Quyết",
+      "modelPath": "/models/heroes_orig/kaelen_rookie_pulse.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#fb7185"
+    },
+    "kaelen_rookie_tier3_titan": {
+      "characterId": "kaelen_rookie",
+      "label": "Kaelen (Early Era) · Cự Quyền Cấp 3 Thiết Cốt Cự Quyền",
+      "modelPath": "/models/heroes_orig/kaelen_rookie_titan.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.35,
+      "rimHex": "#fde68a"
+    },
+    "kaelen_gale_base": {
+      "characterId": "kaelen",
+      "label": "Kaelen (Prime Era) · Thủy Cung Hải Lưu Bá Khí Đế Vương",
+      "modelPath": "/models/heroes_orig/kaelen_gale_vanguard.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#ef4444"
+    },
+    "kaelen_tier2_pulse": {
+      "characterId": "kaelen",
+      "label": "Kaelen (Prime Era) · Xung Nhịp Cấp 2 Xích Ưng Hỏa Quyền",
+      "modelPath": "/models/heroes_orig/kaelen_crimson_pulse.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#fb7185"
+    },
+    "kaelen_crimson_falcon": {
+      "characterId": "kaelen",
+      "label": "Kaelen (Prime Era) · Xung Nhịp Cấp 2 Xích Ưng Hỏa Quyền",
+      "modelPath": "/models/heroes_orig/kaelen_crimson_pulse.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#fb7185"
+    },
+    "kaelen_tier3_titan": {
+      "characterId": "kaelen",
+      "label": "Kaelen (Prime Era) · Cự Quyền Cấp 3 Thái Cổ Phá Sơn Quyền",
+      "modelPath": "/models/heroes_orig/kaelen_colossal_fist.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.35,
+      "rimHex": "#dc2626"
+    },
+    "kaelen_tier4_juggernaut": {
+      "characterId": "kaelen",
+      "label": "Kaelen · Bạo Phong Thần Giáp",
+      "modelPath": "/models/heroes_orig/kaelen_storm_juggernaut.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.85,
+      "rimHex": "#dc2626"
+    },
+    "kaelen_tier4_viper": {
+      "characterId": "kaelen",
+      "label": "Kaelen · Xích Ảnh Lôi Xà",
+      "modelPath": "/models/heroes_orig/kaelen_viper_overdrive.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.48,
+      "rimHex": "#e11d48"
+    },
+    "kaelen_solar_zenith": {
+      "characterId": "kaelen",
+      "label": "Kaelen · Thái Dương Thức Tỉnh Thái Dương Thần",
+      "modelPath": "/models/heroes_orig/kaelen_solar_zenith.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.28,
+      "rimHex": "#fef08a"
+    },
+    "raizen_base": {
+      "characterId": "raizen",
+      "label": "Raizen · Tam Tuyệt Kiếm Base",
+      "modelPath": "/models/heroes_orig/raizen_jade_samurai.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.22,
+      "rimHex": "#10b981"
+    },
+    "raizen_nine_blade": {
+      "characterId": "raizen",
+      "label": "Raizen · Cửu Ảnh Minh Vương",
+      "modelPath": "/models/heroes_orig/raizen_nine_blade_phantom.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.32,
+      "rimHex": "#a855f7"
+    },
+    "raizen_abyssal": {
+      "characterId": "raizen",
+      "label": "Raizen · Minh Giới Kiếm Hoàng",
+      "modelPath": "/models/heroes_orig/raizen_abyssal_sovereign.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.28,
+      "rimHex": "#22c55e"
+    },
+    "raizen_ronin_base": {
+      "characterId": "raizen_ronin",
+      "label": "Raizen (Early Era) · Tam Kiếm Phái Lam Hải",
+      "modelPath": "/models/heroes_orig/raizen_young_ronin.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.2,
+      "rimHex": "#22c55e"
+    },
+    "raizen_ronin_iai": {
+      "characterId": "raizen_ronin",
+      "label": "Raizen (Early Era) · Khăn Đen Sư Tử Tuyệt Trảm",
+      "modelPath": "/models/heroes_orig/raizen_iai_ronin.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.2,
+      "rimHex": "#22c55e"
+    },
+    "raizen_ronin_phantom": {
+      "characterId": "raizen_ronin",
+      "label": "Raizen (Early Era) · Cửu Kiếm Cửu Ảnh Minh Vương",
+      "modelPath": "/models/heroes_orig/raizen_phantom_ronin.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.35,
+      "rimHex": "#a855f7"
+    },
+    "veyron_base": {
+      "characterId": "veyron",
+      "label": "Veyron · Hỏa Vũ Cước Base",
+      "modelPath": "/models/heroes_orig/veyron_sky_chevalier.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#f59e0b"
+    },
+    "veyron_crimson_heel": {
+      "characterId": "veyron",
+      "label": "Veyron · Hồng Liên Viêm Cước",
+      "modelPath": "/models/heroes_orig/veyron_sky_chevalier.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.2,
+      "rimHex": "#f97316"
+    },
+    "veyron_plasma_heel": {
+      "characterId": "veyron",
+      "label": "Veyron · Lam Viêm Thần Cước",
+      "modelPath": "/models/heroes_orig/veyron_sky_chevalier.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.24,
+      "rimHex": "#38bdf8"
+    },
+    "veyron_young_base": {
+      "characterId": "veyron_young",
+      "label": "Veyron (Early Era) · Hắc Cước Thánh Điện Hải Lưu",
+      "modelPath": "/models/heroes_orig/veyron_azure_cavalier.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#f59e0b"
+    },
+    "veyron_young_blaze": {
+      "characterId": "veyron_young",
+      "label": "Veyron (Early Era) · Hồng Liên Viêm Cước Bộc Viêm Xoáy Cước",
+      "modelPath": "/models/heroes_orig/veyron_blaze_cavalier.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#f59e0b"
+    },
+    "poko_martial_form": {
+      "characterId": "poko",
+      "label": "Poko · Võ Thuật Trọng Thú",
+      "modelPath": "/models/heroes_orig/poko_spirit_fawn.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 2.35,
+      "rimHex": "#f472b6"
+    },
+    "poko_antler_guard": {
+      "characterId": "poko",
+      "label": "Poko · Tinh Giác Hộ Vệ",
+      "modelPath": "/models/heroes_orig/poko_spirit_fawn.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 2.85,
+      "rimHex": "#f472b6"
+    },
+    "poko_fenrir_behemoth": {
+      "characterId": "poko",
+      "label": "Poko · Thần Thú Cự Hóa Bạo Chúa",
+      "modelPath": "/models/heroes_orig/poko_primal_fenrir.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.6,
+      "rimHex": "#dc2626"
+    },
+    "poko_healer_base": {
+      "characterId": "poko_healer",
+      "label": "Poko (Early Era) · Linh Nhãn Dược Sư Bác Sĩ Linh Thú",
+      "modelPath": "/models/heroes_orig/poko_celestial_healer.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 2.25,
+      "rimHex": "#f472b6"
+    },
+    "poko_healer_arm": {
+      "characterId": "poko_healer",
+      "label": "Poko (Early Era) · Thiết Đề Cường Kích",
+      "modelPath": "/models/heroes_orig/poko_celestial_healer.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.2,
+      "rimHex": "#f472b6"
+    },
+    "poko_healer_fenrir": {
+      "characterId": "poko_healer",
+      "label": "Poko (Early Era) · Thần Thú Cự Hóa Tháp Phán Quyết",
+      "modelPath": "/models/heroes_orig/poko_primal_fenrir.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.6,
+      "rimHex": "#dc2626"
+    },
+    "poko_healer_awakened": {
+      "characterId": "poko_healer",
+      "label": "Poko (Early Era) · Thần Thú Cự Hóa Tháp Phán Quyết",
+      "modelPath": "/models/heroes_orig/poko_primal_fenrir.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.6,
+      "rimHex": "#dc2626"
+    },
+    "lyra_valkyrie_base": {
+      "characterId": "lyra",
+      "label": "Lyra · Lôi Linh Cuồng Phong",
+      "modelPath": "/models/heroes_orig/lyra_storm_valkyrie.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.12,
+      "rimHex": "#38bdf8"
+    },
+    "lyra_valkyrie_awakened": {
+      "characterId": "lyra",
+      "label": "Lyra · Lôi Linh Cuồng Phong",
+      "modelPath": "/models/heroes_orig/lyra_storm_valkyrie.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#facc15"
+    },
+    "lyra_navigator_base": {
+      "characterId": "lyra_navigator",
+      "label": "Lyra (Early Era) · Gậy Thời Tiết Thiên Khí Lôi Trượng",
+      "modelPath": "/models/heroes_orig/lyra_sky_navigator.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.15,
+      "rimHex": "#38bdf8"
+    },
+    "lyra_navigator_thunderbolt": {
+      "characterId": "lyra_navigator",
+      "label": "Lyra (Early Era) · Perfect Thiên Khí Lôi Trượng Thunderbolt",
+      "modelPath": "/models/heroes_orig/lyra_sky_navigator.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.15,
+      "rimHex": "#38bdf8"
+    },
+    "lyra_navigator_awakened": {
+      "characterId": "lyra_navigator",
+      "label": "Lyra (Early Era) · Perfect Thiên Khí Lôi Trượng Thunderbolt",
+      "modelPath": "/models/heroes_orig/lyra_sky_navigator.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.15,
+      "rimHex": "#38bdf8"
+    },
+    "zephyr_sylvan_base": {
+      "characterId": "zephyr",
+      "label": "Zephyr · Thảo Mộc Linh Tiễn Sniper (Thủy Cung Hải Lưu)",
+      "modelPath": "/models/heroes_orig/zephyr_sylvan_deadeye.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.16,
+      "rimHex": "#22c55e"
+    },
+    "zephyr_sylvan_awakened": {
+      "characterId": "zephyr",
+      "label": "Zephyr · Observation Bá Khí",
+      "modelPath": "/models/heroes_orig/zephyr_sylvan_deadeye.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.22,
+      "rimHex": "#84cc16"
+    },
+    "zephyr_hawk_base": {
+      "characterId": "zephyr_hawk",
+      "label": "Zephyr (Early Era) · Xạ Thủ Thảo Nguyên Tinh Phong",
+      "modelPath": "/models/heroes_orig/zephyr_hawk_marksman.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#eab308"
+    },
+    "zephyr_hawk_awakened": {
+      "characterId": "zephyr_hawk",
+      "label": "Zephyr · Vua Bắn Tỉa Đỉnh Ưng Tinh",
+      "modelPath": "/models/heroes_orig/zephyr_hawk_marksman.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#eab308"
+    },
+    "zephyr_rookie_base": {
+      "characterId": "zephyr_hawk",
+      "label": "Zephyr (Early Era) · Xạ Thủ Thảo Nguyên Tinh Phong",
+      "modelPath": "/models/heroes_orig/zephyr_hawk_marksman.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#eab308"
+    },
+    "zephyr_hawk_visor": {
+      "characterId": "zephyr_hawk",
+      "label": "Zephyr · Vua Bắn Tỉa Đỉnh Ưng Tinh",
+      "modelPath": "/models/heroes_orig/zephyr_hawk_marksman.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#eab308"
+    },
+    "selene_archivist_base": {
+      "characterId": "selene",
+      "label": "Selene · Nguyên Tố Thức Tỉnh Bloom (Thủy Cung Hải Lưu)",
+      "modelPath": "/models/heroes_orig/selene_astral_archivist.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#c084fc"
+    },
+    "selene_archivist_awakened": {
+      "characterId": "selene",
+      "label": "Selene · Ám Dực Huyền Hoa",
+      "modelPath": "/models/heroes_orig/selene_astral_archivist.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.35,
+      "rimHex": "#e11d48"
+    },
+    "selene_scholar_base": {
+      "characterId": "selene_scholar",
+      "label": "Selene (Early Era) · Selene",
+      "modelPath": "/models/heroes_orig/selene_night_lotus.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#c084fc"
+    },
+    "selene_scholar_lotus": {
+      "characterId": "selene_scholar",
+      "label": "Selene (Early Era) · Bách Hoa Tinh Khóa Tháp Phán Quyết",
+      "modelPath": "/models/heroes_orig/selene_night_lotus.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#c084fc"
+    },
+    "selene_scholar_awakened": {
+      "characterId": "selene_scholar",
+      "label": "Selene (Early Era) · Bách Hoa Tinh Khóa Tháp Phán Quyết",
+      "modelPath": "/models/heroes_orig/selene_night_lotus.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.18,
+      "rimHex": "#c084fc"
+    },
+    "magnus_cyborg_base": {
+      "characterId": "magnus",
+      "label": "Magnus · Iron Chiến Đoàn Hải Lưu Cơ Giáp Aether",
+      "modelPath": "/models/heroes_orig/magnus_neon_cyborg.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.58,
+      "rimHex": "#38bdf8"
+    },
+    "magnus_cyborg_awakened": {
+      "characterId": "magnus",
+      "label": "Magnus · General Quang Pháo Aether",
+      "modelPath": "/models/heroes_orig/magnus_neon_cyborg.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.72,
+      "rimHex": "#facc15"
+    },
+    "magnus_centurion_mecha": {
+      "characterId": "magnus",
+      "label": "Magnus · Iron Chiến Đoàn Hải Lưu Chiến Giáp Tướng Quân",
+      "modelPath": "/models/heroes_orig/magnus_centurion_mecha.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 4.95,
+      "rimHex": "#38bdf8"
+    },
+    "magnus_engineer_base": {
+      "characterId": "magnus_engineer",
+      "label": "Magnus (Early Era) · Cyborg Cơ Giáp Aether Thủy Đô Aether",
+      "modelPath": "/models/heroes_orig/magnus_aether_engineer.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.48,
+      "rimHex": "#06b6d4"
+    },
+    "magnus_engineer_vanguard": {
+      "characterId": "magnus_engineer",
+      "label": "Magnus (Early Era) · Centaur & Pháo Xung Áp",
+      "modelPath": "/models/heroes_orig/magnus_aether_engineer.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.48,
+      "rimHex": "#06b6d4"
+    },
+    "magnus_engineer_awakened": {
+      "characterId": "magnus_engineer",
+      "label": "Magnus (Early Era) · Centaur & Pháo Xung Áp",
+      "modelPath": "/models/heroes_orig/magnus_aether_engineer.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.48,
+      "rimHex": "#06b6d4"
+    },
+    "noctis_reaper_base": {
+      "characterId": "noctis",
+      "label": "Noctis · Noctis",
+      "modelPath": "/models/heroes_orig/noctis_frost_reaper.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.48,
+      "rimHex": "#67e8f9"
+    },
+    "noctis_reaper_awakened": {
+      "characterId": "noctis",
+      "label": "Noctis · Hàn Khí Minh Giới",
+      "modelPath": "/models/heroes_orig/noctis_frost_reaper.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.55,
+      "rimHex": "#a855f7"
+    },
+    "noctis_duelist_base": {
+      "characterId": "noctis_duelist",
+      "label": "Noctis (Early Era) · Kiếm Sĩ Ngân Nga Đảo Sương Dạ Khúc",
+      "modelPath": "/models/heroes_orig/noctis_phantom_duelist.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.52,
+      "rimHex": "#2dd4bf"
+    },
+    "noctis_duelist_nocturne": {
+      "characterId": "noctis_duelist",
+      "label": "Noctis (Early Era) · Tam Bộ Dạ Khúc Trảm",
+      "modelPath": "/models/heroes_orig/noctis_phantom_duelist.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.52,
+      "rimHex": "#2dd4bf"
+    },
+    "noctis_duelist_awakened": {
+      "characterId": "noctis_duelist",
+      "label": "Noctis (Early Era) · Tam Bộ Dạ Khúc Trảm",
+      "modelPath": "/models/heroes_orig/noctis_phantom_duelist.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.52,
+      "rimHex": "#2dd4bf"
+    },
+    "taidon_tide_base": {
+      "characterId": "taidon",
+      "label": "Taidon · Knight of the Sea",
+      "modelPath": "/models/heroes_orig/taidon_tide_monk.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.52,
+      "rimHex": "#0ea5e9"
+    },
+    "taidon_tide_awakened": {
+      "characterId": "taidon",
+      "label": "Taidon · Demon Brick Fist",
+      "modelPath": "/models/heroes_orig/taidon_tide_monk.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.6,
+      "rimHex": "#38bdf8"
+    },
+    "seraphina_ruby_base": {
+      "characterId": "seraphina",
+      "label": "Seraphina · Chiến Đoàn Hải Lưu Empress",
+      "modelPath": "/models/heroes_orig/seraphina_ruby_empress.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.2,
+      "rimHex": "#f472b6"
+    },
+    "seraphina_ruby_awakened": {
+      "characterId": "seraphina",
+      "label": "Seraphina · Tinh Thạch Hương Cước",
+      "modelPath": "/models/heroes_orig/seraphina_ruby_empress.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.26,
+      "rimHex": "#ec4899"
+    },
+    "kurogane_spatial_base": {
+      "characterId": "kurogane",
+      "label": "Kurogane · Không Gian Kiếm Y",
+      "modelPath": "/models/heroes_orig/kurogane_spatial_savant.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.22,
+      "rimHex": "#38bdf8"
+    },
+    "kurogane_spatial_awakened": {
+      "characterId": "kurogane",
+      "label": "Kurogane · Đoạn Không Tuyệt Trảm",
+      "modelPath": "/models/heroes_orig/kurogane_spatial_savant.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.28,
+      "rimHex": "#22d3ee"
+    },
+    "ignis_pyro_base": {
+      "characterId": "ignis",
+      "label": "Ignis · Hỏa Quyền Viêm Đế Quyền",
+      "modelPath": "/models/heroes_orig/ignis_pyro_brawler.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.22,
+      "rimHex": "#f97316"
+    },
+    "ignis_pyro_flare": {
+      "characterId": "ignis",
+      "label": "Ignis · Lưu Tinh Hỏa Vũ",
+      "modelPath": "/models/heroes_orig/ignis_pyro_brawler.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.22,
+      "rimHex": "#f97316"
+    },
+    "ignis_pyro_supernova": {
+      "characterId": "ignis",
+      "label": "Ignis · Đại Nhật Viêm Cầu",
+      "modelPath": "/models/heroes_orig/ignis_pyro_brawler.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.22,
+      "rimHex": "#f97316"
+    },
+    "raijin_thunder_base": {
+      "characterId": "raijin",
+      "label": "Raijin · Lôi Thần Thiên Không Thần Đảo",
+      "modelPath": "/models/heroes_orig/raijin_thunder_deity.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.42,
+      "rimHex": "#38bdf8"
+    },
+    "raijin_thunder_judgment": {
+      "characterId": "raijin",
+      "label": "Raijin · Lôi Thú Lôi Vân Thiên Phạt & Đảo Mây Lôi Vân Thiên Phạt",
+      "modelPath": "/models/heroes_orig/raijin_thunder_deity.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.42,
+      "rimHex": "#38bdf8"
+    },
+    "raijin_storm_avatar": {
+      "characterId": "raijin",
+      "label": "Raijin · 200 Triệu Volt Hóa Thân Lôi Thần",
+      "modelPath": "/models/heroes_orig/raijin_storm_avatar.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.4,
+      "rimHex": "#facc15"
+    },
+    "malakor_venom_base": {
+      "characterId": "malakor",
+      "label": "Malakor · Ngục Trưởng Hydra Thâm Uyên Vĩnh Ngục",
+      "modelPath": "/models/heroes_orig/malakor_venom_warden.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.95,
+      "rimHex": "#a855f7"
+    },
+    "malakor_plague_archdemon": {
+      "characterId": "malakor",
+      "label": "Malakor · Đại Quỷ Độc Thâm Uyên",
+      "modelPath": "/models/heroes_orig/malakor_plague_archdemon.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.3,
+      "rimHex": "#e11d48"
+    },
+    "vane_mist_base": {
+      "characterId": "vane",
+      "label": "Vane · Thợ Săn Trắng Tinh Hải Vệ",
+      "modelPath": "/models/heroes_orig/vane_mist_enforcer.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.35,
+      "rimHex": "#cbd5e1"
+    },
+    "vane_mist_avatar": {
+      "characterId": "vane",
+      "label": "Vane · Thức Tỉnh Khói Trắng Nguyên Tố Thức Tỉnh",
+      "modelPath": "/models/heroes_orig/vane_spectral_avatar.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.65,
+      "rimHex": "#f8fafc"
+    },
+    "vane_mist_awakened": {
+      "characterId": "vane",
+      "label": "Vane · Thức Tỉnh Khói Trắng Nguyên Tố Thức Tỉnh",
+      "modelPath": "/models/heroes_orig/vane_spectral_avatar.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.65,
+      "rimHex": "#f8fafc"
+    },
+    "silvanus_silver_base": {
+      "characterId": "silvanus",
+      "label": "Silvanus · Vua Bóng Tối Quần Đảo Pha Lê",
+      "modelPath": "/models/heroes_orig/silvanus_silver_grandmaster.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.25,
+      "rimHex": "#94a3b8"
+    },
+    "silvanus_silver_sovereign": {
+      "characterId": "silvanus",
+      "label": "Silvanus · Đỉnh Cao Bá Khí Đế Vương",
+      "modelPath": "/models/heroes_orig/silvanus_sovereign_sage.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.32,
+      "rimHex": "#dc2626"
+    },
+    "silvanus_silver_awakened": {
+      "characterId": "silvanus",
+      "label": "Silvanus · Đỉnh Cao Bá Khí Đế Vương",
+      "modelPath": "/models/heroes_orig/silvanus_sovereign_sage.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.32,
+      "rimHex": "#dc2626"
+    },
+    "aurelius_phoenix_base": {
+      "characterId": "aurelius",
+      "label": "Aurelius · Phoenix Commander",
+      "modelPath": "/models/heroes_orig/aurelius_phoenix_paladin.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.22,
+      "rimHex": "#38bdf8"
+    },
+    "aurelius_phoenix_hybrid": {
+      "characterId": "aurelius",
+      "label": "Aurelius · Blue Flame Wings",
+      "modelPath": "/models/heroes_orig/aurelius_phoenix_paladin.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.3,
+      "rimHex": "#22d3ee"
+    },
+    "aurelius_phoenix_immortal": {
+      "characterId": "aurelius",
+      "label": "Aurelius · Immortal Phoenix",
+      "modelPath": "/models/heroes_orig/aurelius_phoenix_paladin.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.38,
+      "rimHex": "#fde047"
+    },
+    "vesper_crimson_base": {
+      "characterId": "vesper",
+      "label": "Vesper · Heavenly Demon",
+      "modelPath": "/models/heroes_orig/vesper_crimson_puppeteer.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.42,
+      "rimHex": "#ec4899"
+    },
+    "vesper_crimson_cage": {
+      "characterId": "vesper",
+      "label": "Vesper · Birdcage Overlord",
+      "modelPath": "/models/heroes_orig/vesper_crimson_puppeteer.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.46,
+      "rimHex": "#f472b6"
+    },
+    "vesper_crimson_awakened": {
+      "characterId": "vesper",
+      "label": "Vesper · Sixteen Holy Bullets",
+      "modelPath": "/models/heroes_orig/vesper_crimson_puppeteer.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.5,
+      "rimHex": "#f43f5e"
+    },
+    "morvain_lancer_base": {
+      "characterId": "morvain",
+      "label": "Morvain · Đinh Ba Tinh Thương Xoáy Thép",
+      "modelPath": "/models/heroes_orig/morvain_crimson_lancer.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 4.05,
+      "rimHex": "#ec4899"
+    },
+    "morvain_lancer_rings": {
+      "characterId": "morvain",
+      "label": "Morvain · Vòng Không Gian Bá Vương Thức Tỉnh",
+      "modelPath": "/models/heroes_orig/morvain_crimson_lancer.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 4.05,
+      "rimHex": "#ec4899"
+    },
+    "morvain_lancer_vortex": {
+      "characterId": "morvain",
+      "label": "Morvain · Vòng Không Gian Bá Vương Bá Vương",
+      "modelPath": "/models/heroes_orig/morvain_crimson_lancer.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 4.05,
+      "rimHex": "#ec4899"
+    },
+    "seijuro_gravity_base": {
+      "characterId": "seijuro",
+      "label": "Đô Đốc Seijuro · Trọng Lực Đao Nguyên Tố Thức Tỉnh",
+      "modelPath": "/models/heroes_orig/seijuro_gravity_kensai.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.55,
+      "rimHex": "#a855f7"
+    },
+    "seijuro_gravity_meteor": {
+      "characterId": "seijuro",
+      "label": "Đô Đốc Seijuro · Mưa Vẫn Thạch",
+      "modelPath": "/models/heroes_orig/seijuro_gravity_kensai.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.55,
+      "rimHex": "#a855f7"
+    },
+    "seijuro_gravity_cosmic": {
+      "characterId": "seijuro",
+      "label": "Đô Đốc Seijuro · Thiên Thạch Giáng Thế",
+      "modelPath": "/models/heroes_orig/seijuro_gravity_kensai.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.55,
+      "rimHex": "#a855f7"
+    },
+    "solarius_photon_base": {
+      "characterId": "solarius",
+      "label": "Admiral Solarius · Nguyên Tố Thức Tỉnh Light",
+      "modelPath": "/models/heroes_orig/solarius_photon_arbiter.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.42,
+      "rimHex": "#fde047"
+    },
+    "solarius_photon_awakened": {
+      "characterId": "solarius",
+      "label": "Admiral Solarius · Mưa Quang Tử Thánh Phán",
+      "modelPath": "/models/heroes_orig/solarius_photon_arbiter.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.48,
+      "rimHex": "#facc15"
+    },
+    "vulcan_magma_base": {
+      "characterId": "vulcan",
+      "label": "Fleet Admiral Vulcan · Magu Magma",
+      "modelPath": "/models/heroes_orig/vulcan_magma_warden.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.45,
+      "rimHex": "#ef4444"
+    },
+    "vulcan_magma_awakened": {
+      "characterId": "vulcan",
+      "label": "Fleet Admiral Vulcan · Đại Hỏa Sơn Phun Trào",
+      "modelPath": "/models/heroes_orig/vulcan_magma_warden.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.54,
+      "rimHex": "#f97316"
+    },
+    "glacius_frost_base": {
+      "characterId": "glacius",
+      "label": "Glacius Glacius · Nguyên Tố Thức Tỉnh Ice",
+      "modelPath": "/models/heroes_orig/glacius_frost_arbiter.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.4,
+      "rimHex": "#38bdf8"
+    },
+    "glacius_frost_awakened": {
+      "characterId": "glacius",
+      "label": "Glacius Glacius · Ice Age Zero",
+      "modelPath": "/models/heroes_orig/glacius_frost_arbiter.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.46,
+      "rimHex": "#7dd3fc"
+    },
+    "auron_zenith_base": {
+      "characterId": "auron",
+      "label": "Auron · Nguyên Soái Tinh Hải Vệ",
+      "modelPath": "/models/heroes_orig/auron_zenith_paladin.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.45,
+      "rimHex": "#fbbf24"
+    },
+    "auron_golden_seraph": {
+      "characterId": "auron",
+      "label": "Auron · Đại Phật Hoàng Kim Hoàng Kim Thánh Tượng",
+      "modelPath": "/models/heroes_orig/auron_golden_seraph.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.8,
+      "rimHex": "#facc15"
+    },
+    "drakonis_base": {
+      "characterId": "drakonis",
+      "label": "Drakonis · Emperor Base",
+      "modelPath": "/models/heroes_orig/drakonis_azure_drake.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 4.25,
+      "rimHex": "#9333ea"
+    },
+    "drakonis_drake_hybrid": {
+      "characterId": "drakonis",
+      "label": "Drakonis · Azure Dragon Hybrid",
+      "modelPath": "/models/heroes_orig/drakonis_drake_hybrid.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 4.45,
+      "rimHex": "#a855f7"
+    },
+    "drakonis_sky_dragon": {
+      "characterId": "drakonis",
+      "label": "Drakonis · Full 3D Azure Dragon",
+      "modelPath": "/models/heroes_orig/drakonis_sky_dragon.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 8.2,
+      "rimHex": "#38bdf8"
+    },
+    "drakonis_solar_dragon": {
+      "characterId": "drakonis",
+      "label": "Drakonis · Flame Dragon Torch",
+      "modelPath": "/models/heroes_orig/drakonis_solar_dragon.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 9.2,
+      "rimHex": "#f97316"
+    },
+    "astralia_eclipse_base": {
+      "characterId": "astralia",
+      "label": "Astralia · Tứ Đế Tinh Hải Astralia",
+      "modelPath": "/models/heroes_orig/astralia_eclipse_empress.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.25,
+      "rimHex": "#ec4899"
+    },
+    "astralia_eclipse_awakened": {
+      "characterId": "astralia",
+      "label": "Astralia · Hoàng Hậu Linh Hồn Song Tinh Nhật Lôi & Lôi Linh Cuồng Phong",
+      "modelPath": "/models/heroes_orig/astralia_eclipse_awakened.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.65,
+      "rimHex": "#f97316"
+    },
+    "valen_jotun_base": {
+      "characterId": "valen",
+      "label": "Hoàng Tử Bị Nguyền Bịt Mắt · Búa Thần Lôi Thần Chùy",
+      "modelPath": "/models/heroes_orig/valen_frost_prince.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.65,
+      "rimHex": "#a855f7"
+    },
+    "valen_thunder_unchained": {
+      "characterId": "valen",
+      "label": "Valen · Giải Ấn Xiềng Xích Hắc Lôi Bá Vương Lôi Thần Chùy",
+      "modelPath": "/models/heroes_orig/valen_thunder_hammer.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.88,
+      "rimHex": "#ef4444"
+    },
+    "valen_wyvern_awakened": {
+      "characterId": "valen",
+      "label": "Valen · Bán Hắc Long Hắc Dực Ma Long Cánh Dơi & Bờm Gai Đen",
+      "modelPath": "/models/heroes_orig/valen_wyvern_hybrid.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 6.28,
+      "rimHex": "#facc15"
+    },
+    "valen_abyssal_dragon": {
+      "characterId": "valen",
+      "label": "Valen · Hắc Long Hắc Dực Ma Long Có Cánh Mày Lửa Vàng (Ch.1142+)",
+      "modelPath": "/models/heroes_orig/valen_abyssal_wyvern.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 10.6,
+      "rimHex": "#facc15"
+    },
+    "valen_base": {
+      "characterId": "valen",
+      "label": "Hoàng Tử Bị Nguyền Bịt Mắt · Búa Thần Lôi Thần Chùy",
+      "modelPath": "/models/heroes_orig/valen_frost_prince.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.65,
+      "rimHex": "#a855f7"
+    },
+    "valen_thunder_hammer": {
+      "characterId": "valen",
+      "label": "Valen · Giải Ấn Xiềng Xích Hắc Lôi Bá Vương Lôi Thần Chùy",
+      "modelPath": "/models/heroes_orig/valen_thunder_hammer.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 5.88,
+      "rimHex": "#ef4444"
+    },
+    "valen_wyvern_hybrid": {
+      "characterId": "valen",
+      "label": "Valen · Bán Hắc Long Hắc Dực Ma Long Cánh Dơi & Bờm Gai Đen",
+      "modelPath": "/models/heroes_orig/valen_wyvern_hybrid.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 6.28,
+      "rimHex": "#facc15"
+    },
+    "valen_abyssal_wyvern": {
+      "characterId": "valen",
+      "label": "Valen · Hắc Long Hắc Dực Ma Long Có Cánh Mày Lửa Vàng (Ch.1142+)",
+      "modelPath": "/models/heroes_orig/valen_abyssal_wyvern.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 10.6,
+      "rimHex": "#facc15"
+    },
+    "valerius_scarlet_base": {
+      "characterId": "valerius",
+      "label": "Valerius · Red-Haired Emperor",
+      "modelPath": "/models/heroes_orig/valerius_scarlet_sovereign.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.24,
+      "rimHex": "#ef4444"
+    },
+    "valerius_scarlet_awakened": {
+      "characterId": "valerius",
+      "label": "Valerius · Xích Đế Thần Trảm Bá Khí Overlord",
+      "modelPath": "/models/heroes_orig/valerius_scarlet_sovereign.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.32,
+      "rimHex": "#dc2626"
+    },
+    "titanus_galaxy_base": {
+      "characterId": "titanus",
+      "label": "Titanus · Hero of the Tinh Hải Vệ",
+      "modelPath": "/models/heroes_orig/titanus_galaxy_paragon.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.38,
+      "rimHex": "#fbbf24"
+    },
+    "titanus_galaxy_awakened": {
+      "characterId": "titanus",
+      "label": "Titanus · Ngân Hà Chấn Kích",
+      "modelPath": "/models/heroes_orig/titanus_galaxy_paragon.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.48,
+      "rimHex": "#f43f5e"
+    },
+    "atlas_quake_base": {
+      "characterId": "atlas",
+      "label": "Atlas · Strongest Man",
+      "modelPath": "/models/heroes_orig/atlas_quake_patriarch.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.95,
+      "rimHex": "#38bdf8"
+    },
+    "atlas_quake_cataclysm": {
+      "characterId": "atlas",
+      "label": "Atlas · Gura Sea Quake",
+      "modelPath": "/models/heroes_orig/atlas_quake_patriarch.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 4.05,
+      "rimHex": "#7dd3fc"
+    },
+    "atlas_quake_prime": {
+      "characterId": "atlas",
+      "label": "Atlas · Prime Conqueror",
+      "modelPath": "/models/heroes_orig/atlas_quake_patriarch.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 4.12,
+      "rimHex": "#facc15"
+    },
+    "malphas_void_base": {
+      "characterId": "malphas",
+      "label": "Malphas · Tứ Đế Tinh Hải Hậu Time-Skip (Nguyên Tố Thức Tỉnh)",
+      "modelPath": "/models/heroes_orig/malphas_void_sovereign.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.92,
+      "rimHex": "#7e22ce"
+    },
+    "malphas_eclipse_sovereign": {
+      "characterId": "malphas",
+      "label": "Malphas · Song Quả Tứ Đế Tinh Hải Yami & Gura",
+      "modelPath": "/models/heroes_orig/malphas_void_sovereign.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 4.02,
+      "rimHex": "#a855f7"
+    },
+    "aurelion_sovereign_base": {
+      "characterId": "aurelion",
+      "label": "Aurelion · Đế Vương Tinh Hải",
+      "modelPath": "/models/heroes_orig/aurelion_supreme_sovereign.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.35,
+      "rimHex": "#fbbf24"
+    },
+    "aurelion_sovereign_awakened": {
+      "characterId": "aurelion",
+      "label": "Aurelion · Sovereign of the Seas",
+      "modelPath": "/models/heroes_orig/aurelion_supreme_sovereign.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.44,
+      "rimHex": "#ef4444"
+    },
+    "caelum_base": {
+      "characterId": "caelum",
+      "label": "Caelum · Bạch Ảnh Vệ White Suit & Bạch Ưng",
+      "modelPath": "/models/heroes_orig/caelum_white_aegis.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.32,
+      "rimHex": "#e2e8f0"
+    },
+    "caelum_hybrid": {
+      "characterId": "caelum",
+      "label": "Caelum · Nguyên Tố Thức Tỉnh no Mi Bán Thú Hắc Báo",
+      "modelPath": "/models/heroes_orig/caelum_panther_hybrid.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.62,
+      "rimHex": "#f59e0b"
+    },
+    "caelum_awakened": {
+      "characterId": "caelum",
+      "label": "Caelum · Hắc Viêm Báo Thần (Thành Tân Aether Black Flame)",
+      "modelPath": "/models/heroes_orig/caelum_void_panther.glb",
+      "ultimateVideoPath": null,
+      "targetHeight": 3.74,
+      "rimHex": "#a855f7"
+    }
+  }
+}
