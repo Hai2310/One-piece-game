@@ -1,3 +1,4 @@
+import { isOriginalHeroEdition, sanitizeOriginalIpText } from '../../shared/originalHeroEdition';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Anchor,
@@ -535,6 +536,7 @@ export const SpotlightFeatureTour: React.FC<SpotlightFeatureTourProps> = ({
 
   const deck = TOUR_DECKS[scope] ?? TOUR_DECKS.LOBBY;
   const step = deck[stepIdx] ?? deck[0];
+  const copy = (text: string) => isOriginalHeroEdition() ? sanitizeOriginalIpText(text, isEn ? 'en' : 'vi') : text;
 
   const measureTarget = useCallback(() => {
     if (typeof window === 'undefined') return;
@@ -838,16 +840,16 @@ export const SpotlightFeatureTour: React.FC<SpotlightFeatureTourProps> = ({
         </div>
 
         <h3 className="font-display text-base sm:text-lg font-black text-white leading-snug">
-          {isEn ? step.titleEn : step.titleVi}
+          {copy(isEn ? step.titleEn : step.titleVi)}
         </h3>
         <p className="mt-1.5 text-xs text-slate-200/95 leading-relaxed">
-          {fillKeys(isEn ? step.descEn : step.descVi, isEn)}
+          {copy(fillKeys(isEn ? step.descEn : step.descVi, isEn))}
         </p>
 
         <ul className="mt-2.5 space-y-1 rounded-xl border border-white/10 bg-slate-950/70 p-2.5">
           {(isEn ? step.highlightsEn : step.highlightsVi).map((hl, idx) => (
             <li key={idx} className="text-[11px] font-semibold text-amber-100/95 leading-snug">
-              {hl.includes('{light}') && isTouchScreen() ? TOUCH_CONTROLS[isEn ? 'en' : 'vi'][0] : fillKeys(hl, isEn)}
+              {hl.includes('{light}') && isTouchScreen() ? TOUCH_CONTROLS[isEn ? 'en' : 'vi'][0] : copy(fillKeys(hl, isEn))}
             </li>
           ))}
         </ul>

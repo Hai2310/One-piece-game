@@ -7,6 +7,7 @@
     "dev": "tsx server.ts",
     "dev:demo": "DEMO_3V3_BOTS=1 tsx server.ts",
     "build": "vite build",
+    "build:original": "VITE_ORIGINAL_HEROES=1 vite build",
     "start": "node server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",

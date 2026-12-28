@@ -58,6 +58,16 @@ export function registerSite(app: Express, deps: SiteDeps): void {
   });
 
   const home = (lang: Lang): RequestHandler => (req, res, next) => {
+    // Decide before sending any showcase HTML. Preserve referrals, room links and language.
+    res.vary('User-Agent');
+    res.vary('Sec-CH-UA-Mobile');
+    if (req.get('Sec-CH-UA-Mobile') === '?1' || /Android|iPhone|iPad|iPod|Mobile/i.test(req.get('User-Agent') ?? '')) {
+      const query = new URLSearchParams(req.originalUrl.split('?')[1] ?? '');
+      if (lang === 'en' && !query.has('lang')) query.set('lang', 'en');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.redirect(302, '/play' + (query.size ? '?' + query : ''));
+      return;
+    }
     if (req.path === '/' && GAME_WORDS.some((w) => req.query[w] !== undefined)) next();
     else send(req, res, `home:${lang}`, (now) => homePage(lang, now, publicReviews()));
   };
@@ -160,7 +170,7 @@ const DOCS: Record<string, [string, string]> = {
 };
 
 /** What a friend sees under a link into a private room. */
-const INVITE = ['Vào phòng đấu cùng mình', 'Mở liên kết là vào thẳng phòng. Game One Piece 3D trên trình duyệt, không cần cài đặt.'];
+const INVITE = ['Vào phòng đấu cùng mình', 'Mở liên kết là vào thẳng phòng. Grand Battle Grounds 3D trên trình duyệt, không cần cài đặt.'];
 
 /** The app is one file for all its addresses. Its help pages get a title of their own, and the game itself stays out of search results. */
 export function appPage(html: string, pathname: string, invited = false): { html: string; index: boolean } {

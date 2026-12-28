@@ -3073,7 +3073,7 @@ export const FriendsAndProfileModal: React.FC<FriendsAndProfileModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/92 p-2 sm:p-4"
+      className="sea-overlay sea-social fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/92 p-2 sm:p-4"
       onClick={handleCloseAll}
     >
       <div

@@ -1933,7 +1933,7 @@ export const ShipDockModal: React.FC<ShipDockModalProps> = ({
       aria-modal="true"
       aria-label={isEn ? '3D Shipyard & Pirate Fleet Hangar' : 'Xưởng Đóng Thuyền & Hạm Đội Hải Tặc 3D'}
       data-testid="ship-dock-modal"
-      className="fixed inset-0 z-[125] pointer-events-auto flex flex-col bg-[#040814]/98 text-slate-100 select-none overflow-hidden"
+      className="sea-fleet fixed inset-0 z-[125] pointer-events-auto flex flex-col bg-[#040814]/98 text-slate-100 select-none overflow-hidden"
     >
       {/* Top Naval Dockyard Command Bar */}
       <header className="shrink-0 flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-3 px-3 sm:px-6 py-2 sm:py-3 lp:py-1.5 bg-gradient-to-r from-[#060d1f] via-[#0c1833] to-[#060d1f] border-b border-amber-400/35 shadow-[0_8px_30px_rgba(0,0,0,0.65)]">

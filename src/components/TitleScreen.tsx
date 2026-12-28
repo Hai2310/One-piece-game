@@ -1,3 +1,5 @@
+import { Search as RosterSearch, SlidersHorizontal as RosterFilter, ArrowLeft as PhoneBack, LayoutGrid as PhoneMenu } from 'lucide-react';
+import { useTouchScreen } from './TouchHud';
 import { PhoneControls } from './PhoneControls';
 import { RiftBuilds } from './RiftBuilds';
 import { pay, payHeroGems } from '../network/shopPrice';
@@ -49,7 +51,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { STAGE_ORDER, STAGE_SUBTITLES } from '../game/combatRules';
-import { isOriginalHeroEdition } from '../../shared/originalHeroEdition';
+import { isOriginalHeroEdition, sanitizeOriginalIpText } from '../../shared/originalHeroEdition';
 import {
   GRAND_LINE_SAGA_CHAPTERS,
   MODES_CATEGORY_TABS,
@@ -820,7 +822,25 @@ export const TitleScreen = memo(function TitleScreen({
   const [selectedMobaMapTheme, setSelectedMobaMapTheme] = useState<MobaMapThemeId>('grandline_classic');
   const [failedMapThumbs, setFailedMapThumbs] = useState<Record<string, boolean>>({});
   const [zenHidden, setZenHidden] = useState(false);
-  const wide = useWideScreen();
+  const touch = useTouchScreen();
+  const wide = useWideScreen() && !touch;
+  const phone = !wide;
+  const [phoneDetail, setPhoneDetail] = useState(false);
+  const [heroSearch, setHeroSearch] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const clearPhoneFilters = () => {
+    setHeroSearch('');
+    setRoleFilter('ALL');
+    setOwnFilter('ALL');
+    setTierFilter('ALL');
+    setEraFilter('ALL_ERAS');
+  };
+  useEffect(() => {
+    setMenuOpen(false);
+    setPhoneDetail(false);
+    setFiltersOpen(false);
+  }, [hubScreen, phone]);
   const [dragOver, setDragOver] = useState(false);
   const [joinCodeInput, setJoinCodeInput] = useState('');
   const [modesSquadScale, setModesSquadScale] = useState<'1v1' | '2v2' | '3v3'>(() =>
@@ -830,7 +850,7 @@ export const TitleScreen = memo(function TitleScreen({
   const [privateCreateMode, setPrivateCreateMode] = useState<OnlineQueueMode>('RANKED_1V1');
   const [subTourScope, setSubTourScope] = useState<OnboardingTourScope | null>(null);
   useEffect(() => {
-    if (activeLiveOpsModal) return;
+    if (activeLiveOpsModal || phone) return;
     if (hubScreen === 'MODES' && shouldAutoTriggerFirstIpGuide('MODES')) {
       const t = window.setTimeout(() => setSubTourScope('MODES'), 220);
       return () => window.clearTimeout(t);
@@ -839,7 +859,7 @@ export const TitleScreen = memo(function TitleScreen({
       const t = window.setTimeout(() => setSubTourScope('FIGHTERS'), 220);
       return () => window.clearTimeout(t);
     }
-  }, [hubScreen, activeLiveOpsModal]);
+  }, [hubScreen, activeLiveOpsModal, phone]);
   const [loggingOut, setLoggingOut] = useState(false);
   const [modesCategory, setModesCategory] = useState<ModesCategoryFilterId>('ALL');
   const [urfFormat, setUrfFormat] = useState<'1v1' | '3v3'>('1v1');
@@ -1255,6 +1275,18 @@ export const TitleScreen = memo(function TitleScreen({
       .map((id) => ({ id, items: groups[id] }))
       .filter((shelf) => shelf.items.length > 0);
   }, [displayedRosterItems, ownFilter, permanentlyOwnedSet, playableSet, profile?.loadouts]);
+
+  const phoneCards = useMemo(() => {
+    if (!phone || hubScreen !== 'FIGHTERS') return [];
+    const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd');
+    const q = fold(heroSearch.trim());
+    return rosterShelves.flatMap(group => group.items.map(item => {
+      const id = item.kind === 'BASE' ? item.char.id : item.form.baseId;
+      const name = item.kind === 'BASE' ? getLocalizedFighterName(id, lang)
+        : isEn ? item.form.displayNameEn : item.form.displayNameVi;
+      return {item, id, name: isOriginalHeroEdition() && item.kind === 'FORM' ? sanitizeOriginalIpText(name, lang) : name};
+    })).filter(({name,id}) => fold(name + ' ' + id).includes(q));
+  }, [phone, hubScreen, heroSearch, rosterShelves, lang, isEn]);
 
   const openMasteryZone = (heroId?: FighterId) => {
     guardGuestFeature(
@@ -1751,6 +1783,8 @@ export const TitleScreen = memo(function TitleScreen({
 
   return (
     <div
+      data-phone-screen={phone ? hubScreen : undefined}
+      data-menu-open={phone && menuOpen}
       onDragOver={(e) => {
         e.preventDefault();
         setDragOver(true);
@@ -1773,8 +1807,22 @@ export const TitleScreen = memo(function TitleScreen({
         }}
       />
 
+      {phone && hubScreen !== 'LOBBY_3D' && !activeLiveOpsModal && (
+        <header className="sea-heading">
+          <button type="button" data-testid="phone-back" onClick={() => phoneDetail ? setPhoneDetail(false) : switchScreen('LOBBY_3D')}>
+            <PhoneBack size={18}/>{phoneDetail ? (isEn ? 'Heroes' : 'Kho tướng') : (isEn ? 'Lobby' : 'Sảnh')}
+          </button>
+          <h1>{hubScreen === 'FIGHTERS' ? phoneDetail ? getLocalizedFighterName(focusedArmoryId, lang) : t('roster.title')
+            : hubScreen === 'RANKED' ? (isEn ? 'Ranked' : 'Đấu hạng') : (isEn ? 'Modes' : 'Chế độ')}</h1>
+          {hubScreen === 'FIGHTERS' && <>
+            {!phoneDetail && <small>{phoneCards.length}</small>}
+            <button type="button" onClick={() => openMasteryZone(focusedArmoryId)}><Flame size={16}/>{isEn ? 'Mastery' : 'Tinh luyện'}</button>
+            <button type="button" aria-label={isEn ? 'Guide' : 'Hướng dẫn'} onClick={() => setSubTourScope('FIGHTERS')}>?</button>
+          </>}
+        </header>
+      )}
       {/* ==================== PERSISTENT 3-ZONE AAA NAVAL-GOLD TOP HEADER ==================== */}
-      <header className="relative z-30 pointer-events-auto flex items-center justify-between gap-2 2xl:gap-3 px-3 xl:px-4 2xl:px-5 py-2 lp:py-1 bg-gradient-to-r from-[#060a15]/98 via-[#0b1224]/98 to-[#060a15]/98 border-b border-amber-400/30 shadow-[0_6px_28px_rgba(3,5,14,0.8)] min-w-0">
+      <header className="hub-header relative z-30 pointer-events-auto flex items-center justify-between gap-2 2xl:gap-3 px-3 xl:px-4 2xl:px-5 py-2 lp:py-1 bg-gradient-to-r from-[#060a15]/98 via-[#0b1224]/98 to-[#060a15]/98 border-b border-amber-400/30 shadow-[0_6px_28px_rgba(3,5,14,0.8)] min-w-0">
         {/* Zone 1: Sleek Naval Gold Crest + Brand Wordmark */}
         <button
           type="button"
@@ -2197,6 +2245,7 @@ export const TitleScreen = memo(function TitleScreen({
       {/* Row 2 Primary Lobby Navigation Bar (shown on ALL screens below 2xl < 1536px — flex-wrap guarantees ZERO clipped or hidden tabs!) */}
       <div
         role="navigation"
+        onClick={e => { if ((e.target as HTMLElement).closest('button') && menuOpen) setMenuOpen(false); }}
         aria-label={isEn ? 'Primary Lobby Navigation' : 'Thanh Điều Hướng Đại Sảnh'}
         className="phone-tabs relative z-20 2xl:hidden pointer-events-auto bg-[#080d1b]/96 border-b border-amber-400/25 px-3 py-1.5 lp:py-1 flex flex-wrap lp:flex-nowrap items-center justify-center lp:justify-start gap-1.5 lp:overflow-x-auto no-scrollbar lp:[&>*]:shrink-0"
       >
@@ -2301,7 +2350,9 @@ export const TitleScreen = memo(function TitleScreen({
           <CompanionPawIcon className="w-3.5 h-3.5 text-amber-400 shrink-0" />
           <span>{isEn ? 'Pets' : 'Thú Cưng'}</span>
         </button>
-        <button
+        {phone ? <button type="button" className="sea-menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+          {menuOpen ? <X size={17}/> : <PhoneMenu size={17}/>}{menuOpen ? (isEn ? 'Close' : 'Đóng') : (isEn ? 'More' : 'Thêm')}
+        </button> : (        <button
           type="button"
           onClick={() => {
             if (onOpenLandingPage) {
@@ -2314,7 +2365,8 @@ export const TitleScreen = memo(function TitleScreen({
         >
           <Globe className="w-3.5 h-3.5 text-amber-400 shrink-0" />
           <span>{isEn ? 'Portal' : 'Trang Chủ'}</span>
-        </button>
+        </button>)}
+
       </div>
 
       {/* ===================================================================== */}
@@ -3084,6 +3136,60 @@ export const TitleScreen = memo(function TitleScreen({
           data-testid="fighters-page"
           className="pointer-events-auto flex-1 min-h-0 overflow-y-auto lg:overflow-hidden bg-[#080d18]/92 px-3.5 sm:px-6 pt-3 sm:pt-4 short:pt-2.5 lg:pb-4 short:pb-2.5 flex flex-col gap-3 max-lg:gap-2.5 short:gap-2"
         >
+          {phone && !phoneDetail && <>
+            <div className="sea-tools">
+              <label><RosterSearch size={16}/><input type="search" aria-label={isEn ? 'Search heroes' : 'Tìm tướng'} placeholder={isEn ? 'Search heroes' : 'Tìm tướng'} value={heroSearch} onChange={e => setHeroSearch(e.target.value)}/></label>
+              <select aria-label={isEn ? 'Squad slot' : 'Vị trí đội hình'} value={pickingSide === 2 ? 3 : pickingRoleIdx}
+                onChange={e => {
+                  const slot = Number(e.target.value);
+                  setPickingSide(slot === 3 ? 2 : 1);
+                  setPickingRoleIdx(slot === 3 ? 0 : slot as 0 | 1 | 2);
+                }}>
+                <option value={0}>{isEn ? 'Lead' : 'Đội trưởng'} · {getCallName(p1SquadIds[0], lang)}</option>
+                {teamFormat === '3v3' && [1,2].map(i => <option key={i} value={i}>{isEn ? 'Assist' : 'Hỗ trợ'} {i} · {getCallName(p1SquadIds[i], lang)}</option>)}
+                <option value={3}>{isEn ? 'Opponent' : 'Đối thủ'} · {getCallName(p2SquadIds[0], lang)}</option>
+              </select>
+              <button type="button" aria-expanded={filtersOpen} data-active={filtersOpen || tierFilter !== 'ALL' || ownFilter !== 'ALL' || eraFilter !== 'ALL_ERAS'} onClick={() => setFiltersOpen(v => !v)}><RosterFilter size={16}/>{isEn ? 'Filter' : 'Lọc'}</button>
+            </div>
+            {filtersOpen && <div className="sea-filters">
+              <select aria-label={isEn ? 'Ownership' : 'Sở hữu'} value={ownFilter} onChange={e=>setOwnFilter(e.target.value as OwnFilter)}>
+                <option value="ALL">{isEn ? 'All' : 'Tất cả'}</option><option value="MINE">{isEn ? 'Owned' : 'Đã có'}</option><option value="LOCKED">{isEn ? 'Missing' : 'Chưa có'}</option>
+              </select>
+              <select aria-label={isEn ? 'Tier' : 'Hạng'} value={tierFilter} onChange={e=>setTierFilter(e.target.value as typeof tierFilter)}>
+                <option value="ALL">{isEn ? 'All tiers' : 'Mọi hạng'}</option>
+                {[...EXCITEMENT_TIER_ORDER].reverse().map(tier=><option key={tier}>{tier}</option>)}
+              </select>
+              <select aria-label={isEn ? 'Era' : 'Thời kỳ'} value={eraFilter} onChange={e=>setEraFilter(e.target.value as RosterEraFilter)}>
+                <option value="ALL_ERAS">{isEn ? 'All eras' : 'Mọi thời kỳ'}</option>
+                <option value="PRE_TS">{isEn ? 'Pre-skip' : 'Trước 2 năm'}</option>
+                <option value="POST_TS">{isEn ? 'New World' : 'Tân thế giới'}</option>
+              </select>
+              <button type="button" onClick={clearPhoneFilters}>{isEn ? 'Reset' : 'Đặt lại'}</button>
+            </div>}
+            <HeroRoleBar value={roleFilter} onChange={setRoleFilter} counts={roleCounts} total={characters.length} isEn={isEn} />
+          </>}
+          {phone && <div className="sea-grid" hidden={phoneDetail} key={[roleFilter,ownFilter,eraFilter,tierFilter,heroSearch].join(':')}>
+            {phoneCards.length === 0 && <button type="button" className="sea-empty" onClick={clearPhoneFilters}>
+              {isEn ? 'No results · Clear filters' : 'Không tìm thấy tướng · Xóa bộ lọc'}
+            </button>}
+            {phoneCards.map(({ item, name, id }) => {
+              const fm = item.kind === 'FORM' ? item.form : null;
+              const selected = id === (pickingSide === 1 ? p1SquadIds[pickingRoleIdx] : p2SquadIds[0]);
+              const available = playableSet.has(id) && (!fm || (profile?.loadouts?.[id]?.unlockedMaxAwakenTier ?? (id === 'luffy' ? 2 : 1)) >= fm.requiredAwakenTier);
+              return <button key={fm?.id ?? id} type="button" className="sea-card" data-selected={selected && !fm} data-tier={item.tier}
+                data-char-p1={pickingSide === 1 && !fm ? id : undefined} data-char-p2={pickingSide === 2 && !fm ? id : undefined}
+                onClick={() => {
+                  if (fm) handleArmoryFormClick(id, fm.formTierIndex, fm.subMode);
+                  else { handleArmoryFocus(id); setPhoneDetail(true); }
+                }}>
+                <CharacterPortrait id={id} alt="" formId={fm?.formPortraitId} isGear5={fm?.id === 'luffy_gear5'} className="absolute inset-0 w-full h-full" imgClassName="w-full h-full object-cover object-[50%_18%]"/>
+                <b>{item.tier}</b>
+                <i>{available ? selected && !fm ? <Check size={15}/> : <Shield size={13}/> : <Lock size={13}/>}</i>
+                <span>{name}</span>
+              </button>;
+            })}
+          </div>}
+          {!phone && <>
           {/* Gallery Top Controls: Title + 100M Mastery CTA + P1 / P2 Squad Slot Selector */}
           <div className="flex flex-wrap items-center justify-between gap-3 max-lg:gap-2 pb-3 max-lg:pb-2.5 short:pb-2 border-b border-slate-800">
             <div className="flex flex-wrap items-center gap-3 max-lg:gap-2">
@@ -3280,10 +3386,11 @@ export const TitleScreen = memo(function TitleScreen({
             </div>
           </div>
 
+          </>}
           {/* Main Split: Tall Portrait Cards Grid + Selected Fighter Dossier */}
-          <div className="lg:flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-5 max-lg:gap-3">
+          {(!phone || phoneDetail) && <div className="sea-split lg:flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-5 max-lg:gap-3">
             {/* Unified Base Heroes & Transformation Form Cards Grid */}
-            <div className="lg:col-span-8 xl:col-span-9 lg:overflow-y-auto lg:pr-1 flex flex-col gap-3.5">
+            {!phone && <div className="lg:col-span-8 xl:col-span-9 lg:overflow-y-auto lg:pr-1 flex flex-col gap-3.5">
               {rosterShelves.length === 0 && (
                 <div className="col-span-full grid place-items-center gap-3 py-14 text-center text-sm text-slate-300" data-testid="roster-empty">
                   {isEn ? 'No hero matches these filters.' : 'Không có tướng nào khớp bộ lọc này.'}
@@ -3378,7 +3485,7 @@ export const TitleScreen = memo(function TitleScreen({
               })}
                 </RosterShelf>
               ))}
-            </div>
+            </div>}
 
             {/* Right Selected Fighter Dossier & Customization Panel */}
             {(() => {
@@ -3740,7 +3847,7 @@ export const TitleScreen = memo(function TitleScreen({
                 </>
               );
             })()}
-          </div>
+          </div>}
         </div>
       )}
 

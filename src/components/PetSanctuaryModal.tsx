@@ -2444,7 +2444,7 @@ export const PetSanctuaryModal: React.FC<PetSanctuaryModalProps> = ({
         'Vườn Nuôi Linh Vật & Thú Cưng Đại Hải Trình',
         'Grand Line Companion Pet Sanctuary'
       )}
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/92 p-2 sm:p-4"
+      className="sea-overlay sea-pets fixed inset-0 z-[120] flex items-center justify-center bg-black/92 p-2 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

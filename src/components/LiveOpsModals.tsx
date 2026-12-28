@@ -4331,7 +4331,7 @@ export const LiveOpsModals: React.FC<LiveOpsModalsProps> = ({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-2 sm:p-4 short:p-1.5 pointer-events-auto">
+    <div className="sea-overlay sea-ops fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-2 sm:p-4 short:p-1.5 pointer-events-auto">
       <div className={`relative flex max-h-[92vh] short:h-full short:max-h-full w-full max-w-[1240px] ${activeModal === 'QUESTS_LOGIN' && questTab === 'SPIN' ? 'xl:max-w-[min(1680px,95vw)]' : '2xl:max-w-[1360px]'} flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0a0f1d] text-slate-100 shadow-2xl`}>
         {/* ==================== TOP MODAL HEADER + VIP BADGE + CURRENCIES ==================== */}
         <div className="border-b border-white/10 bg-gradient-to-r from-[#0e1629] via-[#131d36] to-[#0e1629] px-3.5 py-3 lp:py-1.5 short:pt-2 short:pb-1.5 sm:px-5">

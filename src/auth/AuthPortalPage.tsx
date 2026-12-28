@@ -75,6 +75,7 @@ interface CaptainAvatarPreset {
 import {
   isOriginalHeroEdition,
   sanitizeOriginalDisplayObject,
+  resolveOriginalCharacterPortrait,
 } from '../../shared/originalHeroEdition';
 
 const RAW_CAPTAIN_AVATAR_PRESETS: readonly CaptainAvatarPreset[] = [
@@ -185,7 +186,11 @@ const RAW_CAPTAIN_AVATAR_PRESETS: readonly CaptainAvatarPreset[] = [
 ] as const;
 
 const CAPTAIN_AVATAR_PRESETS: readonly CaptainAvatarPreset[] = isOriginalHeroEdition()
-  ? sanitizeOriginalDisplayObject(RAW_CAPTAIN_AVATAR_PRESETS, 'vi')
+  ? sanitizeOriginalDisplayObject(RAW_CAPTAIN_AVATAR_PRESETS, 'vi').map(preset => ({
+      ...preset,
+      portraitSrc: resolveOriginalCharacterPortrait(preset.fighterId),
+      fallbackSrc: '/assets/brand/emblem_grand_battle_grounds.png',
+    }))
   : RAW_CAPTAIN_AVATAR_PRESETS;
 
 interface AuthGrandLineSlideSpec {
@@ -293,7 +298,11 @@ const RAW_AUTH_GRANDLINE_SLIDES: readonly AuthGrandLineSlideSpec[] = [
 ] as const;
 
 const AUTH_GRANDLINE_SLIDES: readonly AuthGrandLineSlideSpec[] = isOriginalHeroEdition()
-  ? sanitizeOriginalDisplayObject(RAW_AUTH_GRANDLINE_SLIDES, 'vi')
+  ? sanitizeOriginalDisplayObject(RAW_AUTH_GRANDLINE_SLIDES, 'vi').map(slide => {
+      const portrait = CAPTAIN_AVATAR_PRESETS.find(preset => preset.presetKey === slide.linkedPresetKey)?.portraitSrc
+        ?? resolveOriginalCharacterPortrait('luffy');
+      return { ...slide, cameoSrc: portrait, backdropChain: [portrait] };
+    })
   : RAW_AUTH_GRANDLINE_SLIDES;
 
 interface HakiStrengthInfo {

@@ -1,3 +1,5 @@
+import { isOriginalHeroEdition } from '../shared/originalHeroEdition';
+import './components/phonePages.css';
 import type { HeroMasteryRecord } from '../shared/heroMastery';
 import { firstAuthTab, rememberAccountHere } from './auth/knownHere';
 import { RiftEntryScreen } from './components/rift/RiftEntryScreen';
@@ -471,6 +473,10 @@ function resolveDocsSectionFromPath(
 
 /** The website is made of pages of its own (src/site, drawn by the server), so going there leaves the app. */
 function openWebsite(): void {
+  if (window.matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) {
+    window.location.assign('/play');
+    return;
+  }
   const ref = new URLSearchParams(window.location.search).get('ref');
   const home = siteHome(getAppLanguage());
   window.location.assign(ref ? `${home}?ref=${encodeURIComponent(ref)}` : home);
@@ -2948,7 +2954,7 @@ export default function App() {
         {!hud && !initError && (
           <div className="fixed inset-0 z-0 pointer-events-none bg-[#070b14]">
             <img
-              src="/assets/landing/hero_grandline_clash.jpg"
+              src={isOriginalHeroEdition() ? '/assets/portraits_orig/kaelen_gale_vanguard.jpg' : '/assets/landing/hero_grandline_clash.jpg'}
               alt=""
               aria-hidden="true"
               decoding="async"

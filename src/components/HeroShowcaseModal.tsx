@@ -1346,7 +1346,7 @@ export const HeroShowcaseModal: React.FC<HeroShowcaseModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col lp:flex-row lg:flex-row pointer-events-auto overflow-hidden">
+    <div className="sea-showcase fixed inset-0 z-50 flex flex-col lp:flex-row lg:flex-row pointer-events-auto overflow-hidden">
       {/* LEFT 42%: CRISP TRANSPARENT 3D INSPECTION STUDIO TURNTABLE + FORM CONTROLS */}
       <div className="relative h-[38vh] max-sm:h-[44vh] lp:h-full lp:w-[36%] lg:h-full lg:w-[42%] shrink-0 flex flex-col justify-between p-3.5 lp:p-2 bg-transparent">
         {/* Interactive 360° Drag + Pinch/Wheel Zoom Layer behind Top Header & Bottom Controls */}
