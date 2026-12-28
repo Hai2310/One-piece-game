@@ -1,3 +1,4 @@
+import { readPad } from './PhoneControls';
 import { ChainCover, StepCover } from './StepCover';
 import { memo, useEffect, useRef, useState, type ComponentType, type CSSProperties, type PointerEvent as Press, type ReactNode } from 'react';
 import type { MobaSummonerSpellId } from '../../shared/protocol';
@@ -197,7 +198,7 @@ const Skill = memo(
   },
   (a, b) =>
     a.s === b.s && a.kind === b.kind && a.art === b.art && a.tint === b.tint && a.label === b.label && a.onPress === b.onPress &&
-    a.st.ready === b.st.ready && a.st.next === b.st.next && a.st.isEx === b.st.isEx && a.st.isSuper === b.st.isSuper &&
+    a.st.chain === b.st.chain && a.st.ready === b.st.ready && a.st.next === b.st.next && a.st.isEx === b.st.isEx && a.st.isSuper === b.st.isSuper &&
     Math.round(a.st.cd * 10) === Math.round(b.st.cd * 10)
 );
 
@@ -443,7 +444,10 @@ const pct = (v: number, max: number) => Math.max(0, Math.min(100, (v / Math.max(
 export function TouchHud(p: TouchHudProps) {
   const { en, controls, hero, vitals } = p;
   const upright = p.h > p.w;
-  const s = Math.max(0.7, Math.min(1.35, upright ? p.w / 478 : Math.min(p.w / 844, p.h / 390)));
+  const [pad] = useState(readPad);
+  const fit = upright ? p.w / 478 : Math.min(p.w / 844, p.h / 390);
+  const limit = upright ? p.w / 445 : Math.min(p.w / 660, p.h / 321);
+  const s = Math.min(limit, Math.max(0.7, Math.min(1.35, fit * pad.size / 100)));
   const [aiming, setAiming] = useState(false);
   const press = useRef<{ timer: number; done: boolean } | null>(null);
 
@@ -452,13 +456,36 @@ export function TouchHud(p: TouchHudProps) {
     return () => controls.use(false);
   }, [controls]);
 
+  const [generation, reset] = useState(0);
+  useEffect(() => {
+    const release = () => {
+      if (press.current) window.clearTimeout(press.current.timer);
+      press.current = null;
+      controls.move(0, 0);
+      controls.heavy(false);
+      controls.guard(false);
+    };
+    const interrupt = () => {
+      release();
+      setAiming(false);
+      reset(n => n + 1);
+    };
+    window.addEventListener('blur', interrupt);
+    document.addEventListener('visibilitychange', interrupt);
+    return () => {
+      window.removeEventListener('blur', interrupt);
+      document.removeEventListener('visibilitychange', interrupt);
+      release();
+    };
+  }, [controls]);
+
   const total = Math.max(1, (vitals?.maxHp ?? 0) + (vitals?.shield ?? 0));
   const spell = p.spell;
   return (
     <>
     {/* Below the map, the chat and the menus: a tap on those is not a step. */}
     <div className="th-move" data-upright={upright}>
-      <Stick s={s} move={controls.move} />
+      {!p.quiet && <Stick key={generation} s={s} move={controls.move} />}
     </div>
     <div className="th" data-testid="touch-hud" data-quiet={p.quiet} data-upright={upright} data-aiming={aiming}>
       <div className="th-mid" style={upright ? { bottom: 262 * s, width: Math.min(p.w - 20, 380) } : { left: 176 * s, right: 326 * s }}>
@@ -513,7 +540,7 @@ export function TouchHud(p: TouchHudProps) {
         )}
       </div>
 
-      <div className="th-right">
+      <div key={generation} className="th-right" style={{opacity: p.quiet ? 0 : pad.opacity / 100}}>
         {p.skills.map((st) =>
           st.slot === 'O_ult' ? (
             <Ultimate key="O_ult" s={s} st={st} id={hero.id} formId={hero.formId} gear5={hero.gear5} art={p.arts.O_ult} en={en} label={p.names.O_ult} controls={controls} onAim={setAiming} />
@@ -527,6 +554,7 @@ export function TouchHud(p: TouchHudProps) {
           tabIndex={-1}
           className="th-btn th-heavy"
           data-testid="touch-heavy"
+          onLostPointerCapture={e => { if (e.currentTarget.dataset.held) { delete e.currentTarget.dataset.held; controls.heavy(false); } }}
           data-ready="true"
           aria-label={en ? 'Guard break, hold to charge' : 'Phá giáp, giữ để tích lực'}
           style={spot('heavy', s)}

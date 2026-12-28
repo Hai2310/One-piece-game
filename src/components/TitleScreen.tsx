@@ -1,3 +1,4 @@
+import { PhoneControls } from './PhoneControls';
 import { RiftBuilds } from './RiftBuilds';
 import { pay, payHeroGems } from '../network/shopPrice';
 import { HeroGems } from './HeroGems';
@@ -2197,7 +2198,7 @@ export const TitleScreen = memo(function TitleScreen({
       <div
         role="navigation"
         aria-label={isEn ? 'Primary Lobby Navigation' : 'Thanh Điều Hướng Đại Sảnh'}
-        className="relative z-20 2xl:hidden pointer-events-auto bg-[#080d1b]/96 border-b border-amber-400/25 px-3 py-1.5 lp:py-1 flex flex-wrap lp:flex-nowrap items-center justify-center lp:justify-start gap-1.5 lp:overflow-x-auto no-scrollbar lp:[&>*]:shrink-0"
+        className="phone-tabs relative z-20 2xl:hidden pointer-events-auto bg-[#080d1b]/96 border-b border-amber-400/25 px-3 py-1.5 lp:py-1 flex flex-wrap lp:flex-nowrap items-center justify-center lp:justify-start gap-1.5 lp:overflow-x-auto no-scrollbar lp:[&>*]:shrink-0"
       >
         {(
           [
@@ -2444,7 +2445,7 @@ export const TitleScreen = memo(function TitleScreen({
       )}
       {/* The same lobby on phones and in very small windows */}
       {hubScreen === 'LOBBY_3D' && !activeLiveOpsModal && !wide && (
-        <div className="relative flex-1 min-h-0 flex flex-col justify-between gap-2 px-4 py-2.5 xl:px-6 xl:py-3.5 pointer-events-none">
+        <div className="phone-lobby relative flex-1 min-h-0 flex flex-col justify-between gap-2 px-4 py-2.5 xl:px-6 xl:py-3.5 pointer-events-none">
           {/* Transparent background wheel zoom layer for unobstructed 3D lobby */}
           <div
             role="presentation"
@@ -2897,7 +2898,7 @@ export const TitleScreen = memo(function TitleScreen({
 
           {/* Bottom Showcase Bar: Stage Selector + Primary Battle Launch */}
           {!zenHidden && (
-            <div className="relative z-10 pointer-events-auto flex flex-wrap items-end justify-between gap-3">
+            <div className="phone-dock relative z-10 pointer-events-auto flex flex-wrap items-end justify-between gap-3">
               {/* Bottom-left stack: BGM + Feature Tour pills cleanly above Stage Selector */}
               {(() => {
                 const livePingMs = Number.isFinite(rtState.pingMs)
@@ -2910,6 +2911,7 @@ export const TitleScreen = memo(function TitleScreen({
                   <div className="flex flex-col gap-2 lp:gap-1.5 w-full sm:w-auto sm:min-w-[330px] lp:min-w-[300px] max-w-[min(100%,480px)]">
                     <div className="flex flex-wrap items-center gap-2">
                       <LobbyMusicToggle lang={lang} compact />
+                      <PhoneControls en={isEn} />
                       {onOpenFeatureTour && (
                         <button
                           type="button"
@@ -3007,7 +3009,7 @@ export const TitleScreen = memo(function TitleScreen({
               })()}
 
               {/* Dominant Focal Anchor: Free Training Lab CTA (Always Open) + Mode / Battle CTAs */}
-              <div className="flex flex-wrap items-center justify-end gap-2.5 ml-auto">
+              <div className="phone-actions flex flex-wrap items-center justify-end gap-2.5 ml-auto">
                 <button
                   type="button"
                   data-testid="lobby-launch-training-btn"
@@ -3017,6 +3019,7 @@ export const TitleScreen = memo(function TitleScreen({
                   }}
                   className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl border border-sky-300/70 bg-gradient-to-r from-sky-900/95 via-indigo-900/95 to-cyan-900/95 hover:border-sky-200 hover:brightness-115 text-sky-100 font-black text-xs shadow-xl cursor-pointer whitespace-nowrap"
                 >
+                  <span className="phone-short">{isEn ? 'Training' : 'Đấu tập'}</span>
                   <span>
                     {isEn
                       ? '🥊 Free Training Lab (No Login)'
@@ -3032,6 +3035,7 @@ export const TitleScreen = memo(function TitleScreen({
                   }}
                   className="inline-flex items-center gap-1.5 px-3.5 py-3 rounded-xl border border-emerald-400/55 bg-gradient-to-r from-emerald-950/95 via-teal-950/95 to-cyan-950/95 hover:border-emerald-300 hover:brightness-110 text-emerald-200 font-black text-xs shadow-xl cursor-pointer whitespace-nowrap"
                 >
+                  <span className="phone-short">{isEn ? '5v5 bots' : '5v5 Bot'}</span>
                   <span>
                     {isEn
                       ? '🗺️ Normal 5v5 vs Bots (Map Demo)'
@@ -3043,14 +3047,15 @@ export const TitleScreen = memo(function TitleScreen({
                   onClick={() => switchScreen('MODES')}
                   className="px-3.5 py-3 rounded-xl border border-amber-400/40 bg-[#090f1f]/95 hover:bg-[#131f3a] hover:border-amber-300 text-amber-200 font-bold text-xs shadow-xl cursor-pointer whitespace-nowrap"
                 >
-                  {t('lobby.changeMode', {
+                  <span className="phone-short">{isEn ? 'Modes' : 'Chế độ'}</span>
+                  <span>{t('lobby.changeMode', {
                     mode:
                       mode === '1p_ai'
                         ? t('lobby.modeAi')
                         : mode === '2p_local'
                           ? t('lobby.mode2p')
                           : t('lobby.modeTraining'),
-                  })}
+                  })}</span>
                 </button>
                 <button
                   type="button"
@@ -3061,6 +3066,7 @@ export const TitleScreen = memo(function TitleScreen({
                   }}
                   className="flex items-center gap-2.5 px-7 py-3 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-orange-500 hover:brightness-110 active:translate-y-0.5 text-white border-2 border-amber-300 font-display text-base xl:text-lg font-black tracking-wider shadow-[0_4px_0_#7f1d1d,0_0_26px_rgba(239,68,68,0.45)] cursor-pointer whitespace-nowrap"
                 >
+                  <span className="phone-short">{isEn ? 'Battle' : 'Vào trận'}</span>
                   <Swords className="w-5 h-5" />
                   <span>{t('lobby.startBattle')}</span>
                 </button>
